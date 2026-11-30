@@ -1,0 +1,33 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<title>Stampa {{ numero_txt(p) }} · rev. {{ e.revisione }}</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+<style>
+  @page { size: {{ t.larghezza_mm }}mm {{ t.altezza_mm }}mm; margin: 0; }
+  body{background:#E9E5DC}
+  .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 18px;background:var(--ink);color:var(--paper);font-size:14px;z-index:5}
+  .bar-top .grow{flex:1}
+  .sheet{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
+  .page{page-break-after:always;break-after:page}
+  .page:last-child{page-break-after:auto;break-after:auto}
+  .lbl{box-shadow:0 1px 2px rgba(0,0,0,.1),0 14px 30px -18px rgba(0,0,0,.4)}
+  .lbl .lb-overflow{display:none}
+  @media print{ body{background:#fff} .bar-top{display:none} .sheet{padding:0;gap:0;display:block} .lbl{box-shadow:none} body *{visibility:visible} }
+</style></head>
+<body>
+<div class="bar-top"><b>{{ numero_txt(p) }}</b> · {{ p.nome }} · rev. {{ e.revisione }} · {{ copie }} copi{{ 'a' if copie == 1 else 'e' }} · {{ t.nome }} ({{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm)<span class="grow"></span><span id="st" class="mono" style="font-size:12px;opacity:.7">registro stampa…</span><button class="btn btn-sm" onclick="window.print()">Stampa di nuovo</button><button class="btn btn-sm" onclick="window.close()">Chiudi</button></div>
+<div class="sheet" id="sheet"></div>
+<p style="text-align:center;color:#6b6f78;font-size:12px" class="noprint">Imposta nel dialogo di stampa: margini «Nessuno», scala 100%, la stampante per etichette e il formato {{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm.</p>
+<script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script>
+const dati = {{ dati|tojson }}; const tpl = {larghezza_mm: {{ t.larghezza_mm }}, altezza_mm: {{ t.altezza_mm }}, config: {{ config|tojson }}};
+const sheet = document.getElementById('sheet');
+for (let i = 0; i < {{ copie }}; i++) { const pg = document.createElement('div'); pg.className = 'page'; const l = document.createElement('div'); pg.appendChild(l); sheet.appendChild(pg);
+  FormaLabel.render(l, dati, tpl, {print: true, codice: 'FRM-{{ p.anno }}-{{ "%04d"|format(p.numero) }}-R{{ e.revisione }}'}); }
+Forma.api('/api/stampe', {method: 'POST', json: {preparazione_id: {{ p.id }}, revisione: {{ e.revisione }}, copie: {{ copie }}, motivo: {{ motivo|tojson }}, tipo: 'etichetta'}})
+  .then(r => { document.getElementById('st').textContent = 'Registrata: ' + r.motivo; setTimeout(() => window.print(), 350); })
+  .catch(err => { document.getElementById('st').textContent = 'Stampa non registrata: ' + err.message; });
+</script>
+</body></html>

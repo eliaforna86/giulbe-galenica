@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Importa archivio{% endblock %}
+{% block crumbs %}Banca dati / Importa{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Da Magistra, H2O Professional o qualunque CSV / Excel</p><h1>Porta qui <em>il tuo archivio.</em></h1>
+<p class="sub">Esporta dal vecchio programma le preparazioni (o le materie prime) in CSV o Excel. Giulbe Galenica riconosce le colonne, ti fa confermare l'abbinamento, ti mostra l'anteprima e salta i doppioni.</p></div></div>
+<div class="steps" id="steps"><div class="on"><b>1</b>File</div><div><b>2</b>Colonne</div><div><b>3</b>Anteprima</div><div><b>4</b>Fatto</div></div>
+
+<section id="s1" class="stack">
+  <div class="card card-b row" style="gap:16px"><span class="muted">Cosa importi?</span>
+    <div class="seg" role="radiogroup"><label><input type="radio" name="kind" value="preparazioni" {{ 'checked' if modo != 'sostanze' }}><span>Registro preparazioni</span></label><label><input type="radio" name="kind" value="sostanze" {{ 'checked' if modo == 'sostanze' }}><span>Materie prime / listino</span></label></div>
+    <span id="modalita-box" class="row" {{ 'hidden' if modo != 'sostanze' }}><span class="muted">·</span><label class="check"><input type="checkbox" id="magazzino"> Carica anche lotti e giacenze</label></span>
+  </div>
+  <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.xlsx,.xlsm" hidden><span class="serif">Trascina qui il file</span><span class="muted">oppure clicca per sceglierlo · CSV (; , tab) o Excel .xlsx · fino a 50.000 righe</span></label>
+  <div class="card card-b muted" style="font-size:13.5px"><b style="color:var(--ink)">Come esportare dal vecchio programma.</b> In genere si trova in un menu «Esporta», «Stampa elenco» o «Salva come Excel» del registro preparazioni. Se il file ha nomi di colonna diversi da quelli che conosciamo, li abbini tu nel passo successivo: non serve un formato particolare.</div>
+</section>
+
+<section id="s2" hidden class="stack">
+  <div class="card"><div class="card-h"><h2>Abbina le colonne</h2><span class="r" id="src"></span></div>
+    <div class="card-b"><div class="map-row" style="border:0;padding-top:0"><b class="mono faint" style="font-size:11px">CAMPO DI FORMA</b><span></span><b class="mono faint" style="font-size:11px">COLONNA DEL TUO FILE</b></div><div id="map"></div></div></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="back1">Indietro</button><button class="btn btn-ink" id="go-preview">Anteprima →</button></div>
+</section>
+
+<section id="s3" hidden class="stack">
+  <div class="grid g4"><div class="card stat"><div class="k">Righe valide</div><div class="v" id="n-ok">0</div></div><div class="card stat"><div class="k">Doppioni</div><div class="v" id="n-dup">0</div><div class="d">già presenti: saltati</div></div><div class="card stat"><div class="k">Scartate</div><div class="v" id="n-skip">0</div><div class="d">senza campo obbligatorio</div></div><div class="card stat"><div class="k">Avvisi</div><div class="v" id="n-err">0</div><div class="d">campi non leggibili</div></div></div>
+  <div class="card"><div class="card-h"><h3>Prime righe come le vedrà Giulbe Galenica</h3></div><div class="table-wrap" id="prev"></div></div>
+  <div class="card" id="err-card" hidden><div class="card-h"><h3>Avvisi</h3></div><div class="list" id="errs"></div></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="back2">Indietro</button><button class="btn btn-blue" id="go-import">{{ icon('import') }}Importa</button></div>
+</section>
+
+<section id="s4" hidden><div class="card card-b" style="text-align:center;padding:48px 20px"><span class="serif" style="font-size:44px;display:block;line-height:1">Archivio importato.</span><p class="muted" id="done-txt"></p>
+  <div class="row" style="justify-content:center"><a class="btn" href="{{ url_for('import_view') }}">Importa un altro file</a><a class="btn btn-ink" id="done-link" href="{{ url_for('preparazioni') }}">Apri il registro</a></div></div></section>
+
+{% if jobs %}<section class="card" style="margin-top:22px"><div class="card-h"><h3>Import recenti</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>File</th><th>Tipo</th><th>Sorgente</th><th class="r">Righe</th><th class="r">Importate</th><th class="r">Doppioni</th><th class="r">Scartate</th><th>Operatore</th></tr></thead><tbody>
+{% for j in jobs %}<tr><td class="n">{{ j.created_at[:16] }}</td><td>{{ j.filename }}</td><td>{{ j.tipo }}</td><td>{{ j.sorgente }}</td><td class="r num">{{ j.righe }}</td><td class="r num">{{ j.importate }}</td><td class="r num">{{ j.duplicati }}</td><td class="r num">{{ j.scartate }}</td><td class="muted">{{ j.operatore }}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>window.__IMP = {{ {'campi': campi, 'required': required}|tojson }};</script>
+<script src="{{ url_for('static', filename='js/import.js') }}?v=3"></script>
+{% endblock %}

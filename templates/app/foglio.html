@@ -1,0 +1,45 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<title>Foglio di lavorazione {{ numero_txt(p) }}</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+<style>
+ @page{size:A4;margin:14mm}
+ body{background:#E9E5DC}
+ .a4{background:#fff;width:210mm;min-height:297mm;margin:20px auto;padding:14mm;box-shadow:0 20px 50px -30px rgba(0,0,0,.5);font-size:10.5pt;color:#111}
+ h1{font-family:var(--serif);font-weight:400;font-size:26pt;margin:0;line-height:1}
+ table{width:100%;border-collapse:collapse;margin:8px 0}
+ th,td{border:0.3mm solid #999;padding:5px 7px;text-align:left;vertical-align:top}
+ th{background:#F3F1EC;font:600 8pt var(--mono);text-transform:uppercase;letter-spacing:.06em}
+ .head{display:flex;justify-content:space-between;border-bottom:.5mm solid #111;padding-bottom:8px;margin-bottom:12px}
+ .sec{font:600 8.5pt var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:16px 0 4px}
+ .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
+ .sign div{border-top:.3mm solid #111;padding-top:4px;font-size:9pt}
+ .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 18px;background:var(--ink);color:var(--paper);font-size:14px}
+ @media print{body{background:#fff}.bar-top{display:none}.a4{margin:0;box-shadow:none;width:auto;min-height:0;padding:0} body *{visibility:visible}}
+</style></head><body>
+<div class="bar-top"><b>Foglio di lavorazione</b> · {{ numero_txt(p) }}<span style="flex:1"></span><button class="btn btn-sm" onclick="window.print()">Stampa</button></div>
+<div class="a4">
+  <div class="head"><div><b>{{ farmacia.nome }}</b><br>{{ farmacia.indirizzo or '' }} {{ farmacia.cap or '' }} {{ farmacia.citta or '' }}<br>{{ farmacia.direttore or '' }}</div>
+    <div style="text-align:right" class="mono"><b style="font-size:14pt">N. {{ numero_txt(p) }}</b><br>{{ p.data_preparazione|data }}</div></div>
+  <h1>{{ p.nome }}</h1>
+  <p style="margin:6px 0 0">{{ 'Preparazione magistrale' if p.tipo == 'magistrale' else 'Preparazione officinale' }} · {{ p.forma_nome or '' }} · {{ p.quantita|num }} {{ p.unita or '' }} · {{ USO_TXT.get(p.uso, p.uso) }}</p>
+  <div class="sec">Prescrizione</div>
+  <table><tr><th style="width:25%">Paziente</th><td>{{ p.paziente or '' }}</td><th style="width:20%">Medico</th><td>{{ p.medico or '' }}</td></tr><tr><th>Rif. ricetta</th><td>{{ p.ricetta or '' }}</td><th>Posologia</th><td>{{ p.posologia or '' }}</td></tr></table>
+  <div class="sec">Componenti e pesate</div>
+  <table><thead><tr><th>#</th><th>Sostanza</th><th>Quantità teorica</th><th>Lotto</th><th>Pesata reale</th><th>Visto</th></tr></thead><tbody>
+  {% for c in comps %}{% set pc = (prezzo.componenti or [])|selectattr('nome','equalto',c.nome)|first %}<tr><td>{{ loop.index }}</td><td>{{ c.nome }}</td><td class="mono">{% if c.qb %}q.b. a {{ p.quantita|num }} {{ p.unita }}{% if pc %} (≈ {{ pc.quantita|num }} {{ pc.unita }}){% endif %}{% else %}{{ c.quantita|num }} {{ c.unita }}{% endif %}</td><td class="mono">{{ c.lotto_txt or '' }}</td><td style="width:22mm"></td><td style="width:14mm"></td></tr>{% endfor %}
+  </tbody></table>
+  <div class="sec">Modalità di preparazione</div>
+  <table><tr><td style="height:40mm">{{ p.modo_uso or '' }}</td></tr></table>
+  <div class="sec">Controlli</div>
+  <table><tr><th>Aspetto / omogeneità</th><td style="width:25mm"></td><th>Peso / volume finale</th><td style="width:25mm"></td></tr>
+  <tr><th>Etichetta conforme</th><td></td><th>Data limite di utilizzo</th><td class="mono">{{ p.scadenza|data }}</td></tr></table>
+  <div class="sec">Conservazione e avvertenze</div>
+  <p>{{ p.conservazione or '' }}<br>{{ p.avvertenze or '' }}</p>
+  <div class="sec">Prezzo</div>
+  <p class="mono">Totale {{ p.prezzo_totale|euro }}{% if prezzo.righe %} · materie {{ prezzo.materie|euro }} · onorario {{ prezzo.onorario|euro }} · supplementi {{ prezzo.supplementi|euro }} · recipiente {{ prezzo.recipiente|euro }}{% endif %}</p>
+  <div class="sign"><div>Farmacista preparatore: {{ operatore.nome if operatore else '' }}</div><div>Controllo: {{ p.controllore or '' }}</div></div>
+</div>
+<script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
+<script>Forma.api('/api/stampe',{method:'POST',json:{preparazione_id:{{ p.id }},tipo:'foglio',motivo:'Foglio di lavorazione'}}).catch(()=>{});</script>
+</body></html>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Registro attività{% endblock %}
+{% block crumbs %}Farmacia / Registro attività{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Ultimi {{ rows|length }} eventi</p><h1>Registro <em>attività</em></h1><p class="sub">Accessi, creazioni, correzioni, stampe, import e modifiche alla tariffa: chi, quando, perché.</p></div></div>
+<div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Operatore</th><th>Azione</th><th>Oggetto</th><th>Dettagli</th></tr></thead><tbody>
+{% for a in rows %}<tr {% if a.entita == 'preparazione' and a.entita_id %}class="link" data-href="{{ url_for('dettaglio', pid=a.entita_id) }}"{% endif %}><td class="n">{{ a.created_at[:19] }}</td><td>{{ a.operatore or '—' }}</td><td><b style="font-weight:600">{{ a.azione }}</b></td><td class="muted">{{ a.entita or '' }}{{ ' #' ~ a.entita_id if a.entita_id }}</td>
+<td class="mono muted" style="font-size:12px;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ a.dettagli or '' }}">{{ a.dettagli or '' }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

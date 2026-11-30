@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Formulario{% endblock %}
+{% block crumbs %}Formulario{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">{{ rows|length }} formule</p><h1>Il tuo <em>formulario</em></h1><p class="sub">Le preparazioni che ripeti più spesso, pronte in un clic: composizione, testi dell'etichetta e validità sono già compilati. Salvane di nuove dall'editor con «Al formulario».</p></div></div>
+<div class="grid g3">
+{% for fr in rows %}<article class="card" style="display:flex;flex-direction:column">
+  <div class="card-b" style="flex:1"><p class="eyebrow" style="margin-bottom:6px">{{ fr.forma or 'Forma libera' }} · {{ fr.quantita|num }} {{ fr.unita or '' }}</p>
+    <h3 class="serif" style="font-size:26px;line-height:1.08;margin:0 0 10px">{{ fr.nome }}</h3>
+    <div class="lbl" style="box-shadow:none;background:transparent;font-size:12.5px;position:static"><div class="lb-comp" style="color:var(--ink-2)">{% for c in fr.comps %}<span>{{ c.nome }}</span><span class="q">{{ 'q.b.' if c.qb else (c.quantita|num ~ ' ' ~ c.unita) }}</span>{% endfor %}</div></div>
+    {% if fr.avvertenze %}<p class="muted" style="font-size:12.5px;margin:10px 0 0">{{ fr.avvertenze }}</p>{% endif %}</div>
+  <div class="card-b row" style="border-top:1px solid var(--line);padding:12px 18px"><span class="faint mono" style="font-size:12px">usata {{ fr.utilizzi }}×</span>
+    <form method="post" action="{{ url_for('elimina_formula', frid=fr.id) }}" data-confirm="Eliminare la formula «{{ fr.nome }}» dal formulario?" style="margin-left:auto"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="icon-btn" aria-label="Elimina">{{ icon('trash') }}</button></form>
+    <a class="btn btn-sm btn-ink" href="{{ url_for('nuova_preparazione', formula=fr.id) }}">Prepara →</a></div>
+</article>{% else %}<div class="card empty" style="grid-column:1/-1"><span class="serif">Ancora nessuna formula.</span>Dall'editor di una preparazione usa «Al formulario».</div>{% endfor %}
+</div>
+{% endblock %}

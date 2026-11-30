@@ -1,0 +1,11 @@
+Nome sostanza,CAS,Prezzo €/g,Unità,Fornitore,Lotto,Scadenza lotto,Giacenza,Pericolosa (sì/no),Tabella stupefacenti
+Acido salicilico,69-72-7,€ 0.45,g,Fornitore Fittizio A,L2301,31/12/2026,250,sì,
+Vaselina bianca,8009-03-8,"0,02",g,Fornitore Fittizio B,L2302,30/06/2027,"5.000",no,
+Minoxidil,38304-91-5,"€ 3,80",g,Fornitore Fittizio A,L2303,2026-09-30,"45,5",x,
+,,,,,,,,,
+Etanolo 96%,64-17-5,"0,01",ml,Fornitore Fittizio C,L2304,31/03/2026,2000,si,
+Idrocortisone acetato,50-03-3,"€ 5,10",g,Fornitore Fittizio A,L2305,15/11/2025,12,no,
+Metadone cloridrato,1095-90-5,"€ 9,90",g,Fornitore Fittizio D,L2306,31/12/2026,"3,2",1,Tabella 1
+,,"1,00",g,Fornitore Fittizio B,L2307,31/12/2026,10,no,
+Melatonina,73-31-4,"€ 1,75",g,Fornitore Fittizio A,L2308,28-02-27,20,no,
+Lattosio monoidrato,64044-51-5,"0,03",g,Fornitore Fittizio B,L2309,31/12/2028,1000,no,

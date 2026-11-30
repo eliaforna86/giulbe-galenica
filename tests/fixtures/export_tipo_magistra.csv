@@ -1,0 +1,11 @@
+N. Prep.;Anno;Data Prep.;Cliente;Medico;Preparato;Forma Farm.;Tipo Prep.;Formula;Q.tà;U.M.;Prezzo Vendita;Modo d'uso;Validità;Annotazioni Prep.
+1;2024;15/03/2024;Paziente Uno;Dr. Fittizio Alfa;Crema all'acido salicilico 2%;crema;Magistrale;"Acido salicilico 2 g; Vaselina bianca q.b. a 100 g";100;g;€ 12,50;Applicare 2 volte al giorno;15/06/2024;Dati fittizi
+2;2024;18/03/2024;Paziente Due;Dr. Fittizio Beta;Soluzione di minoxidil 5%;soluzione;magistrale;Minoxidil 5% - Glicole propilenico 20 ml - Etanolo 96° ad 100 ml;100;ml;1.234,56;1 ml due volte al giorno;18/05/2024;
+;;;;;;;;;;;;;;
+3;2024;20-03-24;Paziente Tre;Dr. Fittizio Alfa;Crema idrocortisone 1%;crema;MAG;Idrocortisone acetato g 1,00 / Crema base g 99,00;100;g;€ 9,80;Applicare una volta al giorno;20/06/2024;
+4;2024;22/03/2024;Paziente Quattro;Dr. Fittizio Gamma;Sospensione di omeprazolo;sospensione;officinale;Omeprazolo 2 mg/ml;60;ml;15,00 €;;22/04/2024;Conservare in frigo
+5;2024;25/03/2024;Paziente Cinque;Dr. Fittizio Beta;;crema;magistrale;"Urea 10 g; Vaselina q.b. a 100 g";100;g;€ 8,00;;25/06/2024;Riga senza nome
+6;2024;31/02/2024;Paziente Sei;Dr. Fittizio Alfa;Capsule di melatonina 3 mg;capsule;magistrale;"Melatonina 3 mg; Lattosio q.b. a 1 cps";30;cps;€ 18,00;1 cps alla sera;;Data errata di proposito
+;;28/03/2024;Paziente Sette;Dr. Fittizio Delta;Gel di lidocaina 2%;gel;magistrale;"Lidocaina cloridrato 2 g, Idrossietilcellulosa 2 g, Acqua depurata q.b. a 100 g";100;g;12,5;;28/05/2024;Senza numero e anno
+8;2024;02/04/2024;Paziente Otto;Dr. Fittizio Gamma;Polvere di vitamina D;polvere;officinale;"Colecalciferolo 25000 UI | Lattosio q.b.";30;cps;€ 20,00;1 cps a settimana;02/07/2024;
+9;2024;05/04/2024;Paziente Nove;Dr. Fittizio Beta;Pomata allo zinco;pomata;magistrale;"Zinco ossido 15 g; Vaselina q.b. a 100 g";100;g;€ 11,00;;05/07/2024;

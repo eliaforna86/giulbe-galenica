@@ -1,0 +1,18 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Accedi{% endblock %}
+{% block form %}
+<p class="eyebrow">Area riservata</p>
+<h1>Bentornato <em>in laboratorio.</em></h1>
+<p class="muted" style="margin:0 0 26px">Accedi con l'email della tua farmacia.</p>
+<form method="post" class="fields" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <label class="f">Email<input class="in" type="email" name="email" value="{{ email or '' }}" autocomplete="username" required autofocus></label>
+  <label class="f">Password<input class="in" type="password" name="password" autocomplete="current-password" required></label>
+  <button class="btn btn-ink" style="padding:12px" type="submit">Accedi</button>
+</form>
+<hr class="rule">
+<div class="row" style="justify-content:space-between">
+  <span class="muted">Nuova farmacia? <a href="{{ url_for('registrati') }}">Crea un account</a></span>
+  <a class="btn btn-sm" href="{{ url_for('demo') }}">Prova la demo</a>
+</div>
+{% endblock %}

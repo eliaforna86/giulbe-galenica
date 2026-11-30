@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Tariffa{% endblock %}
+{% block crumbs %}Banca dati / Tariffa{% endblock %}
+{% block content %}
+{% set ro = user.ruolo != 'titolare' %}
+<div class="page-head"><div><p class="eyebrow">Struttura DM 22/9/2017 · valori modificabili</p><h1>Tariffa <em>e onorari</em></h1>
+  <p class="sub">Onorario per forma farmaceutica fino alla quantità base, più un incremento per ogni frazione ulteriore. Supplementi automatici per sostanze pericolose e stupefacenti. Ogni salvataggio crea una versione ripristinabile.</p></div></div>
+{% if par.dati_demo == '1' %}<div class="flash errore" style="margin-bottom:18px"><b>Valori dimostrativi.</b>&nbsp;Gli importi caricati di partenza non sono quelli ufficiali: confrontali con la Tariffa Nazionale vigente e salvali spuntando «Ho verificato i valori».</div>{% endif %}
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+<fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0" class="stack">
+<section class="card"><div class="card-h"><h2>Onorari per forma farmaceutica</h2>{% if ro %}<span class="r tag">Sola lettura · modifica riservata al titolare</span>{% endif %}</div>
+<div class="table-wrap"><table class="t"><thead><tr><th>Forma</th><th>Unità</th><th class="r">Q. base</th><th class="r">Onorario base €</th><th class="r">Ogni ulteriori</th><th class="r">Incremento €</th><th class="r">Recipiente €</th><th class="r">Validità gg</th></tr></thead><tbody>
+{% for f in forme %}<tr>
+  <td><input class="in" name="f{{ f.id }}_nome" value="{{ f.nome }}" style="min-width:200px"></td>
+  <td><select class="in" name="f{{ f.id }}_unita" style="width:76px">{% for u in ['g','ml','cps','n'] %}<option {{ 'selected' if f.unita==u }}>{{ u }}</option>{% endfor %}</select></td>
+  <td><input class="in num" name="f{{ f.id }}_qb" value="{{ f.quantita_base|num }}" style="width:80px"></td>
+  <td><input class="in num" name="f{{ f.id }}_ob" value="{{ '%.2f'|format(f.onorario_base)|replace('.',',') }}" style="width:96px"></td>
+  <td><input class="in num" name="f{{ f.id }}_qi" value="{{ f.quantita_incremento|num }}" style="width:80px"></td>
+  <td><input class="in num" name="f{{ f.id }}_inc" value="{{ '%.2f'|format(f.incremento)|replace('.',',') }}" style="width:90px"></td>
+  <td><input class="in num" name="f{{ f.id }}_rec" value="{{ '%.2f'|format(f.recipiente)|replace('.',',') }}" style="width:90px"></td>
+  <td><input class="in num" name="f{{ f.id }}_val" value="{{ f.validita_giorni }}" style="width:70px"></td></tr>{% endfor %}
+<tr style="background:#FBFAF7"><td><input class="in" name="nuova_nome" placeholder="+ Nuova forma"></td><td><select class="in" name="nuova_unita" style="width:76px">{% for u in ['g','ml','cps','n'] %}<option>{{ u }}</option>{% endfor %}</select></td>
+  <td><input class="in num" name="nuova_qb" style="width:80px"></td><td><input class="in num" name="nuova_ob" style="width:96px"></td><td><input class="in num" name="nuova_qi" style="width:80px"></td><td><input class="in num" name="nuova_inc" style="width:90px"></td><td><input class="in num" name="nuova_rec" style="width:90px"></td><td></td></tr>
+</tbody></table></div></section>
+<div class="grid g2">
+<section class="card"><div class="card-h"><h3>Supplementi</h3></div><div class="card-b fields">
+{% for s in supplementi %}<div class="row" style="flex-wrap:nowrap"><input class="in" name="s{{ s.id }}_desc" value="{{ s.descrizione }}"><input class="in num" name="s{{ s.id }}_imp" value="{{ '%.2f'|format(s.importo)|replace('.',',') }}" style="width:100px"><span class="tag" style="flex:none">{{ 'automatico' if s.condizione != 'manuale' else 'a scelta' }}</span></div>{% endfor %}
+</div></section>
+<section class="card"><div class="card-h"><h3>Parametri</h3></div><div class="card-b fields f2">
+  <label class="f">Aliquota IVA %<input class="in num" name="iva" value="{{ par.iva }}"></label>
+  <label class="f">Prezzi<select class="in" name="iva_inclusa"><option value="1" {{ 'selected' if par.iva_inclusa=='1' }}>IVA inclusa negli importi</option><option value="0" {{ 'selected' if par.iva_inclusa=='0' }}>IVA da aggiungere</option></select></label>
+  <label class="f">Arrotondamento €<select class="in" name="arrotondamento">{% for a in ['0.01','0.05','0.10'] %}<option {{ 'selected' if par.arrotondamento==a }}>{{ a }}</option>{% endfor %}</select></label>
+  <label class="f">Moltiplicatore materie prime <span class="hint">1 = prezzo di listino</span><input class="in num" name="ricarico_sostanze" value="{{ par.ricarico_sostanze }}"></label>
+  <label class="f">Numero progressivo iniziale <span class="hint">per continuare la numerazione</span><input class="in num" name="numero_iniziale" value="{{ par.numero_iniziale or '' }}" placeholder="1"></label>
+</div></section></div>
+{% if not ro %}<div class="card card-b row"><input class="in" name="nota_versione" placeholder="Nota sulla versione (es. aggiornamento tariffa 2026)" style="flex:1;min-width:240px">
+  {% if par.dati_demo == '1' %}<label class="check"><input type="checkbox" name="verificata" value="1"> Ho verificato i valori sulle fonti ufficiali</label>{% endif %}
+  <button class="btn btn-ink">Salva nuova versione</button></div>{% endif %}
+</fieldset></form>
+<section class="card" style="margin-top:18px"><div class="card-h"><h3>Versioni</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Tipo</th><th>Versione</th><th>Fonte / nota</th><th>Operatore</th><th></th></tr></thead><tbody>
+{% for v in versioni %}<tr><td class="n">{{ v.created_at[:16] }}</td><td>{{ v.tipo }}</td><td class="n">{{ v.versione }}</td><td class="muted">{{ v.fonte or '' }}{{ ' · ' ~ v.note if v.note }}</td><td class="muted">{{ v.operatore or '—' }}</td>
+<td class="r">{% if v.snapshot_json and not ro %}<form method="post" action="{{ url_for('ripristina_versione', vid=v.id) }}" data-confirm="Ripristinare i valori precedenti a questa versione?"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-sm">Ripristina valori precedenti</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

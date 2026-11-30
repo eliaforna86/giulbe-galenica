@@ -1,0 +1,1624 @@
+"""Giulbe Galenica — il laboratorio galenico nel browser.
+
+Avvio:  python3 app.py            (http://127.0.0.1:5050)
+Demo:   aprire /demo per una farmacia di prova già popolata.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import math
+import os
+import re
+import secrets
+import time
+import uuid
+from datetime import date, datetime, timedelta
+from functools import wraps
+
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
+                   send_file, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import db
+import importer
+import integrations as ext
+import tariffa
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+
+
+# =============================================================== app factory
+
+def create_app(test_config: dict | None = None) -> Flask:
+    app = Flask(__name__)
+    data_dir = os.environ.get("FORMA_DATA", os.path.join(BASE, "data"))
+    os.makedirs(os.path.join(data_dir, "tmp"), exist_ok=True)
+    app.config.update(
+        DATABASE=os.path.join(data_dir, "forma.sqlite3"),
+        TMP_DIR=os.path.join(data_dir, "tmp"),
+        SECRET_KEY=os.environ.get("FORMA_SECRET_KEY") or _secret_file(data_dir),
+        MAX_CONTENT_LENGTH=20 * 1024 * 1024,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("FORMA_HTTPS") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+        APP_NAME=os.environ.get("FORMA_NAME", "Giulbe Galenica"),
+    )
+    if test_config:
+        app.config.update(test_config)
+        os.makedirs(app.config["TMP_DIR"], exist_ok=True)
+    app.teardown_appcontext(db.close_db)
+    db.init_db(app)
+    register(app)
+    return app
+
+
+def _secret_file(data_dir: str) -> str:
+    path = os.path.join(data_dir, "secret.key")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(path) as f:
+        return f.read().strip()
+
+
+# =============================================================== helpers
+
+def fmt_euro(v) -> str:
+    try:
+        return "€ " + f"{float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    except (TypeError, ValueError):
+        return "—"
+
+
+def fmt_num(v) -> str:
+    if v is None or v == "":
+        return ""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    s = f"{v:,.3f}".rstrip("0").rstrip(".")
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def fmt_data(v) -> str:
+    if not v:
+        return ""
+    try:
+        return datetime.fromisoformat(str(v)[:19]).strftime("%d/%m/%Y")
+    except ValueError:
+        return str(v)
+
+
+def numero_txt(p) -> str:
+    return f"{int(p['numero']):04d}/{p['anno']}"
+
+
+def parse_float(v, default=None):
+    if v is None or v == "":
+        return default
+    try:
+        return float(str(v).replace(",", "."))
+    except ValueError:
+        return default
+
+
+def parse_int(v, default=None):
+    """Intero da input utente ("30", "30,0", 30.0); default se non valido."""
+    f = parse_float(v)
+    if f is None or f != f or f in (float("inf"), float("-inf")):
+        return default
+    return int(f)
+
+
+def parse_iso_date(v):
+    """'YYYY-MM-DD' valida oppure None."""
+    try:
+        return date.fromisoformat(str(v)[:10]).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def current_user():
+    return g.get("user")
+
+
+def fid() -> int:
+    return g.user["farmacia_id"]
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*a, **kw):
+        if not g.get("user"):
+            if request.path.startswith("/api/"):
+                return jsonify({"errore": "Sessione scaduta: accedi di nuovo"}), 401
+            return redirect(url_for("accedi", next=request.path))
+        return view(*a, **kw)
+    return wrapped
+
+
+def role_required(*roles):
+    def deco(view):
+        @wraps(view)
+        @login_required
+        def wrapped(*a, **kw):
+            if g.user["ruolo"] not in roles:
+                if request.path.startswith("/api/"):
+                    return jsonify({"errore": "Permesso negato per il tuo ruolo"}), 403
+                flash("Questa sezione è riservata al titolare.", "errore")
+                return redirect(url_for("dashboard"))
+            return view(*a, **kw)
+        return wrapped
+    return deco
+
+
+def parametri() -> dict:
+    return {r["chiave"]: r["valore"] for r in db.q("SELECT chiave, valore FROM parametri WHERE farmacia_id=?", (fid(),))}
+
+
+def sostanze_index() -> dict:
+    idx: dict = {}
+    for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=?", (fid(),)):
+        d = dict(r)
+        idx[d["id"]] = d
+        idx[d["nome"].lower()] = d
+    return idx
+
+
+def get_prep(pid: int):
+    p = db.q("SELECT * FROM preparazioni WHERE id=? AND farmacia_id=?", (pid, fid()), one=True)
+    if not p:
+        abort(404)
+    return p
+
+
+def comps_of(pid: int) -> list[dict]:
+    return [dict(r) for r in db.q("SELECT * FROM componenti WHERE preparazione_id=? ORDER BY ordine, id", (pid,))]
+
+
+def farmacia_row():
+    return db.q("SELECT * FROM farmacie WHERE id=?", (fid(),), one=True)
+
+
+def componenti_validi(payload: dict) -> list[dict]:
+    comps = payload.get("componenti")
+    return [c for c in comps if isinstance(c, dict)] if isinstance(comps, list) else []
+
+
+def calcola_prezzo(payload: dict):
+    payload["componenti"] = componenti_validi(payload)
+    forma = None
+    if parse_int(payload.get("forma_id")):
+        f = db.q("SELECT * FROM forme WHERE id=? AND farmacia_id=?", (parse_int(payload["forma_id"]), fid()), one=True)
+        forma = dict(f) if f else None
+    supp = [dict(r) for r in db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))]
+    return tariffa.calcola(payload, payload.get("componenti", []), sostanze_index(), forma, supp, parametri(),
+                           payload.get("supplementi_manuali") or []), forma
+
+
+USO_TXT = {"esterno": "Uso esterno", "interno": "Uso interno (orale)", "rettale": "Uso rettale",
+           "vaginale": "Uso vaginale", "oftalmico": "Uso oftalmico", "veterinario": "Uso veterinario"}
+
+
+def composizione_righe(comps: list[dict], quantita_tot, unita_tot) -> list[dict]:
+    righe = []
+    for c in comps:
+        if c.get("qb"):
+            q = f"q.b. a {fmt_num(quantita_tot)} {unita_tot or ''}".strip()
+        else:
+            q = f"{fmt_num(c.get('quantita'))} {c.get('unita') or ''}".strip()
+        righe.append({"nome": c.get("nome"), "quantita": q})
+    return righe
+
+
+def build_label_data(p, comps: list[dict], farm, operatore_nome: str | None) -> dict:
+    prezzo = json.loads(p["prezzo_json"] or "{}")
+    luogo = " ".join(x for x in [farm["cap"], farm["citta"], f"({farm['provincia'].upper()})" if farm["provincia"] else ""] if x)
+    indir = ", ".join(x for x in [farm["indirizzo"], luogo] if x)
+    return {
+        "farmacia": {"nome": farm["nome"], "indirizzo": indir, "telefono": farm["telefono"] or "",
+                     "direttore": farm["direttore"] or ""},
+        "numero": numero_txt(p), "data": fmt_data(p["data_preparazione"]),
+        "nome": p["nome"], "tipo": "Preparazione magistrale" if p["tipo"] == "magistrale" else "Preparazione officinale",
+        "forma": p["forma_nome"] or "", "quantita": f"{fmt_num(p['quantita'])} {p['unita'] or ''}".strip(),
+        "composizione": composizione_righe(comps, p["quantita"], p["unita"]),
+        "posologia": p["posologia"] or "", "modo_uso": p["modo_uso"] or "",
+        "uso": USO_TXT.get(p["uso"] or "", p["uso"] or ""),
+        "avvertenze": p["avvertenze"] or "", "conservazione": p["conservazione"] or "",
+        "scadenza": fmt_data(p["scadenza"]), "paziente": p["paziente"] or "", "medico": p["medico"] or "",
+        "prezzo": {"totale": fmt_euro(prezzo.get("totale", p["prezzo_totale"])), "materie": fmt_euro(prezzo.get("materie")),
+                   "onorario": fmt_euro(prezzo.get("onorario")), "supplementi": fmt_euro(prezzo.get("supplementi")),
+                   "recipiente": fmt_euro(prezzo.get("recipiente"))},
+        "farmacista": operatore_nome or "",
+        "controllore": p["controllore"] or "",
+    }
+
+
+def next_numero(anno: int) -> int:
+    r = db.q("SELECT MAX(numero) AS m FROM preparazioni WHERE farmacia_id=? AND anno=?", (fid(), anno), one=True)
+    base = int(parametri().get("numero_iniziale") or 1)
+    return max((r["m"] or 0) + 1, base)
+
+
+def scarica_lotti(conn, sostanza: dict, quantita: float, unita: str, totale, unita_tot) -> tuple[list, str, str | None]:
+    """Scarico FIFO per scadenza. Restituisce (scarichi, testo lotti, avviso)."""
+    q_conv, _ = tariffa.quantita_in_unita_sostanza(quantita, unita, sostanza, totale or 0, unita_tot)
+    if q_conv <= 0:
+        return [], "", None
+    oggi = date.today().isoformat()
+    lotti = conn.execute(
+        "SELECT * FROM lotti WHERE farmacia_id=? AND sostanza_id=? AND quantita_residua>0 AND (scadenza IS NULL OR scadenza>=?) "
+        "ORDER BY scadenza IS NULL, scadenza, id", (sostanza["farmacia_id"], sostanza["id"], oggi)).fetchall()
+    rimanente = q_conv
+    scarichi = []
+    for l in lotti:
+        if rimanente <= 1e-9:
+            break
+        preso = min(l["quantita_residua"], rimanente)
+        conn.execute("UPDATE lotti SET quantita_residua = quantita_residua - ? WHERE id=?", (preso, l["id"]))
+        scarichi.append({"lotto_id": l["id"], "lotto": l["lotto"], "q": round(preso, 4)})
+        rimanente -= preso
+    avviso = None
+    if rimanente > 1e-6:
+        avviso = f"{sostanza['nome']}: giacenza insufficiente nei lotti validi (mancano {fmt_num(rimanente)} {sostanza['unita']})"
+    return scarichi, ", ".join(s["lotto"] for s in scarichi), avviso
+
+
+def ripristina_scarichi(conn, pid: int) -> None:
+    for c in conn.execute("SELECT scarichi_json FROM componenti WHERE preparazione_id=?", (pid,)).fetchall():
+        for s in json.loads(c["scarichi_json"] or "[]"):
+            conn.execute("UPDATE lotti SET quantita_residua = quantita_residua + ? WHERE id=?", (s["q"], s["lotto_id"]))
+
+
+def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) -> list[str]:
+    avvisi = []
+    conn.execute("DELETE FROM componenti WHERE preparazione_id=?", (pid,))
+    for i, c in enumerate(payload.get("componenti", [])):
+        nome = (c.get("nome") or "").strip()
+        if not nome:
+            continue
+        # come nel motore prezzi: se l'id non è valido si cerca per nome (altrimenti prezzo sì, scarico no)
+        s = (idx.get(parse_int(c["sostanza_id"])) if c.get("sostanza_id") else None) or idx.get(nome.lower())
+        qta = parse_float(c.get("quantita"))
+        qb = 1 if c.get("qb") else 0
+        q_eff = qta
+        tot = parse_float(payload.get("quantita"), 0)
+        if qb and tot and (c.get("unita") or "g") == (payload.get("unita") or "g"):
+            # stessa regola del motore prezzi: %, mg, ... convertiti nell'unità del totale
+            noti = sum(tariffa.quantita_in_unita_totale(parse_float(x.get("quantita"), 0), x.get("unita") or "g", tot,
+                                                        payload.get("unita") or "g") or 0
+                       for x in payload["componenti"] if not x.get("qb") and (x.get("nome") or "").strip())
+            q_eff = max(tot - noti, 0)
+        scarichi, lotti_txt, avv = [], (c.get("lotto") or ""), None
+        if scarico and s and q_eff:
+            scarichi, auto_txt, avv = scarica_lotti(conn, s, q_eff, c.get("unita") or "g", parse_float(payload.get("quantita"), 0),
+                                                    payload.get("unita") or "g")
+            lotti_txt = lotti_txt or auto_txt
+        if avv:
+            avvisi.append(avv)
+        conn.execute("INSERT INTO componenti (preparazione_id, sostanza_id, nome, quantita, unita, qb, lotto_txt, scarichi_json, ordine) "
+                     "VALUES (?,?,?,?,?,?,?,?,?)",
+                     (pid, s["id"] if s else None, nome, qta, c.get("unita") or "g", qb, lotti_txt, json.dumps(scarichi), i))
+    return avvisi
+
+
+def template_per_utente():
+    return db.q("SELECT * FROM template_etichette WHERE farmacia_id=? AND (utente_id IS NULL OR utente_id=?) "
+                "ORDER BY (utente_id IS NOT NULL) DESC, predefinito DESC, id", (fid(), g.user["id"]))
+
+
+def stato_abbonamento(farm) -> dict:
+    prova_fino = farm["prova_fino"]
+    giorni = None
+    if prova_fino:
+        giorni = (date.fromisoformat(prova_fino[:10]) - date.today()).days
+    attivo = farm["stato_abbonamento"] in ("active", "trialing") and (farm["stato_abbonamento"] != "trialing" or (giorni or 0) >= 0)
+    return {"piano": farm["piano"], "stato": farm["stato_abbonamento"], "giorni_prova": giorni, "attivo": attivo,
+            "stripe": ext.stripe_enabled()}
+
+
+# =============================================================== routes
+
+def register(app: Flask) -> None:
+    def _fromjson(s):
+        try:
+            return json.loads(s) if s else {}
+        except (TypeError, ValueError):
+            return {}
+    app.jinja_env.filters.update(euro=fmt_euro, num=fmt_num, data=fmt_data, fromjson=_fromjson)
+    app.jinja_env.globals.update(numero_txt=numero_txt, USO_TXT=USO_TXT, PIANI=ext.PIANI)
+    login_attempts: dict[str, list[float]] = {}
+
+    @app.before_request
+    def load_user():
+        g.user = None
+        uid = session.get("uid")
+        if uid:
+            u = db.q("SELECT u.*, f.nome AS farmacia_nome FROM utenti u JOIN farmacie f ON f.id=u.farmacia_id "
+                     "WHERE u.id=? AND u.attivo=1", (uid,), one=True)
+            if u:
+                g.user = u
+            else:
+                session.clear()
+        if "csrf" not in session:
+            session["csrf"] = secrets.token_urlsafe(24)
+        if request.method in ("POST", "PUT", "DELETE", "PATCH") and request.endpoint not in ("stripe_webhook",):
+            token = request.headers.get("X-CSRF-Token") or request.form.get("csrf")
+            if not token or not secrets.compare_digest(token, session["csrf"]):
+                if request.path.startswith("/api/"):
+                    return jsonify({"errore": "Token di sicurezza non valido: ricarica la pagina"}), 400
+                abort(400, "Token CSRF non valido: ricarica la pagina")
+
+    @app.after_request
+    def headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return resp
+
+    @app.context_processor
+    def ctx():
+        out = {"csrf_token": session.get("csrf", ""), "user": g.get("user"), "app_name": app.config["APP_NAME"],
+               "ai_on": ext.ai_enabled(), "stripe_on": ext.stripe_enabled(), "oggi": date.today()}
+        if g.get("user"):
+            farm = farmacia_row()
+            out["farmacia"] = farm
+            out["abbonamento"] = stato_abbonamento(farm)
+            out["dati_demo"] = parametri().get("dati_demo") == "1"
+        return out
+
+    @app.errorhandler(404)
+    def not_found(_e):
+        if request.path.startswith("/api/"):
+            return jsonify({"errore": "Non trovato"}), 404
+        return render_template("errore.html", codice=404, messaggio="Pagina non trovata"), 404
+
+    @app.errorhandler(400)
+    def bad_request(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"errore": str(getattr(e, "description", e))}), 400
+        return render_template("errore.html", codice=400, messaggio=getattr(e, "description", "Richiesta non valida")), 400
+
+    # ----------------------------------------------------------- pubblico
+    @app.get("/")
+    def landing():
+        path = os.path.join(BASE, "templates", "landing.html")
+        if os.path.exists(path):
+            return send_file(path)
+        return redirect(url_for("accedi"))
+
+    @app.get("/salute")
+    def salute():
+        return jsonify({"ok": True, "ai": ext.ai_enabled(), "stripe": ext.stripe_enabled()})
+
+    @app.route("/accedi", methods=["GET", "POST"])
+    def accedi():
+        if g.user:
+            return redirect(url_for("dashboard"))
+        if request.method == "POST":
+            email = (request.form.get("email") or "").strip().lower()
+            key = f"{request.remote_addr}|{email}"
+            now = time.time()
+            tent = [t for t in login_attempts.get(key, []) if now - t < 600]
+            if len(tent) >= 8:
+                flash("Troppi tentativi. Riprova tra qualche minuto.", "errore")
+                return render_template("auth/accedi.html", email=email), 429
+            u = db.q("SELECT * FROM utenti WHERE email=? AND attivo=1", (email,), one=True)
+            if u and check_password_hash(u["password_hash"], request.form.get("password") or ""):
+                login_attempts.pop(key, None)
+                session.clear()
+                session.permanent = True
+                session["uid"] = u["id"]
+                db.ex("UPDATE utenti SET last_login=? WHERE id=?", (db.now_iso(), u["id"]))
+                db.audit(u["farmacia_id"], u["id"], "accesso")
+                nxt = request.args.get("next") or ""
+                return redirect(nxt if nxt.startswith("/app") else url_for("dashboard"))
+            login_attempts[key] = tent + [now]
+            flash("Email o password non corretti.", "errore")
+            return render_template("auth/accedi.html", email=email), 401
+        return render_template("auth/accedi.html")
+
+    @app.route("/registrati", methods=["GET", "POST"])
+    def registrati():
+        if g.user:
+            return redirect(url_for("dashboard"))
+        if request.method == "POST":
+            f = request.form
+            nome_f = (f.get("farmacia") or "").strip()
+            nome_u = (f.get("nome") or "").strip()
+            email = (f.get("email") or "").strip().lower()
+            pwd = f.get("password") or ""
+            errori = []
+            if len(nome_f) < 2:
+                errori.append("Inserisci il nome della farmacia.")
+            if len(nome_u) < 2:
+                errori.append("Inserisci il tuo nome.")
+            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+                errori.append("Email non valida.")
+            if len(pwd) < 10 or not re.search(r"\d", pwd) or not re.search(r"[A-Za-z]", pwd):
+                errori.append("La password deve avere almeno 10 caratteri, con lettere e numeri.")
+            if not f.get("privacy"):
+                errori.append("Accetta termini e informativa privacy per continuare.")
+            if db.q("SELECT 1 FROM utenti WHERE email=?", (email,), one=True):
+                errori.append("Esiste già un account con questa email.")
+            if errori:
+                for e in errori:
+                    flash(e, "errore")
+                return render_template("auth/registrati.html", form=f), 400
+            u = crea_farmacia(nome_f, nome_u, email, pwd, f.get("citta"))
+            session.clear()
+            session.permanent = True
+            session["uid"] = u
+            flash("Benvenuto in Forma. La tua prova gratuita di 30 giorni è attiva.", "ok")
+            return redirect(url_for("dashboard", benvenuto=1))
+        return render_template("auth/registrati.html", form={})
+
+    def crea_farmacia(nome_f, nome_u, email, pwd, citta=None, demo=False) -> int:
+        prova = (date.today() + timedelta(days=ext.GIORNI_PROVA)).isoformat()
+        fid_ = db.ex("INSERT INTO farmacie (nome, citta, email, direttore, prova_fino) VALUES (?,?,?,?,?)",
+                     (nome_f, citta, email, f"Dott. {nome_u}" if not nome_u.lower().startswith("dott") else nome_u, prova))
+        ini = "".join(p[0] for p in nome_u.split()[:2]).upper()
+        uid = db.ex("INSERT INTO utenti (farmacia_id, nome, email, password_hash, ruolo, iniziali) VALUES (?,?,?,?,?,?)",
+                    (fid_, nome_u, email, generate_password_hash(pwd), "titolare", ini))
+        db.seed_farmacia(fid_)
+        db.audit(fid_, uid, "registrazione farmacia", "farmacia", fid_)
+        return uid
+
+    @app.get("/favicon.ico")
+    def favicon():
+        svg = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='#15171C'/>"
+               "<path d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='#0FA968'/></svg>")
+        return Response(svg, mimetype="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+    @app.route("/demo", methods=["GET", "POST"])
+    def demo():
+        if request.method == "GET":
+            return render_template("auth/demo.html")
+        """Crea una farmacia dimostrativa con dati di esempio e accede."""
+        email = f"demo-{secrets.token_hex(4)}@forma.demo"
+        uid = crea_farmacia("Farmacia Esempio", "Giulia Bianchi", email, secrets.token_urlsafe(16), "Bologna", demo=True)
+        session.clear()
+        session["uid"] = uid
+        g.user = db.q("SELECT * FROM utenti WHERE id=?", (uid,), one=True)
+        db.ex("UPDATE farmacie SET indirizzo=?, cap=?, provincia=?, telefono=? WHERE id=?",
+              ("Via dell'Esempio 12", "40100", "BO", "051 000 0000", fid()))
+        popola_demo()
+        flash("Sei nella farmacia demo: i dati sono fittizi e puoi modificarli liberamente.", "ok")
+        return redirect(url_for("dashboard"))
+
+    def popola_demo():
+        formule = db.q("SELECT * FROM formulario WHERE farmacia_id=?", (fid(),))
+        pazienti = ["M. Rossi", "L. Verdi", "A. Neri", "S. Gallo", "F. Costa"]
+        for i, fr in enumerate(list(formule) * 2):
+            payload = {"tipo": "magistrale", "nome": fr["nome"], "forma_id": fr["forma_id"], "quantita": fr["quantita"],
+                       "unita": fr["unita"], "componenti": json.loads(fr["componenti_json"]), "paziente": pazienti[i % 5],
+                       "medico": "Dott. Medico Esempio", "posologia": fr["posologia"], "avvertenze": fr["avvertenze"],
+                       "conservazione": fr["conservazione"], "uso": "esterno", "validita_giorni": fr["validita_giorni"],
+                       "data_preparazione": (date.today() - timedelta(days=(5 - i) * 2)).isoformat()}
+            crea_preparazione(payload)
+
+    @app.get("/esci")
+    def esci():
+        if g.user:
+            db.audit(g.user["farmacia_id"], g.user["id"], "uscita")
+        session.clear()
+        return redirect(url_for("accedi"))
+
+    @app.get("/termini")
+    def termini():
+        return render_template("legale.html")
+
+    # ----------------------------------------------------------- dashboard
+    @app.get("/app")
+    @login_required
+    def dashboard():
+        anno = date.today().year
+        oggi = date.today().isoformat()
+        stats = {
+            "oggi": db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND date(data_preparazione)=date(?) AND stato!='annullata'", (fid(), oggi), one=True)["c"],
+            "anno": db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND anno=? AND stato!='annullata'", (fid(), anno), one=True)["c"],
+            "incasso": db.q("SELECT COALESCE(SUM(prezzo_totale),0) s FROM preparazioni WHERE farmacia_id=? AND anno=? AND stato!='annullata' AND strftime('%m',data_preparazione)=strftime('%m','now')", (fid(), anno), one=True)["s"],
+            "ristampe": db.q("SELECT COUNT(*) c FROM stampe WHERE farmacia_id=? AND tipo='etichetta' AND motivo!='Prima stampa' AND date(created_at)>=date('now','-30 day')", (fid(),), one=True)["c"],
+        }
+        recenti = db.q("SELECT p.*, u.nome AS operatore FROM preparazioni p LEFT JOIN utenti u ON u.id=p.operatore_id "
+                       "WHERE p.farmacia_id=? ORDER BY p.created_at DESC, p.id DESC LIMIT 8", (fid(),))
+        scadenze = db.q("SELECT l.*, s.nome FROM lotti l JOIN sostanze s ON s.id=l.sostanza_id WHERE l.farmacia_id=? "
+                        "AND l.quantita_residua>0 AND l.scadenza <= date('now','+60 day') ORDER BY l.scadenza LIMIT 6", (fid(),))
+        scorte = db.q("SELECT s.id, s.nome, s.unita, s.scorta_minima, COALESCE(SUM(l.quantita_residua),0) AS giacenza FROM sostanze s "
+                      "LEFT JOIN lotti l ON l.sostanza_id=s.id AND (l.scadenza IS NULL OR l.scadenza>=date('now')) "
+                      "WHERE s.farmacia_id=? AND s.attiva=1 GROUP BY s.id HAVING giacenza>0 AND giacenza < s.scorta_minima "
+                      "ORDER BY s.nome LIMIT 6", (fid(),))
+        settimana = []
+        for i in range(13, -1, -1):
+            d = (date.today() - timedelta(days=i)).isoformat()
+            c = db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND date(data_preparazione)=? AND stato!='annullata'", (fid(), d), one=True)["c"]
+            settimana.append({"d": d, "c": c})
+        formule = db.q("SELECT * FROM formulario WHERE farmacia_id=? ORDER BY utilizzi DESC, nome LIMIT 4", (fid(),))
+        return render_template("app/dashboard.html", stats=stats, recenti=recenti, scadenze=scadenze, scorte=scorte,
+                               settimana=settimana, formule=formule, benvenuto=request.args.get("benvenuto"))
+
+    # ----------------------------------------------------------- preparazioni
+    @app.get("/app/preparazioni")
+    @login_required
+    def preparazioni():
+        qtxt = (request.args.get("q") or "").strip()
+        anno = request.args.get("anno") or ""
+        stato = request.args.get("stato") or ""
+        page = max(parse_int(request.args.get("p"), 1), 1)
+        where = ["p.farmacia_id=?"]
+        args: list = [fid()]
+        if qtxt:
+            where.append("(p.nome LIKE ? OR p.paziente LIKE ? OR p.medico LIKE ? OR CAST(p.numero AS TEXT)=? OR EXISTS "
+                         "(SELECT 1 FROM componenti c WHERE c.preparazione_id=p.id AND c.nome LIKE ?))")
+            like = f"%{qtxt}%"
+            args += [like, like, like, qtxt.split("/")[0].lstrip("0") or "0", like]
+        if parse_int(anno):
+            where.append("p.anno=?")
+            args.append(parse_int(anno))
+        if stato:
+            where.append("p.stato=?")
+            args.append(stato)
+        w = " AND ".join(where)
+        tot = db.q(f"SELECT COUNT(*) c FROM preparazioni p WHERE {w}", args, one=True)["c"]
+        rows = db.q(f"SELECT p.*, u.nome AS operatore, (SELECT COUNT(*) FROM etichette e WHERE e.preparazione_id=p.id) AS revisioni "
+                    f"FROM preparazioni p LEFT JOIN utenti u ON u.id=p.operatore_id WHERE {w} "
+                    f"ORDER BY p.anno DESC, p.numero DESC LIMIT 40 OFFSET ?", args + [(page - 1) * 40])
+        anni = [r["anno"] for r in db.q("SELECT DISTINCT anno FROM preparazioni WHERE farmacia_id=? ORDER BY anno DESC", (fid(),))]
+        return render_template("app/preparazioni.html", rows=rows, tot=tot, page=page, pages=max(math.ceil(tot / 40), 1),
+                               qtxt=qtxt, anno=anno, stato=stato, anni=anni)
+
+    @app.get("/app/preparazioni.csv")
+    @login_required
+    def preparazioni_csv():
+        out = io.StringIO()
+        w = csv.writer(out, delimiter=";")
+        w.writerow(["Numero", "Anno", "Data", "Tipo", "Nome", "Forma", "Quantità", "Unità", "Composizione", "Paziente",
+                    "Medico", "Posologia", "Scadenza", "Prezzo", "Stato", "Operatore", "Origine"])
+        for p in db.q("SELECT p.*, u.nome operatore FROM preparazioni p LEFT JOIN utenti u ON u.id=p.operatore_id "
+                      "WHERE p.farmacia_id=? ORDER BY anno, numero", (fid(),)):
+            comp = "; ".join(f"{r['nome']} {r['quantita']}" for r in composizione_righe(comps_of(p["id"]), p["quantita"], p["unita"]))
+            w.writerow([p["numero"], p["anno"], fmt_data(p["data_preparazione"]), p["tipo"], p["nome"], p["forma_nome"],
+                        fmt_num(p["quantita"]), p["unita"], comp, p["paziente"], p["medico"], p["posologia"],
+                        fmt_data(p["scadenza"]), fmt_num(p["prezzo_totale"]), p["stato"], p["operatore"], p["origine"]])
+        db.audit(fid(), g.user["id"], "esportazione registro CSV")
+        return Response("﻿" + out.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": f"attachment; filename=registro-preparazioni-{date.today()}.csv"})
+
+    @app.get("/app/preparazioni/nuova")
+    @login_required
+    def nuova_preparazione():
+        iniziale = None
+        da = request.args.get("da", type=int)
+        formula = request.args.get("formula", type=int)
+        if da:
+            p = get_prep(da)
+            iniziale = dict(p)
+            iniziale["componenti"] = [{"nome": c["nome"], "sostanza_id": c["sostanza_id"], "quantita": c["quantita"],
+                                       "unita": c["unita"], "qb": c["qb"]} for c in comps_of(p["id"])]
+            iniziale["supplementi_manuali"] = json.loads(p["supplementi_manuali"] or "[]")
+            for k in ("id", "numero", "data_preparazione", "scadenza", "stato", "created_at", "updated_at", "prezzo_json"):
+                iniziale.pop(k, None)
+            iniziale["origine_txt"] = f"Duplicata da n. {numero_txt(p)}"
+        elif formula:
+            fr = db.q("SELECT * FROM formulario WHERE id=? AND farmacia_id=?", (formula, fid()), one=True)
+            if fr:
+                iniziale = {k: fr[k] for k in ("nome", "tipo", "forma_id", "quantita", "unita", "posologia", "modo_uso",
+                                               "avvertenze", "conservazione", "uso", "validita_giorni")}
+                iniziale["componenti"] = json.loads(fr["componenti_json"])
+                iniziale["origine_txt"] = f"Dal formulario: {fr['nome']}"
+        return render_template("app/editor.html", iniziale=iniziale, prep=None,
+                               prossimo=f"{next_numero(date.today().year):04d}/{date.today().year}")
+
+    @app.get("/app/preparazioni/<int:pid>/modifica")
+    @login_required
+    def modifica_preparazione(pid):
+        p = get_prep(pid)
+        iniziale = dict(p)
+        iniziale["componenti"] = [{"nome": c["nome"], "sostanza_id": c["sostanza_id"], "quantita": c["quantita"],
+                                   "unita": c["unita"], "qb": c["qb"], "lotto": c["lotto_txt"]} for c in comps_of(pid)]
+        iniziale["supplementi_manuali"] = json.loads(p["supplementi_manuali"] or "[]")
+        return render_template("app/editor.html", iniziale=iniziale, prep=p, prossimo=numero_txt(p))
+
+    @app.get("/app/preparazioni/<int:pid>")
+    @login_required
+    def dettaglio(pid):
+        p = get_prep(pid)
+        comps = comps_of(pid)
+        etichette = db.q("SELECT e.*, u.nome operatore FROM etichette e LEFT JOIN utenti u ON u.id=e.operatore_id "
+                         "WHERE e.preparazione_id=? ORDER BY revisione DESC", (pid,))
+        stampe = db.q("SELECT s.*, u.nome operatore FROM stampe s LEFT JOIN utenti u ON u.id=s.operatore_id "
+                      "WHERE s.preparazione_id=? ORDER BY s.created_at DESC, s.id DESC", (pid,))
+        storia = db.q("SELECT a.*, u.nome operatore FROM audit a LEFT JOIN utenti u ON u.id=a.utente_id "
+                      "WHERE a.farmacia_id=? AND a.entita='preparazione' AND a.entita_id=? ORDER BY a.id DESC", (fid(), pid))
+        operatore = db.q("SELECT nome FROM utenti WHERE id=?", (p["operatore_id"],), one=True) if p["operatore_id"] else None
+        return render_template("app/dettaglio.html", p=p, comps=comps, prezzo=json.loads(p["prezzo_json"] or "{}"),
+                               etichette=etichette, stampe=stampe, storia=storia, operatore=operatore,
+                               templates=template_per_utente(),
+                               n_stampe=sum(1 for s in stampe if s["tipo"] == "etichetta"),
+                               ultima=json.loads(etichette[0]["dati_json"]) if etichette else None)
+
+    @app.post("/app/preparazioni/<int:pid>/stato")
+    @login_required
+    def cambia_stato(pid):
+        p = get_prep(pid)
+        nuovo = request.form.get("stato")
+        if nuovo not in ("allestita", "consegnata", "annullata"):
+            abort(400)
+        motivo = (request.form.get("motivo") or "").strip()
+        if nuovo == "annullata" and not motivo:
+            flash("Indica il motivo dell'annullamento.", "errore")
+            return redirect(url_for("dettaglio", pid=pid))
+        if p["stato"] == "annullata" and nuovo != "annullata":
+            # l'annullamento ha già restituito le giacenze: riattivare lascerebbe la preparazione senza scarico
+            flash("Una preparazione annullata non si può riattivare: duplicala per rifarla.", "errore")
+            return redirect(url_for("dettaglio", pid=pid))
+        conn = db.get_db()
+        if nuovo == "annullata" and p["stato"] != "annullata":
+            ripristina_scarichi(conn, pid)
+            conn.execute("UPDATE componenti SET scarichi_json='[]' WHERE preparazione_id=?", (pid,))
+        conn.execute("UPDATE preparazioni SET stato=?, updated_at=? WHERE id=?", (nuovo, db.now_iso(), pid))
+        conn.commit()
+        db.audit(fid(), g.user["id"], f"stato: {nuovo}", "preparazione", pid, {"motivo": motivo} if motivo else None)
+        flash({"consegnata": "Segnata come consegnata.", "annullata": "Preparazione annullata: giacenze ripristinate.",
+               "allestita": "Stato aggiornato."}[nuovo], "ok")
+        return redirect(url_for("dettaglio", pid=pid))
+
+    @app.get("/app/preparazioni/<int:pid>/etichetta")
+    @login_required
+    def editor_etichetta(pid):
+        p = get_prep(pid)
+        etichette = db.q("SELECT e.*, u.nome operatore FROM etichette e LEFT JOIN utenti u ON u.id=e.operatore_id "
+                         "WHERE e.preparazione_id=? ORDER BY revisione DESC", (pid,))
+        return render_template("app/etichetta.html", p=p, etichette=[dict(e) for e in etichette],
+                               templates=[dict(t) for t in template_per_utente()])
+
+    @app.get("/app/preparazioni/<int:pid>/stampa")
+    @login_required
+    def stampa(pid):
+        p = get_prep(pid)
+        rev = request.args.get("rev", type=int)
+        e = db.q("SELECT * FROM etichette WHERE preparazione_id=? " + ("AND revisione=?" if rev else "") +
+                 " ORDER BY revisione DESC LIMIT 1", (pid, rev) if rev else (pid,), one=True)
+        if not e:
+            abort(404)
+        tid = request.args.get("template") or e["template_id"]
+        t = db.q("SELECT * FROM template_etichette WHERE id=? AND farmacia_id=?", (tid, fid()), one=True) \
+            or template_per_utente()[0]
+        copie = min(max(parse_int(request.args.get("copie"), 1), 1), 50)
+        return render_template("app/stampa.html", p=p, e=e, t=t, copie=copie, motivo=request.args.get("motivo") or "Prima stampa",
+                               dati=json.loads(e["dati_json"]), config=json.loads(t["config_json"]))
+
+    @app.get("/app/preparazioni/<int:pid>/foglio")
+    @login_required
+    def foglio(pid):
+        p = get_prep(pid)
+        operatore = db.q("SELECT nome FROM utenti WHERE id=?", (p["operatore_id"],), one=True) if p["operatore_id"] else None
+        return render_template("app/foglio.html", p=p, comps=comps_of(pid), prezzo=json.loads(p["prezzo_json"] or "{}"),
+                               operatore=operatore)
+
+    # ----------------------------------------------------------- API preparazioni
+    @app.get("/api/bootstrap")
+    @login_required
+    def api_bootstrap():
+        sost = [dict(r) for r in db.q("SELECT id, nome, cas, prezzo_grammo, unita, pericolosa, stupefacente, dopante, ruolo_tipico "
+                                       "FROM sostanze WHERE farmacia_id=? AND attiva=1 ORDER BY nome", (fid(),))]
+        giac = {r["sostanza_id"]: r["g"] for r in db.q(
+            "SELECT sostanza_id, SUM(quantita_residua) g FROM lotti WHERE farmacia_id=? AND (scadenza IS NULL OR scadenza>=date('now')) "
+            "GROUP BY sostanza_id", (fid(),))}
+        for s in sost:
+            s["giacenza"] = giac.get(s["id"], 0)
+        farm = farmacia_row()
+        return jsonify({
+            "sostanze": sost,
+            "forme": [dict(r) for r in db.q("SELECT * FROM forme WHERE farmacia_id=? ORDER BY nome", (fid(),))],
+            "supplementi": [dict(r) for r in db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))],
+            "templates": [dict(r) for r in template_per_utente()],
+            "farmacia": {k: farm[k] for k in ("nome", "indirizzo", "cap", "citta", "provincia", "telefono", "direttore")},
+            "operatore": g.user["nome"], "ai": ext.ai_enabled(), "parametri": parametri(),
+        })
+
+    @app.post("/api/prezzo")
+    @login_required
+    def api_prezzo():
+        payload = request.get_json(force=True, silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"errore": "Dati non validi"}), 400
+        res, _ = calcola_prezzo(payload)
+        return jsonify(res.to_dict())
+
+    def valida_payload(payload: dict) -> list[str]:
+        err = []
+        payload["componenti"] = componenti_validi(payload)
+        if not (payload.get("nome") or "").strip():
+            err.append("Dai un nome alla preparazione.")
+        if not [c for c in payload.get("componenti", []) if (c.get("nome") or "").strip()]:
+            err.append("Inserisci almeno un componente.")
+        if payload.get("tipo") not in ("magistrale", "officinale"):
+            err.append("Tipo non valido.")
+        for c in payload.get("componenti", []):
+            if (c.get("nome") or "").strip() and not c.get("qb") and parse_float(c.get("quantita")) in (None, 0):
+                err.append(f"Quantità mancante per {c['nome']} (oppure segna q.b.).")
+        for k, nome in (("data_preparazione", "Data di preparazione"), ("scadenza", "Data limite di utilizzo")):
+            if payload.get(k) and not parse_iso_date(payload[k]):
+                err.append(f"{nome} non valida.")
+        if payload.get("quantita") not in (None, "") and parse_float(payload.get("quantita")) is None:
+            err.append("Quantità totale non valida.")
+        if payload.get("validita_giorni") not in (None, "") and parse_int(payload.get("validita_giorni")) is None:
+            err.append("Validità (giorni) non valida.")
+        if payload.get("template_id") and not db.q("SELECT 1 FROM template_etichette WHERE id=? AND farmacia_id=? "
+                                                   "AND (utente_id IS NULL OR utente_id=?)",
+                                                   (payload["template_id"], fid(), g.user["id"]), one=True):
+            err.append("Modello di etichetta non valido.")
+        return err
+
+    def crea_preparazione(payload: dict) -> tuple[int, list[str]]:
+        res, forma = calcola_prezzo(payload)
+        dprep = parse_iso_date(payload.get("data_preparazione")) or date.today().isoformat()
+        anno = int(dprep[:4])
+        scad = parse_iso_date(payload.get("scadenza"))
+        if not scad and parse_int(payload.get("validita_giorni")):
+            scad = (date.fromisoformat(dprep) + timedelta(days=parse_int(payload["validita_giorni"]))).isoformat()
+        elif not scad and forma and forma.get("validita_giorni"):
+            scad = (date.fromisoformat(dprep) + timedelta(days=int(forma["validita_giorni"]))).isoformat()
+        conn = db.get_db()
+        numero = next_numero(anno)
+        cur = conn.execute(
+            "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
+            "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
+            "operatore_id, controllore, note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
+             forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
+             payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
+             payload.get("avvertenze"), payload.get("conservazione"), payload.get("uso") or "esterno", dprep, scad,
+             json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []), g.user["id"],
+             payload.get("controllore"), payload.get("note")))
+        pid = cur.lastrowid
+        avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
+        conn.commit()
+        p = get_prep(pid)
+        dati = build_label_data(p, comps_of(pid), farmacia_row(), g.user["nome"])
+        tpl = payload.get("template_id") or template_per_utente()[0]["id"]
+        db.ex("INSERT INTO etichette (preparazione_id, revisione, template_id, dati_json, motivo, operatore_id) VALUES (?,?,?,?,?,?)",
+              (pid, 1, tpl, json.dumps(dati, ensure_ascii=False), "Prima versione", g.user["id"]))
+        db.audit(fid(), g.user["id"], "creazione", "preparazione", pid, {"numero": numero_txt(p), "prezzo": res.totale})
+        if payload.get("formula_id"):
+            db.ex("UPDATE formulario SET utilizzi=utilizzi+1 WHERE id=? AND farmacia_id=?", (payload["formula_id"], fid()))
+        return pid, avvisi
+
+    @app.post("/api/preparazioni")
+    @login_required
+    def api_crea():
+        if not stato_abbonamento(farmacia_row())["attivo"]:
+            return jsonify({"errore": "La prova gratuita è terminata: scegli un piano in Abbonamento per allestire nuove preparazioni. "
+                                      "Registro, ristampe ed export restano disponibili."}), 402
+        payload = request.get_json(force=True, silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"errore": "Dati non validi"}), 400
+        err = valida_payload(payload)
+        if err:
+            return jsonify({"errore": " ".join(err), "errori": err}), 422
+        pid, avvisi = crea_preparazione(payload)
+        return jsonify({"id": pid, "numero": numero_txt(get_prep(pid)), "avvisi": avvisi,
+                        "url": url_for("dettaglio", pid=pid)})
+
+    @app.put("/api/preparazioni/<int:pid>")
+    @login_required
+    def api_modifica(pid):
+        p = get_prep(pid)
+        payload = request.get_json(force=True, silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"errore": "Dati non validi"}), 400
+        motivo = (payload.get("motivo") or "").strip()
+        if not motivo:
+            return jsonify({"errore": "Indica il motivo della correzione: resta nello storico."}), 422
+        err = valida_payload(payload)
+        if err:
+            return jsonify({"errore": " ".join(err), "errori": err}), 422
+        res, forma = calcola_prezzo(payload)
+        prima = {"nome": p["nome"], "quantita": p["quantita"], "prezzo": p["prezzo_totale"],
+                 "componenti": [f"{c['nome']} {c['quantita']}" for c in comps_of(pid)]}
+        conn = db.get_db()
+        ripristina_scarichi(conn, pid)
+        conn.execute(
+            "UPDATE preparazioni SET tipo=?, nome=?, forma_id=?, forma_nome=?, quantita=?, unita=?, paziente=?, medico=?, ricetta=?, "
+            "posologia=?, modo_uso=?, avvertenze=?, conservazione=?, uso=?, data_preparazione=?, scadenza=?, prezzo_json=?, prezzo_totale=?, "
+            "supplementi_manuali=?, controllore=?, note=?, updated_at=? WHERE id=?",
+            (payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
+             forma["nome"] if forma else p["forma_nome"], parse_float(payload.get("quantita")), payload.get("unita"),
+             payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
+             payload.get("avvertenze"), payload.get("conservazione"), payload.get("uso") or "esterno",
+             parse_iso_date(payload.get("data_preparazione")) or p["data_preparazione"][:10],
+             parse_iso_date(payload.get("scadenza")) or p["scadenza"],
+             json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []),
+             payload.get("controllore"), payload.get("note"), db.now_iso(), pid))
+        avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=p["stato"] != "annullata")
+        conn.commit()
+        p2 = get_prep(pid)
+        ultima = db.q("SELECT * FROM etichette WHERE preparazione_id=? ORDER BY revisione DESC LIMIT 1", (pid,), one=True)
+        rev = (ultima["revisione"] if ultima else 0) + 1
+        operatore = db.q("SELECT nome FROM utenti WHERE id=?", (p2["operatore_id"],), one=True)
+        dati = build_label_data(p2, comps_of(pid), farmacia_row(), operatore["nome"] if operatore else g.user["nome"])
+        db.ex("INSERT INTO etichette (preparazione_id, revisione, template_id, dati_json, motivo, operatore_id) VALUES (?,?,?,?,?,?)",
+              (pid, rev, ultima["template_id"] if ultima else None, json.dumps(dati, ensure_ascii=False),
+               f"Correzione dati: {motivo}", g.user["id"]))
+        db.audit(fid(), g.user["id"], "correzione", "preparazione", pid,
+                 {"motivo": motivo, "prima": prima, "dopo": {"nome": p2["nome"], "quantita": p2["quantita"], "prezzo": res.totale}})
+        return jsonify({"id": pid, "revisione": rev, "avvisi": avvisi, "url": url_for("dettaglio", pid=pid)})
+
+    @app.post("/api/preparazioni/<int:pid>/etichetta")
+    @login_required
+    def api_salva_etichetta(pid):
+        p = get_prep(pid)
+        payload = request.get_json(force=True) or {}
+        motivo = (payload.get("motivo") or "").strip()
+        if not motivo:
+            return jsonify({"errore": "Indica il motivo della modifica dell'etichetta."}), 422
+        dati = payload.get("dati")
+        if not isinstance(dati, dict):
+            return jsonify({"errore": "Dati etichetta mancanti"}), 400
+        tpl = payload.get("template_id")
+        if tpl and not db.q("SELECT 1 FROM template_etichette WHERE id=? AND farmacia_id=?", (tpl, fid()), one=True):
+            return jsonify({"errore": "Template non valido"}), 400
+        dati = pulisci_dati_etichetta(dati, p)
+        ultima = db.q("SELECT revisione FROM etichette WHERE preparazione_id=? ORDER BY revisione DESC LIMIT 1", (pid,), one=True)
+        rev = (ultima["revisione"] if ultima else 0) + 1
+        db.ex("INSERT INTO etichette (preparazione_id, revisione, template_id, dati_json, motivo, operatore_id) VALUES (?,?,?,?,?,?)",
+              (pid, rev, tpl, json.dumps(dati, ensure_ascii=False), motivo, g.user["id"]))
+        db.audit(fid(), g.user["id"], f"etichetta rev. {rev}", "preparazione", pid, {"motivo": motivo})
+        return jsonify({"revisione": rev})
+
+    def pulisci_dati_etichetta(dati: dict, p) -> dict:
+        """Tiene solo i campi noti dell'etichetta, come testo; numero e prezzo restano quelli del registro."""
+        base = build_label_data(p, comps_of(p["id"]), farmacia_row(), None)
+        ultima = db.q("SELECT dati_json FROM etichette WHERE preparazione_id=? ORDER BY revisione DESC LIMIT 1", (p["id"],), one=True)
+        prec = json.loads(ultima["dati_json"]) if ultima else {}
+        out = {}
+        for k, v0 in base.items():
+            if k not in ("numero", "prezzo") and type(prec.get(k)) is type(v0):
+                v0 = prec[k]  # campi non inviati: restano come nell'ultima revisione
+            v = dati.get(k, v0)
+            if k in ("numero", "prezzo"):
+                out[k] = v0  # si cambiano solo con «Correggi dati», coerenti con il registro
+            elif k == "composizione":
+                out[k] = [{"nome": str(r.get("nome") or ""), "quantita": str(r.get("quantita") or "")}
+                          for r in (v if isinstance(v, list) else v0) if isinstance(r, dict)][:60]
+            elif isinstance(v0, dict):
+                v = v if isinstance(v, dict) else {}
+                out[k] = {kk: "" if v.get(kk, vv) is None else str(v.get(kk, vv))[:500] for kk, vv in v0.items()}
+            else:
+                out[k] = "" if v is None else str(v)[:2000]
+        return out
+
+    @app.post("/api/stampe")
+    @login_required
+    def api_stampa():
+        payload = request.get_json(force=True) or {}
+        pid = parse_int(payload.get("preparazione_id"), 0)
+        get_prep(pid)
+        motivo = (payload.get("motivo") or "Prima stampa").strip()[:200]
+        tipo = payload.get("tipo") if payload.get("tipo") in ("etichetta", "foglio") else "etichetta"
+        rev = payload.get("revisione")
+        e = db.q("SELECT id, revisione FROM etichette WHERE preparazione_id=? AND revisione=?", (pid, rev), one=True) if rev else None
+        if tipo == "etichetta" and motivo == "Prima stampa" and db.q(
+                "SELECT 1 FROM stampe WHERE preparazione_id=? AND tipo='etichetta'", (pid,), one=True):
+            motivo = "Ristampa"
+        sid = db.ex("INSERT INTO stampe (farmacia_id, preparazione_id, etichetta_id, revisione, copie, tipo, motivo, operatore_id) "
+                    "VALUES (?,?,?,?,?,?,?,?)", (fid(), pid, e["id"] if e else None, rev, min(max(parse_int(payload.get("copie"), 1), 1), 50),
+                                                  tipo, motivo, g.user["id"]))
+        db.audit(fid(), g.user["id"], f"stampa {tipo}", "preparazione", pid, {"motivo": motivo, "revisione": rev,
+                                                                                 "copie": payload.get("copie")})
+        return jsonify({"id": sid, "motivo": motivo})
+
+    @app.post("/api/formulario")
+    @login_required
+    def api_formulario():
+        p = request.get_json(force=True) or {}
+        if not (p.get("nome") or "").strip():
+            return jsonify({"errore": "Nome mancante"}), 422
+        comps = [{"nome": c.get("nome"), "quantita": parse_float(c.get("quantita")), "unita": c.get("unita") or "g",
+                  "qb": 1 if c.get("qb") else 0} for c in p.get("componenti", []) if (c.get("nome") or "").strip()]
+        forma_id = parse_int(p.get("forma_id"))
+        if forma_id and not db.q("SELECT 1 FROM forme WHERE id=? AND farmacia_id=?", (forma_id, fid()), one=True):
+            forma_id = None
+        fid_ = db.ex("INSERT INTO formulario (farmacia_id, nome, tipo, forma_id, quantita, unita, componenti_json, posologia, modo_uso, "
+                     "avvertenze, conservazione, validita_giorni, uso) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (fid(), p["nome"].strip(), p.get("tipo") or "magistrale", forma_id, parse_float(p.get("quantita")),
+                      p.get("unita"), json.dumps(comps), p.get("posologia"), p.get("modo_uso"), p.get("avvertenze"),
+                      p.get("conservazione"), parse_int(p.get("validita_giorni")), p.get("uso") or "esterno"))
+        db.audit(fid(), g.user["id"], "formula salvata", "formula", fid_)
+        return jsonify({"id": fid_})
+
+    # ----------------------------------------------------------- AI
+    @app.post("/api/ai/suggerisci")
+    @login_required
+    def api_ai_suggerisci():
+        return jsonify(ext.ai_suggerisci(request.get_json(force=True) or {}))
+
+    @app.post("/api/ai/controlla")
+    @login_required
+    def api_ai_controlla():
+        payload = request.get_json(force=True) or {}
+        idx = sostanze_index()
+        info = []
+        for c in payload.get("componenti", []):
+            s = idx.get(parse_int(c["sostanza_id"])) if c.get("sostanza_id") else idx.get((c.get("nome") or "").lower())
+            if s:
+                info.append(s)
+        return jsonify(ext.ai_controlla(payload, info))
+
+    @app.post("/api/ai/ricetta")
+    @login_required
+    def api_ai_ricetta():
+        f = request.files.get("foto")
+        if not f:
+            return jsonify({"disponibile": False, "messaggio": "Nessuna immagine caricata"}), 400
+        mt = f.mimetype if f.mimetype in ("image/jpeg", "image/png", "image/webp") else "image/jpeg"
+        return jsonify(ext.ai_leggi_ricetta(f.read(), mt))
+
+    # ----------------------------------------------------------- formulario
+    @app.get("/app/formulario")
+    @login_required
+    def formulario():
+        rows = db.q("SELECT fr.*, fo.nome forma FROM formulario fr LEFT JOIN forme fo ON fo.id=fr.forma_id "
+                    "WHERE fr.farmacia_id=? ORDER BY fr.utilizzi DESC, fr.nome", (fid(),))
+        return render_template("app/formulario.html", rows=[dict(r, comps=json.loads(r["componenti_json"])) for r in rows])
+
+    @app.post("/app/formulario/<int:frid>/elimina")
+    @login_required
+    def elimina_formula(frid):
+        db.ex("DELETE FROM formulario WHERE id=? AND farmacia_id=?", (frid, fid()))
+        db.audit(fid(), g.user["id"], "formula eliminata", "formula", frid)
+        flash("Formula eliminata dal formulario.", "ok")
+        return redirect(url_for("formulario"))
+
+    # ----------------------------------------------------------- sostanze e lotti
+    @app.get("/app/sostanze")
+    @login_required
+    def sostanze():
+        qtxt = (request.args.get("q") or "").strip()
+        filtro = request.args.get("filtro") or ""
+        rows = db.q(
+            "SELECT s.*, COALESCE(SUM(CASE WHEN l.scadenza IS NULL OR l.scadenza>=date('now') THEN l.quantita_residua END),0) giacenza, "
+            "MIN(CASE WHEN l.quantita_residua>0 THEN l.scadenza END) prossima_scadenza, COUNT(l.id) n_lotti "
+            "FROM sostanze s LEFT JOIN lotti l ON l.sostanza_id=s.id WHERE s.farmacia_id=? AND (s.nome LIKE ? OR IFNULL(s.cas,'') LIKE ?) "
+            "GROUP BY s.id ORDER BY s.nome", (fid(), f"%{qtxt}%", f"%{qtxt}%"))
+        rows = [dict(r) for r in rows]
+        lim = (date.today() + timedelta(days=60)).isoformat()
+        if filtro == "scorta":
+            rows = [r for r in rows if r["giacenza"] < (r["scorta_minima"] or 0)]
+        elif filtro == "scadenza":
+            rows = [r for r in rows if r["prossima_scadenza"] and r["prossima_scadenza"] <= lim]
+        elif filtro == "pericolose":
+            rows = [r for r in rows if r["pericolosa"] or r["stupefacente"]]
+        return render_template("app/sostanze.html", rows=rows, qtxt=qtxt, filtro=filtro, lim=lim)
+
+    def salva_sostanza_form(sid=None):
+        f = request.form
+        nome = (f.get("nome") or "").strip()
+        if not nome:
+            flash("Il nome è obbligatorio.", "errore")
+            return None
+        vals = (nome, f.get("cas") or None, parse_float(f.get("prezzo_grammo"), 0), f.get("unita") or "g",
+                parse_float(f.get("densita"), 1) or 1, 1 if f.get("pericolosa") else 0, f.get("stupefacente") or None,
+                1 if f.get("dopante") else 0, parse_float(f.get("scorta_minima"), 0), f.get("ruolo_tipico") or "attivo",
+                f.get("note") or None)
+        if sid:
+            db.ex("UPDATE sostanze SET nome=?, cas=?, prezzo_grammo=?, unita=?, densita=?, pericolosa=?, stupefacente=?, dopante=?, "
+                  "scorta_minima=?, ruolo_tipico=?, note=?, fonte='manuale', updated_at=? WHERE id=? AND farmacia_id=?",
+                  vals + (db.now_iso(), sid, fid()))
+            db.audit(fid(), g.user["id"], "sostanza modificata", "sostanza", sid, {"nome": nome, "prezzo": vals[2]})
+            return sid
+        sid = db.ex("INSERT INTO sostanze (nome, cas, prezzo_grammo, unita, densita, pericolosa, stupefacente, dopante, scorta_minima, "
+                    "ruolo_tipico, note, fonte, farmacia_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'manuale',?)", vals + (fid(),))
+        db.audit(fid(), g.user["id"], "sostanza creata", "sostanza", sid, {"nome": nome})
+        return sid
+
+    @app.route("/app/sostanze/nuova", methods=["GET", "POST"])
+    @login_required
+    def nuova_sostanza():
+        if request.method == "POST":
+            sid = salva_sostanza_form()
+            if sid:
+                flash("Sostanza aggiunta.", "ok")
+                return redirect(url_for("sostanza", sid=sid))
+        return render_template("app/sostanza.html", s=None, lotti=[], movimenti=[])
+
+    @app.route("/app/sostanze/<int:sid>", methods=["GET", "POST"])
+    @login_required
+    def sostanza(sid):
+        s = db.q("SELECT * FROM sostanze WHERE id=? AND farmacia_id=?", (sid, fid()), one=True)
+        if not s:
+            abort(404)
+        if request.method == "POST":
+            if salva_sostanza_form(sid):
+                flash("Sostanza aggiornata.", "ok")
+            return redirect(url_for("sostanza", sid=sid))
+        lotti = db.q("SELECT * FROM lotti WHERE sostanza_id=? ORDER BY scadenza IS NULL, scadenza", (sid,))
+        movimenti = db.q("SELECT c.*, p.numero, p.anno, p.nome pnome, p.data_preparazione, p.id pid FROM componenti c "
+                         "JOIN preparazioni p ON p.id=c.preparazione_id WHERE c.sostanza_id=? AND p.farmacia_id=? "
+                         "ORDER BY p.data_preparazione DESC LIMIT 30", (sid, fid()))
+        return render_template("app/sostanza.html", s=s, lotti=lotti, movimenti=movimenti)
+
+    @app.post("/app/sostanze/<int:sid>/lotti")
+    @login_required
+    def carica_lotto(sid):
+        s = db.q("SELECT * FROM sostanze WHERE id=? AND farmacia_id=?", (sid, fid()), one=True)
+        if not s:
+            abort(404)
+        f = request.form
+        q_ = parse_float(f.get("quantita"))
+        if not (f.get("lotto") or "").strip() or not q_ or q_ <= 0:
+            flash("Lotto e quantità sono obbligatori.", "errore")
+            return redirect(url_for("sostanza", sid=sid))
+        lid = db.ex("INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua, "
+                    "prezzo_acquisto, certificato) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (fid(), sid, f["lotto"].strip(), f.get("fornitore") or None, f.get("scadenza") or None, q_, q_,
+                     parse_float(f.get("prezzo_acquisto")), f.get("certificato") or None))
+        if f.get("aggiorna_prezzo") and parse_float(f.get("prezzo_acquisto")):
+            db.ex("UPDATE sostanze SET prezzo_grammo=?, updated_at=? WHERE id=?",
+                  (round(parse_float(f.get("prezzo_acquisto")) / q_, 5), db.now_iso(), sid))
+        db.audit(fid(), g.user["id"], "carico lotto", "sostanza", sid, {"lotto": f["lotto"], "quantita": q_, "lotto_id": lid})
+        flash(f"Lotto {f['lotto']} caricato: {fmt_num(q_)} {s['unita']}.", "ok")
+        return redirect(url_for("sostanza", sid=sid))
+
+    @app.get("/app/lotti/<int:lid>/etichetta")
+    @login_required
+    def etichetta_lotto(lid):
+        l = db.q("SELECT l.*, s.nome, s.cas, s.unita, s.pericolosa, s.stupefacente FROM lotti l JOIN sostanze s ON s.id=l.sostanza_id "
+                 "WHERE l.id=? AND l.farmacia_id=?", (lid, fid()), one=True)
+        if not l:
+            abort(404)
+        return render_template("app/etichetta_lotto.html", l=l)
+
+    # ----------------------------------------------------------- tariffa
+    @app.route("/app/tariffa", methods=["GET", "POST"])
+    @login_required
+    def tariffa_view():
+        if request.method == "POST":
+            if g.user["ruolo"] != "titolare":
+                flash("Solo il titolare può modificare la tariffa.", "errore")
+                return redirect(url_for("tariffa_view"))
+            f = request.form
+            snap = {"forme": [dict(r) for r in db.q("SELECT * FROM forme WHERE farmacia_id=?", (fid(),))],
+                    "supplementi": [dict(r) for r in db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))],
+                    "parametri": parametri()}
+            conn = db.get_db()
+            for r in db.q("SELECT id FROM forme WHERE farmacia_id=?", (fid(),)):
+                i = r["id"]
+                if f.get(f"f{i}_nome") is None:
+                    continue
+                conn.execute("UPDATE forme SET nome=?, unita=?, quantita_base=?, onorario_base=?, quantita_incremento=?, incremento=?, "
+                             "recipiente=?, validita_giorni=? WHERE id=? AND farmacia_id=?",
+                             (f[f"f{i}_nome"], f.get(f"f{i}_unita") or "g", parse_float(f.get(f"f{i}_qb"), 0),
+                              parse_float(f.get(f"f{i}_ob"), 0), parse_float(f.get(f"f{i}_qi"), 0), parse_float(f.get(f"f{i}_inc"), 0),
+                              parse_float(f.get(f"f{i}_rec"), 0), int(parse_float(f.get(f"f{i}_val"), 30)), i, fid()))
+            if (f.get("nuova_nome") or "").strip():
+                conn.execute("INSERT INTO forme (farmacia_id, codice, nome, unita, quantita_base, onorario_base, quantita_incremento, incremento, recipiente) "
+                             "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), (f.get("nuova_codice") or f["nuova_nome"][:3]).upper(), f["nuova_nome"].strip(),
+                                                            f.get("nuova_unita") or "g", parse_float(f.get("nuova_qb"), 100),
+                                                            parse_float(f.get("nuova_ob"), 0), parse_float(f.get("nuova_qi"), 0),
+                                                            parse_float(f.get("nuova_inc"), 0), parse_float(f.get("nuova_rec"), 0)))
+            for r in db.q("SELECT id FROM supplementi WHERE farmacia_id=?", (fid(),)):
+                i = r["id"]
+                if f.get(f"s{i}_imp") is not None:
+                    conn.execute("UPDATE supplementi SET descrizione=?, importo=? WHERE id=? AND farmacia_id=?",
+                                 (f.get(f"s{i}_desc"), parse_float(f.get(f"s{i}_imp"), 0), i, fid()))
+            for k in ("iva", "iva_inclusa", "arrotondamento", "ricarico_sostanze", "numero_iniziale"):
+                if k in f:
+                    conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,?,?) "
+                                 "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore", (fid(), k, f.get(k)))
+            if f.get("verificata"):
+                conn.execute("UPDATE parametri SET valore='0' WHERE farmacia_id=? AND chiave='dati_demo'", (fid(),))
+            conn.execute("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, note, snapshot_json, operatore_id) VALUES (?,?,?,?,?,?,?)",
+                         (fid(), "tariffa", datetime.now().strftime("%Y.%m.%d-%H%M"), "Modifica manuale", f.get("nota_versione") or None,
+                          json.dumps(snap), g.user["id"]))
+            conn.commit()
+            db.audit(fid(), g.user["id"], "tariffa aggiornata", "tariffa")
+            flash("Tariffa salvata. La versione precedente è nello storico.", "ok")
+            return redirect(url_for("tariffa_view"))
+        return render_template("app/tariffa.html", forme=db.q("SELECT * FROM forme WHERE farmacia_id=? ORDER BY nome", (fid(),)),
+                               supplementi=db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),)), par=parametri(),
+                               versioni=db.q("SELECT v.*, u.nome operatore FROM versioni_dati v LEFT JOIN utenti u ON u.id=v.operatore_id "
+                                             "WHERE v.farmacia_id=? ORDER BY v.id DESC LIMIT 20", (fid(),)))
+
+    @app.post("/app/versioni/<int:vid>/ripristina")
+    @role_required("titolare")
+    def ripristina_versione(vid):
+        v = db.q("SELECT * FROM versioni_dati WHERE id=? AND farmacia_id=?", (vid, fid()), one=True)
+        if not v or not v["snapshot_json"]:
+            abort(404)
+        snap = json.loads(v["snapshot_json"])
+        conn = db.get_db()
+        if v["tipo"] == "tariffa":
+            for fr in snap.get("forme", []):
+                conn.execute("UPDATE forme SET nome=?, unita=?, quantita_base=?, onorario_base=?, quantita_incremento=?, incremento=?, recipiente=?, "
+                             "validita_giorni=? WHERE id=? AND farmacia_id=?", (fr["nome"], fr["unita"], fr["quantita_base"], fr["onorario_base"],
+                                                                              fr["quantita_incremento"], fr["incremento"], fr["recipiente"],
+                                                                              fr["validita_giorni"], fr["id"], fid()))
+            for s in snap.get("supplementi", []):
+                conn.execute("UPDATE supplementi SET descrizione=?, importo=? WHERE id=? AND farmacia_id=?",
+                             (s["descrizione"], s["importo"], s["id"], fid()))
+            for k, val in snap.get("parametri", {}).items():
+                conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,?,?) ON CONFLICT(farmacia_id, chiave) "
+                             "DO UPDATE SET valore=excluded.valore", (fid(), k, val))
+        elif v["tipo"] == "sostanze":
+            for s in snap.get("sostanze", []):
+                conn.execute("UPDATE sostanze SET prezzo_grammo=?, pericolosa=?, stupefacente=? WHERE id=? AND farmacia_id=?",
+                             (s["prezzo_grammo"], s["pericolosa"], s["stupefacente"], s["id"], fid()))
+        conn.commit()
+        db.audit(fid(), g.user["id"], "ripristino versione", v["tipo"], vid, {"versione": v["versione"]})
+        flash(f"Ripristinata la versione {v['versione']}.", "ok")
+        return redirect(request.referrer or url_for("tariffa_view"))
+
+    # ----------------------------------------------------------- import / aggiornamenti
+    @app.get("/app/import")
+    @login_required
+    def import_view():
+        jobs = db.q("SELECT j.*, u.nome operatore FROM import_jobs j LEFT JOIN utenti u ON u.id=j.operatore_id "
+                    "WHERE j.farmacia_id=? ORDER BY j.id DESC LIMIT 10", (fid(),))
+        return render_template("app/import.html", jobs=jobs, campi=importer.TARGET_FIELDS, required=importer.REQUIRED,
+                               modo=request.args.get("modo") or "preparazioni")
+
+    @app.get("/app/aggiornamenti")
+    @login_required
+    def aggiornamenti():
+        versioni = db.q("SELECT v.*, u.nome operatore FROM versioni_dati v LEFT JOIN utenti u ON u.id=v.operatore_id "
+                        "WHERE v.farmacia_id=? ORDER BY v.id DESC LIMIT 30", (fid(),))
+        return render_template("app/aggiornamenti.html", versioni=versioni, par=parametri())
+
+    @app.get("/app/aggiornamenti/modello.csv")
+    @login_required
+    def modello_listino():
+        out = io.StringIO()
+        w = csv.writer(out, delimiter=";")
+        w.writerow(["Nome sostanza", "CAS", "Prezzo €/g", "Unità", "Fornitore", "Pericolosa (sì/no)", "Tabella stupefacenti"])
+        for s in db.q("SELECT * FROM sostanze WHERE farmacia_id=? ORDER BY nome", (fid(),)):
+            w.writerow([s["nome"], s["cas"] or "", fmt_num(s["prezzo_grammo"]), s["unita"], "", "sì" if s["pericolosa"] else "no",
+                        s["stupefacente"] or ""])
+        return Response("﻿" + out.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=listino-sostanze.csv"})
+
+    @app.post("/api/import/analizza")
+    @login_required
+    def api_import_analizza():
+        f = request.files.get("file")
+        kind = request.form.get("kind") or "preparazioni"
+        if kind not in importer.TARGET_FIELDS:
+            return jsonify({"errore": "Tipo di import non valido"}), 400
+        if not f or not f.filename:
+            return jsonify({"errore": "Seleziona un file CSV o Excel"}), 400
+        data = f.read()
+        try:
+            headers, rows = importer.read_table(data, f.filename)
+        except ValueError as e:
+            return jsonify({"errore": str(e)}), 422
+        if not headers:
+            return jsonify({"errore": "Il file non contiene intestazioni di colonna"}), 422
+        token = uuid.uuid4().hex
+        with open(os.path.join(app.config["TMP_DIR"], f"{fid()}_{token}.bin"), "wb") as out:
+            out.write(data)
+        # il cookie di sessione ha un limite (~4 KB): si tengono solo gli ultimi file analizzati
+        session["imports"] = dict(list({**session.get("imports", {}), token: f.filename[:120]}.items())[-5:])
+        return jsonify({"token": token, "filename": f.filename, "headers": headers, "totale": len(rows),
+                        "anteprima": rows[:8], "sorgente": importer.detect_source(headers),
+                        "mapping": importer.suggest_mapping(headers, kind), "kind": kind})
+
+    def _carica_import(token: str):
+        if not re.fullmatch(r"[0-9a-f]{32}", token or "") or token not in session.get("imports", {}):
+            return None, None
+        path = os.path.join(app.config["TMP_DIR"], f"{fid()}_{token}.bin")
+        if not os.path.exists(path):
+            return None, None
+        with open(path, "rb") as fh:
+            return fh.read(), session["imports"][token]
+
+    @app.post("/api/import/anteprima")
+    @login_required
+    def api_import_anteprima():
+        p = request.get_json(force=True) or {}
+        data, filename = _carica_import(p.get("token"))
+        if data is None:
+            return jsonify({"errore": "File scaduto: ricaricalo"}), 410
+        kind = p.get("kind") or "preparazioni"
+        if kind not in importer.TARGET_FIELDS:
+            return jsonify({"errore": "Tipo di import non valido"}), 400
+        _, rows = importer.read_table(data, filename)
+        norm = importer.normalize(rows, p.get("mapping") or {}, kind)
+        esistenti = chiavi_esistenti(kind)
+        dup = sum(1 for r in norm["rows"] if importer.dedupe_key(r, kind) in esistenti)
+        return jsonify({"righe": norm["rows"][:12], "errori": norm["errors"][:50], "n_errori": len(norm["errors"]),
+                        "scartate": norm["skipped"], "valide": len(norm["rows"]), "duplicati": dup})
+
+    def chiavi_esistenti(kind: str) -> set:
+        if kind == "preparazioni":
+            # le preparazioni già nel registro si confrontano per data+nome+paziente, non per numero:
+            # una riga importata con lo stesso numero è un'altra preparazione e va rinumerata, non scartata
+            return {importer.dedupe_key({"anno": None, "numero": None, "data": r["data_preparazione"], "nome": r["nome"],
+                                         "paziente": r["paziente"]}, kind)
+                    for r in db.q("SELECT anno, numero, data_preparazione, nome, paziente FROM preparazioni WHERE farmacia_id=?", (fid(),))} | \
+                {r["chiave_import"] for r in db.q("SELECT chiave_import FROM preparazioni WHERE farmacia_id=? AND chiave_import IS NOT NULL", (fid(),))}
+        keys = set()
+        for r in db.q("SELECT s.nome, s.cas, l.lotto FROM sostanze s LEFT JOIN lotti l ON l.sostanza_id=s.id WHERE s.farmacia_id=?", (fid(),)):
+            keys.add(importer.dedupe_key({"nome": r["nome"], "cas": r["cas"], "lotto": r["lotto"]}, kind))
+            keys.add(importer.dedupe_key({"nome": r["nome"], "cas": r["cas"], "lotto": None}, kind))
+        return keys
+
+    @app.post("/api/import/esegui")
+    @login_required
+    def api_import_esegui():
+        p = request.get_json(force=True) or {}
+        data, filename = _carica_import(p.get("token"))
+        if data is None:
+            return jsonify({"errore": "File scaduto: ricaricalo"}), 410
+        kind = p.get("kind") or "preparazioni"
+        if kind not in importer.TARGET_FIELDS:
+            return jsonify({"errore": "Tipo di import non valido"}), 400
+        mapping = p.get("mapping") or {}
+        for req in importer.REQUIRED[kind]:
+            if not mapping.get(req):
+                return jsonify({"errore": f"Associa una colonna al campo obbligatorio «{req}»"}), 422
+        _, rows = importer.read_table(data, filename)
+        norm = importer.normalize(rows, mapping, kind)
+        sorgente = p.get("sorgente") or "generico"
+        modalita = p.get("modalita") or "listino"
+        if kind == "preparazioni":
+            res = importa_preparazioni(norm["rows"], sorgente)
+        else:
+            res = importa_sostanze(norm["rows"], modalita, filename)
+        db.ex("INSERT INTO import_jobs (farmacia_id, tipo, sorgente, filename, righe, importate, duplicati, scartate, operatore_id) "
+              "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), kind, sorgente, filename, len(rows), res["importate"], res["duplicati"],
+                                             norm["skipped"], g.user["id"]))
+        db.audit(fid(), g.user["id"], f"import {kind}", "import", None, {"file": filename, **res})
+        try:
+            os.remove(os.path.join(app.config["TMP_DIR"], f"{fid()}_{p['token']}.bin"))
+        except OSError:
+            pass
+        session["imports"] = {k: v for k, v in session.get("imports", {}).items() if k != p["token"]}
+        return jsonify({**res, "scartate": norm["skipped"]})
+
+    def importa_preparazioni(rows: list[dict], sorgente: str) -> dict:
+        conn = db.get_db()
+        idx = sostanze_index()
+        forme = {r["nome"].lower(): dict(r) for r in db.q("SELECT * FROM forme WHERE farmacia_id=?", (fid(),))}
+        esistenti = chiavi_esistenti("preparazioni")
+        imp = dup = 0
+        senza_numero = 0
+        for r in rows:
+            key = importer.dedupe_key(r, "preparazioni")
+            if key in esistenti:
+                dup += 1
+                continue
+            esistenti.add(key)
+            dprep = r.get("data") or date.today().isoformat()
+            anno = int(r.get("anno") or dprep[:4])
+            numero = r.get("numero")
+            note = r.get("note") or ""
+            if not isinstance(numero, int) or conn.execute(
+                    "SELECT 1 FROM preparazioni WHERE farmacia_id=? AND anno=? AND numero=?", (fid(), anno, numero)).fetchone():
+                if numero not in (None, ""):
+                    note = (note + f" · N. originale: {numero}").strip(" ·")
+                r_ = conn.execute("SELECT MAX(numero) m FROM preparazioni WHERE farmacia_id=? AND anno=?", (fid(), anno)).fetchone()
+                numero = (r_["m"] or 0) + 1
+                senza_numero += 1
+            forma_txt = (r.get("forma") or "").strip()
+            forma = forme.get(forma_txt.lower()) or next((v for k, v in forme.items() if forma_txt and forma_txt.lower() in k), None)
+            prezzo = r.get("prezzo")
+            cur = conn.execute(
+                "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, "
+                "posologia, data_preparazione, scadenza, prezzo_json, prezzo_totale, operatore_id, note, origine, chiave_import, stato) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'consegnata')",
+                (fid(), numero, anno, r.get("tipo") or "magistrale", r["nome"], forma["id"] if forma else None,
+                 forma["nome"] if forma else forma_txt or None, r.get("quantita"), r.get("unita"), r.get("paziente"), r.get("medico"),
+                 r.get("posologia"), dprep, r.get("scadenza"), json.dumps({"totale": prezzo, "importato": True}), prezzo,
+                 g.user["id"], note or None, f"import:{sorgente}", key))
+            pid = cur.lastrowid
+            for i, c in enumerate(r.get("componenti") or []):
+                s = idx.get((c.get("sostanza") or "").lower())
+                conn.execute("INSERT INTO componenti (preparazione_id, sostanza_id, nome, quantita, unita, qb, ordine, scarichi_json) "
+                             "VALUES (?,?,?,?,?,?,?, '[]')", (pid, s["id"] if s else None, c.get("sostanza"),
+                                                              None if c.get("qb") else c.get("quantita"), c.get("unita") or "g",
+                                                              1 if c.get("qb") else 0, i))
+            p = conn.execute("SELECT * FROM preparazioni WHERE id=?", (pid,)).fetchone()
+            dati = build_label_data(p, [dict(x) for x in conn.execute("SELECT * FROM componenti WHERE preparazione_id=? ORDER BY ordine", (pid,))],
+                                    farmacia_row(), None)
+            conn.execute("INSERT INTO etichette (preparazione_id, revisione, template_id, dati_json, motivo, operatore_id) VALUES (?,?,?,?,?,?)",
+                         (pid, 1, template_per_utente()[0]["id"], json.dumps(dati, ensure_ascii=False),
+                          f"Importata da {sorgente}", g.user["id"]))
+            imp += 1
+        conn.commit()
+        return {"importate": imp, "duplicati": dup, "rinumerate": senza_numero}
+
+    def importa_sostanze(rows: list[dict], modalita: str, filename: str) -> dict:
+        conn = db.get_db()
+        snap = {"sostanze": [dict(r) for r in db.q("SELECT id, prezzo_grammo, pericolosa, stupefacente FROM sostanze WHERE farmacia_id=?", (fid(),))]}
+        by_name = {r["nome"].lower(): dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=?", (fid(),))}
+        by_cas = {r["cas"]: dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=? AND cas IS NOT NULL", (fid(),))}
+        nuove = agg = dup = lotti = 0
+        for r in rows:
+            s = (by_cas.get(r.get("cas")) if r.get("cas") else None) or by_name.get(r["nome"].lower())
+            if s:
+                changes = {}
+                if r.get("prezzo_grammo") is not None and abs((s["prezzo_grammo"] or 0) - r["prezzo_grammo"]) > 1e-9:
+                    changes["prezzo_grammo"] = r["prezzo_grammo"]
+                if r.get("pericolosa") is not None and bool(s["pericolosa"]) != bool(r["pericolosa"]):
+                    changes["pericolosa"] = 1 if r["pericolosa"] else 0
+                if r.get("stupefacente"):
+                    changes["stupefacente"] = r["stupefacente"]
+                if r.get("cas") and not s["cas"]:
+                    changes["cas"] = r["cas"]
+                if changes:
+                    sets = ", ".join(f"{k}=?" for k in changes)
+                    conn.execute(f"UPDATE sostanze SET {sets}, fonte=?, updated_at=? WHERE id=?",
+                                 list(changes.values()) + [f"listino:{filename}", db.now_iso(), s["id"]])
+                    agg += 1
+                else:
+                    dup += 1
+                sid = s["id"]
+            else:
+                cur = conn.execute("INSERT INTO sostanze (farmacia_id, nome, cas, prezzo_grammo, unita, pericolosa, stupefacente, fonte) "
+                                   "VALUES (?,?,?,?,?,?,?,?)", (fid(), r["nome"], r.get("cas"), r.get("prezzo_grammo") or 0,
+                                                                r.get("unita") or "g", 1 if r.get("pericolosa") else 0, r.get("stupefacente"),
+                                                                f"listino:{filename}"))
+                sid = cur.lastrowid
+                by_name[r["nome"].lower()] = {"id": sid, "nome": r["nome"], "cas": r.get("cas"), "prezzo_grammo": r.get("prezzo_grammo") or 0,
+                                              "pericolosa": 0}
+                nuove += 1
+            if modalita == "magazzino" and r.get("lotto") and r.get("quantita"):
+                if not conn.execute("SELECT 1 FROM lotti WHERE sostanza_id=? AND lotto=?", (sid, r["lotto"])).fetchone():
+                    conn.execute("INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua) "
+                                 "VALUES (?,?,?,?,?,?,?)", (fid(), sid, r["lotto"], r.get("fornitore"), r.get("scadenza_lotto"),
+                                                            r["quantita"], r["quantita"]))
+                    lotti += 1
+        conn.execute("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, righe, nuove, aggiornate, snapshot_json, operatore_id) "
+                     "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), "sostanze", datetime.now().strftime("%Y.%m.%d-%H%M"), filename, len(rows),
+                                                    nuove, agg, json.dumps(snap), g.user["id"]))
+        conn.commit()
+        return {"importate": nuove + agg, "nuove": nuove, "aggiornate": agg, "duplicati": dup, "lotti": lotti}
+
+    # ----------------------------------------------------------- template etichette
+    @app.get("/app/etichette")
+    @login_required
+    def templates_view():
+        return render_template("app/templates.html", templates=[dict(t, cfg=json.loads(t["config_json"])) for t in template_per_utente()],
+                               campi=CAMPI_ETICHETTA)
+
+    @app.post("/app/etichette/salva")
+    @login_required
+    def salva_template():
+        f = request.form
+        tid = f.get("id")
+        campi = {k: bool(f.get(f"c_{k}")) for k, _ in CAMPI_ETICHETTA}
+        cfg = {"campi": campi, "font_pt": parse_float(f.get("font_pt"), 7.5), "titolo_pt": parse_float(f.get("titolo_pt"), 11),
+               "margine_mm": parse_float(f.get("margine_mm"), 3), "colonne": 2 if f.get("colonne") == "2" else 1,
+               "accento": f.get("accento") if re.fullmatch(r"#[0-9a-fA-F]{6}", f.get("accento") or "") else "#15171C",
+               "bordo": bool(f.get("bordo")), "testo_bambini": (f.get("testo_bambini") or "")[:160] or db.DEFAULT_LABEL_CONFIG["testo_bambini"]}
+        w = min(max(parse_float(f.get("larghezza_mm"), 90), 30), 210)
+        h = min(max(parse_float(f.get("altezza_mm"), 60), 20), 297)
+        nome = (f.get("nome") or "Etichetta").strip()[:80]
+        personale = bool(f.get("personale"))
+        if personale and not tid:
+            uid = g.user["id"]
+        else:
+            uid = None
+        if tid:
+            t = db.q("SELECT * FROM template_etichette WHERE id=? AND farmacia_id=?", (tid, fid()), one=True)
+            if not t:
+                abort(404)
+            if t["utente_id"] is not None and t["utente_id"] != g.user["id"]:
+                abort(404)
+            uid = t["utente_id"]
+            if t["utente_id"] is None and g.user["ruolo"] == "collaboratore":
+                flash("Puoi modificare solo i tuoi template personali: salvane una copia.", "errore")
+                return redirect(url_for("templates_view"))
+            db.ex("UPDATE template_etichette SET nome=?, larghezza_mm=?, altezza_mm=?, config_json=? WHERE id=?",
+                  (nome, w, h, json.dumps(cfg), tid))
+        else:
+            tid = db.ex("INSERT INTO template_etichette (farmacia_id, utente_id, nome, larghezza_mm, altezza_mm, config_json) VALUES (?,?,?,?,?,?)",
+                        (fid(), uid, nome, w, h, json.dumps(cfg)))
+        if f.get("predefinito") and uid is None:
+            db.ex("UPDATE template_etichette SET predefinito=(id=?) WHERE farmacia_id=? AND utente_id IS NULL", (tid, fid()))
+        db.audit(fid(), g.user["id"], "template etichetta salvato", "template", int(tid))
+        flash("Template salvato.", "ok")
+        return redirect(url_for("templates_view", t=tid))
+
+    @app.post("/app/etichette/<int:tid>/elimina")
+    @login_required
+    def elimina_template(tid):
+        t = db.q("SELECT * FROM template_etichette WHERE id=? AND farmacia_id=?", (tid, fid()), one=True)
+        if not t:
+            abort(404)
+        if t["utente_id"] not in (None, g.user["id"]) or (t["utente_id"] is None and g.user["ruolo"] != "titolare"):
+            flash("Non puoi eliminare questo template.", "errore")
+        elif db.q("SELECT COUNT(*) c FROM template_etichette WHERE farmacia_id=? AND utente_id IS NULL", (fid(),), one=True)["c"] <= 1 and t["utente_id"] is None:
+            flash("Serve almeno un template di farmacia.", "errore")
+        else:
+            db.ex("UPDATE etichette SET template_id=NULL WHERE template_id=?", (tid,))
+            db.ex("DELETE FROM template_etichette WHERE id=?", (tid,))
+            flash("Template eliminato.", "ok")
+        return redirect(url_for("templates_view"))
+
+    # ----------------------------------------------------------- impostazioni / operatori
+    @app.route("/app/impostazioni", methods=["GET", "POST"])
+    @login_required
+    def impostazioni():
+        if request.method == "POST":
+            if g.user["ruolo"] != "titolare":
+                flash("Solo il titolare può modificare i dati della farmacia.", "errore")
+                return redirect(url_for("impostazioni"))
+            f = request.form
+            campi = ("nome", "ragione_sociale", "indirizzo", "cap", "citta", "provincia", "telefono", "email", "piva", "direttore", "codice_asl")
+            db.ex(f"UPDATE farmacie SET {', '.join(c + '=?' for c in campi)} WHERE id=?",
+                  [(f.get(c) or "").strip() or None for c in campi] + [fid()])
+            db.audit(fid(), g.user["id"], "dati farmacia aggiornati", "farmacia", fid())
+            flash("Dati della farmacia salvati: compariranno nelle nuove etichette.", "ok")
+            return redirect(url_for("impostazioni"))
+        return render_template("app/impostazioni.html",
+                               utenti=db.q("SELECT * FROM utenti WHERE farmacia_id=? ORDER BY attivo DESC, nome", (fid(),)))
+
+    @app.post("/app/operatori")
+    @role_required("titolare")
+    def aggiungi_operatore():
+        f = request.form
+        email = (f.get("email") or "").strip().lower()
+        nome = (f.get("nome") or "").strip()
+        ruolo = f.get("ruolo") if f.get("ruolo") in ("titolare", "farmacista", "collaboratore") else "farmacista"
+        farm = farmacia_row()
+        attivi = db.q("SELECT COUNT(*) c FROM utenti WHERE farmacia_id=? AND attivo=1", (fid(),), one=True)["c"]
+        limite = ext.PIANI.get(farm["piano"], {}).get("max_operatori", 999)
+        if farm["piano"] in ext.PIANI and attivi >= limite:
+            flash(f"Il piano {ext.PIANI[farm['piano']]['nome']} include {limite} operatori: passa a Laboratorio per aggiungerne altri.", "errore")
+            return redirect(url_for("impostazioni"))
+        if not nome or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            flash("Nome ed email validi sono obbligatori.", "errore")
+            return redirect(url_for("impostazioni"))
+        if db.q("SELECT 1 FROM utenti WHERE email=?", (email,), one=True):
+            flash("Questa email è già usata.", "errore")
+            return redirect(url_for("impostazioni"))
+        pwd = secrets.token_urlsafe(9)
+        uid = db.ex("INSERT INTO utenti (farmacia_id, nome, email, password_hash, ruolo, iniziali) VALUES (?,?,?,?,?,?)",
+                    (fid(), nome, email, generate_password_hash(pwd), ruolo, "".join(p[0] for p in nome.split()[:2]).upper()))
+        db.audit(fid(), g.user["id"], "operatore aggiunto", "utente", uid, {"email": email, "ruolo": ruolo})
+        flash(f"Operatore creato. Password temporanea da comunicare: {pwd} (va cambiata al primo accesso dal profilo).", "ok")
+        return redirect(url_for("impostazioni"))
+
+    @app.post("/app/operatori/<int:uid>")
+    @role_required("titolare")
+    def modifica_operatore(uid):
+        u = db.q("SELECT * FROM utenti WHERE id=? AND farmacia_id=?", (uid, fid()), one=True)
+        if not u:
+            abort(404)
+        azione = request.form.get("azione")
+        if uid == g.user["id"] and azione in ("disattiva", "ruolo"):
+            flash("Non puoi disattivare o declassare te stesso.", "errore")
+            return redirect(url_for("impostazioni"))
+        if azione == "disattiva":
+            db.ex("UPDATE utenti SET attivo=0 WHERE id=?", (uid,))
+        elif azione == "riattiva":
+            farm = farmacia_row()
+            attivi = db.q("SELECT COUNT(*) c FROM utenti WHERE farmacia_id=? AND attivo=1", (fid(),), one=True)["c"]
+            limite = ext.PIANI.get(farm["piano"], {}).get("max_operatori", 999)
+            if not u["attivo"] and farm["piano"] in ext.PIANI and attivi >= limite:
+                flash(f"Il piano {ext.PIANI[farm['piano']]['nome']} include {limite} operatori.", "errore")
+                return redirect(url_for("impostazioni"))
+            db.ex("UPDATE utenti SET attivo=1 WHERE id=?", (uid,))
+        elif azione == "ruolo" and request.form.get("ruolo") in ("titolare", "farmacista", "collaboratore"):
+            db.ex("UPDATE utenti SET ruolo=? WHERE id=?", (request.form["ruolo"], uid))
+        db.audit(fid(), g.user["id"], f"operatore: {azione}", "utente", uid)
+        flash("Operatore aggiornato.", "ok")
+        return redirect(url_for("impostazioni"))
+
+    @app.route("/app/profilo", methods=["GET", "POST"])
+    @login_required
+    def profilo():
+        if request.method == "POST":
+            f = request.form
+            if not check_password_hash(g.user["password_hash"], f.get("attuale") or ""):
+                flash("La password attuale non è corretta.", "errore")
+            elif len(f.get("nuova") or "") < 10 or not re.search(r"\d", f.get("nuova")) or not re.search(r"[A-Za-z]", f.get("nuova")):
+                flash("La nuova password deve avere almeno 10 caratteri, con lettere e numeri.", "errore")
+            elif f.get("nuova") != f.get("conferma"):
+                flash("Le due password non coincidono.", "errore")
+            else:
+                db.ex("UPDATE utenti SET password_hash=? WHERE id=?", (generate_password_hash(f["nuova"]), g.user["id"]))
+                db.audit(fid(), g.user["id"], "password cambiata", "utente", g.user["id"])
+                flash("Password aggiornata.", "ok")
+            return redirect(url_for("profilo"))
+        return render_template("app/profilo.html")
+
+    @app.get("/app/attivita")
+    @role_required("titolare")
+    def attivita():
+        rows = db.q("SELECT a.*, u.nome operatore FROM audit a LEFT JOIN utenti u ON u.id=a.utente_id WHERE a.farmacia_id=? "
+                    "ORDER BY a.id DESC LIMIT 300", (fid(),))
+        return render_template("app/attivita.html", rows=rows)
+
+    # ----------------------------------------------------------- abbonamento
+    @app.get("/app/abbonamento")
+    @login_required
+    def abbonamento():
+        return render_template("app/abbonamento.html", esito=request.args.get("esito"))
+
+    @app.post("/app/abbonamento/checkout")
+    @role_required("titolare")
+    def checkout():
+        piano = request.form.get("piano")
+        if piano not in ext.PIANI:
+            abort(400)
+        farm = farmacia_row()
+        if not ext.stripe_enabled():
+            db.ex("UPDATE farmacie SET piano=?, stato_abbonamento='active' WHERE id=?", (piano, fid()))
+            db.audit(fid(), g.user["id"], "abbonamento demo attivato", "farmacia", fid(), {"piano": piano})
+            flash(f"Modalità demo: piano {ext.PIANI[piano]['nome']} attivato senza pagamento. Configura Stripe per i pagamenti reali.", "ok")
+            return redirect(url_for("abbonamento"))
+        try:
+            url = ext.stripe_checkout(dict(farm), piano, g.user["email"],
+                                      url_for("abbonamento", esito="ok", _external=True),
+                                      url_for("abbonamento", esito="annullato", _external=True))
+        except RuntimeError as e:
+            flash(str(e), "errore")
+            return redirect(url_for("abbonamento"))
+        return redirect(url, 303)
+
+    @app.post("/app/abbonamento/portale")
+    @role_required("titolare")
+    def portale():
+        farm = farmacia_row()
+        if not ext.stripe_enabled() or not farm["stripe_customer_id"]:
+            flash("Il portale di fatturazione sarà disponibile dopo il primo pagamento con Stripe.", "errore")
+            return redirect(url_for("abbonamento"))
+        try:
+            return redirect(ext.stripe_portal(farm["stripe_customer_id"], url_for("abbonamento", _external=True)), 303)
+        except RuntimeError as e:
+            flash(str(e), "errore")
+            return redirect(url_for("abbonamento"))
+
+    @app.post("/stripe/webhook")
+    def stripe_webhook():
+        secret = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+        try:
+            evento = ext.verifica_webhook(request.get_data(), request.headers.get("Stripe-Signature", ""), secret)
+        except ValueError as e:
+            return jsonify({"errore": str(e)}), 400
+        if db.q("SELECT 1 FROM stripe_eventi WHERE id=?", (evento.get("id"),), one=True):
+            return jsonify({"ok": True, "duplicato": True})
+        obj = evento.get("data", {}).get("object", {})
+        tipo = evento.get("type")
+        meta = obj.get("metadata") or {}
+        farm_id = meta.get("farmacia_id") or obj.get("client_reference_id")
+        if tipo == "checkout.session.completed" and farm_id:
+            db.ex("UPDATE farmacie SET stripe_customer_id=?, stripe_subscription_id=?, piano=?, stato_abbonamento='active' WHERE id=?",
+                  (obj.get("customer"), obj.get("subscription"), meta.get("piano") or "solo", int(farm_id)))
+        elif tipo in ("customer.subscription.updated", "customer.subscription.created", "customer.subscription.deleted"):
+            stato = "canceled" if tipo.endswith("deleted") else obj.get("status", "active")
+            if farm_id:
+                db.ex("UPDATE farmacie SET stato_abbonamento=?, stripe_subscription_id=?, piano=COALESCE(?, piano) WHERE id=?",
+                      (stato, obj.get("id"), meta.get("piano"), int(farm_id)))
+            else:
+                db.ex("UPDATE farmacie SET stato_abbonamento=? WHERE stripe_subscription_id=?", (stato, obj.get("id")))
+        elif tipo == "invoice.payment_failed" and obj.get("subscription"):
+            db.ex("UPDATE farmacie SET stato_abbonamento='past_due' WHERE stripe_subscription_id=?", (obj.get("subscription"),))
+        elif tipo == "invoice.paid" and obj.get("subscription"):
+            db.ex("UPDATE farmacie SET stato_abbonamento='active' WHERE stripe_subscription_id=?", (obj.get("subscription"),))
+        db.ex("INSERT OR IGNORE INTO stripe_eventi (id, tipo) VALUES (?,?)", (evento.get("id"), evento.get("type")))
+        return jsonify({"ok": True})
+
+
+CAMPI_ETICHETTA = [
+    ("intestazione", "Intestazione farmacia"), ("numero", "N. progressivo"), ("data", "Data di preparazione"),
+    ("nome", "Nome preparazione"), ("composizione", "Composizione quali-quantitativa"), ("eccipienti", "Eccipienti"),
+    ("quantita", "Quantità totale"), ("uso", "Via di somministrazione"), ("posologia", "Posologia"), ("modo_uso", "Modalità d'uso"),
+    ("avvertenze", "Avvertenze"), ("conservazione", "Conservazione"), ("scadenza", "Data limite di utilizzo"),
+    ("paziente", "Paziente"), ("medico", "Medico prescrittore"), ("prezzo", "Prezzo"), ("prezzo_dettaglio", "Prezzo scomposto"),
+    ("farmacista", "Farmacista preparatore"), ("bambini", "Avviso bambini"), ("qr", "Codice di verifica"),
+]
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(host=os.environ.get("FORMA_HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5050)),
+            debug=os.environ.get("FORMA_DEBUG") == "1")

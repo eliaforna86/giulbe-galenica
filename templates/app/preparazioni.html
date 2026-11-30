@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, stato_tag %}
+{% block title %}Registro preparazioni{% endblock %}
+{% block crumbs %}Registro{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ tot }} preparazioni</p><h1>Registro <em>preparazioni</em></h1></div>
+  <div class="actions"><a class="btn" href="{{ url_for('preparazioni_csv') }}">{{ icon('download') }}Esporta CSV</a><a class="btn btn-blue" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Nuova</a></div>
+</div>
+<form class="card card-b row" style="margin-bottom:14px" method="get">
+  <input class="in" name="q" value="{{ qtxt }}" placeholder="Numero (es. 142/2026), nome, paziente, medico o sostanza" style="flex:1;min-width:240px" aria-label="Cerca">
+  <select class="in" name="anno" style="width:auto" aria-label="Anno"><option value="">Tutti gli anni</option>{% for a in anni %}<option {{ 'selected' if anno|string == a|string }}>{{ a }}</option>{% endfor %}</select>
+  <select class="in" name="stato" style="width:auto" aria-label="Stato"><option value="">Tutti gli stati</option>{% for s,l in [('allestita','Allestita'),('consegnata','Consegnata'),('annullata','Annullata')] %}<option value="{{ s }}" {{ 'selected' if stato==s }}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn btn-ink">Filtra</button>{% if qtxt or anno or stato %}<a class="btn btn-ghost" href="{{ url_for('preparazioni') }}">Azzera</a>{% endif %}
+</form>
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Data</th><th>Preparazione</th><th>Paziente</th><th>Medico</th><th>Operatore</th><th>Etichetta</th><th>Stato</th><th class="r">Prezzo</th></tr></thead><tbody>
+  {% for p in rows %}<tr class="link" data-href="{{ url_for('dettaglio', pid=p.id) }}">
+    <td class="n">{{ numero_txt(p) }}</td><td class="n">{{ p.data_preparazione|data }}</td>
+    <td><b style="font-weight:600">{{ p.nome }}</b><div class="muted" style="font-size:12.5px">{{ p.tipo|capitalize }} · {{ p.forma_nome or '—' }} · {{ p.quantita|num }} {{ p.unita or '' }}{% if p.origine and p.origine.startswith('import') %} · <span class="tag" style="padding:1px 6px">{{ p.origine.replace('import:','da ') }}</span>{% endif %}</div></td>
+    <td>{{ p.paziente or '—' }}</td><td class="muted">{{ p.medico or '—' }}</td><td class="muted">{{ p.operatore or '—' }}</td>
+    <td>{% if p.revisioni > 1 %}<span class="tag tag-amber">rev. {{ p.revisioni }}</span>{% else %}<span class="tag">rev. 1</span>{% endif %}</td>
+    <td>{{ stato_tag(p.stato) }}</td><td class="r num">{{ p.prezzo_totale|euro }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if pages > 1 %}<div class="pager"><span class="muted" style="margin-right:auto;font-size:13px">Pagina {{ page }} di {{ pages }}</span>
+    {% if page > 1 %}<a class="btn btn-sm" href="{{ url_for('preparazioni', q=qtxt, anno=anno, stato=stato, p=page-1) }}">← Precedente</a>{% endif %}
+    {% if page < pages %}<a class="btn btn-sm" href="{{ url_for('preparazioni', q=qtxt, anno=anno, stato=stato, p=page+1) }}">Successiva →</a>{% endif %}</div>{% endif %}
+  {% else %}<div class="empty"><span class="serif">Nessun risultato.</span>{% if qtxt %}Prova con un altro termine.{% else %}<a href="{{ url_for('nuova_preparazione') }}">Allestisci la prima preparazione</a> o <a href="{{ url_for('import_view') }}">importa l'archivio</a>.{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Etichetta lotto {{ l.lotto }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+<style>@page{size:70mm 40mm;margin:0}body{background:#E9E5DC;display:grid;place-items:center;min-height:100vh}
+.lbl{width:70mm;height:40mm;font-size:8pt}@media print{body{background:#fff;display:block;min-height:0}.lbl{box-shadow:none} body *{visibility:visible}}</style></head>
+<body onload="setTimeout(()=>print(),300)"><div class="lbl bordo"><div class="lb-in" style="padding:3mm">
+<div class="lb-head"><div class="lb-farm"><b>{{ farmacia.nome }}</b><span>Materia prima</span></div><div class="lb-num"><b>{{ l.lotto }}</b></div></div>
+<div class="lb-title" style="font-size:11pt">{{ l.nome }}</div>
+<div class="lb-body"><div class="mono">CAS {{ l.cas or '—' }}</div><div>Fornitore: {{ l.fornitore or '—' }} · Carico {{ l.data_carico|data }}</div>
+<div class="lb-warn">Scadenza: {{ l.scadenza|data or '—' }}</div>{% if l.pericolosa or l.stupefacente %}<div class="lb-warn">{{ 'PERICOLOSA ' if l.pericolosa }}{{ l.stupefacente or '' }}</div>{% endif %}</div>
+</div></div></body></html>

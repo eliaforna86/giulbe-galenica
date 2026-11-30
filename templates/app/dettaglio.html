@@ -1,0 +1,130 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, stato_tag %}
+{% block title %}N. {{ numero_txt(p) }} {{ p.nome }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('preparazioni') }}">Registro</a> / {{ numero_txt(p) }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">N. {{ numero_txt(p) }} · {{ p.data_preparazione|data }} · {{ p.tipo|capitalize }}</p>
+    <h1>{{ p.nome }}</h1>
+    <div class="row" style="margin-top:12px">{{ stato_tag(p.stato) }}<span class="tag">{{ p.forma_nome or 'Forma non indicata' }} · {{ p.quantita|num }} {{ p.unita or '' }}</span><span class="tag">rev. {{ etichette[0].revisione if etichette else 0 }}</span>{% if n_stampe %}<span class="tag">{{ n_stampe }} stamp{{ 'a' if n_stampe == 1 else 'e' }}</span>{% endif %}{% if p.origine.startswith('import') %}<span class="tag tag-amber">Importata ({{ p.origine[7:] }})</span>{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('nuova_preparazione', da=p.id) }}">{{ icon('copy') }}Duplica</a>
+    <a class="btn" href="{{ url_for('foglio', pid=p.id) }}" target="_blank">{{ icon('doc') }}Foglio di lavorazione</a>
+    <a class="btn" href="{{ url_for('modifica_preparazione', pid=p.id) }}">{{ icon('edit') }}Correggi dati</a>
+    <a class="btn" href="{{ url_for('editor_etichetta', pid=p.id) }}">{{ icon('tag') }}Modifica etichetta</a>
+    <button class="btn btn-blue" type="button" id="btn-print">{{ icon('print') }}{{ 'Ristampa' if n_stampe else 'Stampa etichetta' }}</button>
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <div class="card-h"><h2>Composizione</h2><span class="r muted" style="font-size:12.5px">Scarico automatico dai lotti in scadenza più vicina</span></div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Sostanza</th><th class="r">Quantità</th><th>Lotti usati</th><th class="r">Costo</th></tr></thead><tbody>
+      {% for c in comps %}{% set pc = (prezzo.componenti or [])|selectattr('nome','equalto',c.nome)|first %}
+        <tr><td>{% if c.sostanza_id %}<a href="{{ url_for('sostanza', sid=c.sostanza_id) }}">{{ c.nome }}</a>{% else %}{{ c.nome }} <span class="tag tag-amber">non in banca dati</span>{% endif %}</td>
+        <td class="r num">{% if c.qb %}q.b. a {{ p.quantita|num }} {{ p.unita }}{% if pc %}<div class="faint" style="font-size:12px">= {{ pc.quantita|num }} {{ pc.unita }}</div>{% endif %}{% else %}{{ c.quantita|num }} {{ c.unita }}{% endif %}</td>
+        <td class="mono" style="font-size:12.5px">{{ c.lotto_txt or '—' }}</td><td class="r num">{{ (pc.costo if pc else none)|euro }}</td></tr>
+      {% endfor %}</tbody></table></div>
+    </section>
+
+    <div class="grid g2">
+      <section class="card"><div class="card-h"><h3>Prezzo</h3><span class="r serif" style="font-size:30px">{{ p.prezzo_totale|euro }}</span></div>
+        <div class="card-b price-lines" style="padding-top:6px">
+          {% if prezzo.righe %}{% for r in prezzo.righe %}<div class="pl"><span>{{ r.voce }}</span><small>{{ r.dettaglio }}</small><span class="a">{{ r.importo|euro }}</span></div>{% endfor %}
+          <div class="pl"><span>IVA inclusa</span><small>imponibile {{ prezzo.imponibile|euro }}</small><span class="a">{{ prezzo.iva|euro }}</span></div>
+          {% else %}<p class="muted" style="margin:6px 0">Prezzo importato dal software precedente: nessun dettaglio di calcolo. <a href="{{ url_for('modifica_preparazione', pid=p.id) }}">Ricalcola</a>.</p>{% endif %}
+        </div></section>
+      <section class="card"><div class="card-h"><h3>Dati</h3></div><div class="card-b"><dl class="kv" style="grid-template-columns:120px 1fr">
+        <dt>Paziente</dt><dd>{{ p.paziente or '—' }}</dd><dt>Medico</dt><dd>{{ p.medico or '—' }}</dd><dt>Ricetta</dt><dd>{{ p.ricetta or '—' }}</dd>
+        <dt>Via</dt><dd>{{ USO_TXT.get(p.uso, p.uso) }}</dd><dt>Usare entro</dt><dd>{{ p.scadenza|data or '—' }}</dd>
+        <dt>Preparatore</dt><dd>{{ operatore.nome if operatore else '—' }}</dd><dt>Controllo</dt><dd>{{ p.controllore or '—' }}</dd>
+        {% if p.note %}<dt>Note</dt><dd>{{ p.note }}</dd>{% endif %}</dl></div></section>
+    </div>
+
+    <section class="card"><div class="card-h"><h3>Stampe</h3><span class="r muted" style="font-size:12.5px">Ogni stampa e ristampa è registrata</span></div>
+      {% if stampe %}<div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Cosa</th><th>Rev.</th><th>Copie</th><th>Motivo</th><th>Operatore</th></tr></thead><tbody>
+      {% for s in stampe %}<tr><td class="n">{{ s.created_at[:16]|replace('T',' ') }}</td><td>{{ s.tipo|capitalize }}</td><td class="n">{{ s.revisione or '—' }}</td><td class="n">{{ s.copie }}</td><td>{% if s.motivo == 'Prima stampa' %}<span class="tag tag-green">Prima stampa</span>{% else %}<span class="tag tag-amber">{{ s.motivo }}</span>{% endif %}</td><td class="muted">{{ s.operatore }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="empty" style="padding:24px">Non ancora stampata.</div>{% endif %}</section>
+
+    <section class="card"><div class="card-h"><h3>Storico</h3></div><div class="list">
+      {% for a in storia %}{% set det = a.dettagli|fromjson if a.dettagli else {} %}<div class="li"><span class="faint mono" style="font-size:12px;width:120px;flex:none">{{ a.created_at[:16] }}</span><span><b style="font-weight:600">{{ a.azione|capitalize }}</b>{% if det.motivo %} · {{ det.motivo }}{% endif %}{% if det.prima and det.dopo %}<div class="muted diff" style="font-size:12.5px">{% if det.prima.prezzo != det.dopo.prezzo %}Prezzo <del>{{ det.prima.prezzo|euro }}</del> → <ins>{{ det.dopo.prezzo|euro }}</ins> {% endif %}{% if det.prima.nome != det.dopo.nome %}Nome <del>{{ det.prima.nome }}</del> → <ins>{{ det.dopo.nome }}</ins>{% endif %}</div>{% endif %}</span><span class="r muted" style="font-size:13px">{{ a.operatore }}</span></div>{% else %}<div class="li muted">Nessun evento.</div>{% endfor %}
+    </div></section>
+
+    {% if p.stato != 'annullata' %}<div class="row">
+      {% if p.stato != 'consegnata' %}<form method="post" action="{{ url_for('cambia_stato', pid=p.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="stato" value="consegnata"><button class="btn">{{ icon('check') }}Segna come consegnata</button></form>{% endif %}
+      <button class="btn btn-ghost btn-danger" type="button" onclick="document.getElementById('dlg-annulla').showModal()">{{ icon('x') }}Annulla preparazione</button>
+    </div>{% endif %}
+  </div>
+
+  <aside class="stack sticky">
+    <section class="card">
+      <div class="card-h"><h3>Etichetta · rev. {{ etichette[0].revisione if etichette else '—' }}</h3><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello">{% for t in templates %}<option value="{{ t.id }}" {{ 'selected' if etichette and etichette[0].template_id == t.id }}>{{ t.nome }}</option>{% endfor %}</select></div>
+      <div class="label-stage" style="border:0;border-radius:0;min-height:260px"><div id="lbl"></div></div>
+    </section>
+    <section class="card"><div class="card-h"><h3>Revisioni dell'etichetta</h3></div><div class="card-b" style="padding-top:4px"><div class="rev-list" id="revs">
+      {% for e in etichette %}<div class="rev {{ 'cur' if loop.first }}"><span class="badge">{{ e.revisione }}</span><div><b style="font-weight:600;font-size:14px">{{ e.motivo or 'Revisione' }}</b><div class="meta">{{ e.created_at[:16] }} · {{ e.operatore or '—' }}</div>{% if not loop.last %}<button class="link" type="button" data-diff="{{ loop.index0 }}">Cosa è cambiato</button><div class="diff" style="font-size:12.5px;margin-top:6px" hidden></div>{% endif %}<button class="link" type="button" data-print="{{ e.revisione }}" style="margin-left:10px">Stampa questa</button></div></div>{% endfor %}
+    </div></div></section>
+  </aside>
+</div>
+
+<dialog class="dlg" id="dlg-print"><form method="dialog">
+  <h3 id="print-title">{{ 'Ristampa' if n_stampe else 'Stampa' }} etichetta</h3>
+  <p class="muted" style="margin:0 0 14px">{% if n_stampe %}Già stampata {{ n_stampe }} volt{{ 'a' if n_stampe == 1 else 'e' }}. Indica il motivo: resta nel registro delle stampe.{% else %}Si apre l'anteprima di stampa del browser con il formato del modello scelto.{% endif %}</p>
+  <div class="fields f2">
+    <label class="f">Copie<input class="in num" type="number" min="1" max="50" value="1" id="copie"></label>
+    <label class="f">Revisione<select class="in" id="rev">{% for e in etichette %}<option value="{{ e.revisione }}">rev. {{ e.revisione }}{{ ' (attuale)' if loop.first }}</option>{% endfor %}</select></label>
+  </div>
+  <div id="motivo-box" {{ 'hidden' if not n_stampe }} style="margin-top:14px">
+    <div class="chips" style="margin-bottom:8px">{% for m in ['Inceppamento stampante','Etichetta rovinata','Copia per il paziente','Confezione aggiuntiva','Dopo correzione'] %}<button type="button" class="chip" data-m="{{ m }}">{{ m }}</button>{% endfor %}</div>
+    <input class="in" id="motivo" placeholder="Motivo della ristampa">
+  </div>
+  <div class="actions"><button class="btn" value="cancel">Annulla</button><button class="btn btn-blue" value="ok">{{ icon('print') }}Stampa</button></div>
+</form></dialog>
+
+<dialog class="dlg" id="dlg-annulla"><form method="post" action="{{ url_for('cambia_stato', pid=p.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="stato" value="annullata">
+  <h3>Annullare la preparazione?</h3><p class="muted">Resta nel registro come annullata e le quantità scaricate tornano nei lotti.</p>
+  <input class="in" name="motivo" placeholder="Motivo dell'annullamento" required>
+  <div class="actions"><button class="btn" type="button" onclick="this.closest('dialog').close()">Indietro</button><button class="btn btn-ink">Annulla preparazione</button></div>
+</form></dialog>
+{% endblock %}
+{% block scripts %}
+<script>window.__D = {{ {'pid': p.id, 'revs': etichette|map(attribute='dati_json')|list, 'n_stampe': n_stampe}|tojson }};</script>
+<script>window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.larghezza_mm }}, "altezza_mm": {{ t.altezza_mm }}, "config": {{ t.config_json|fromjson|tojson }}}{{ ',' if not loop.last }}{% endfor %}];</script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script>
+(function(){
+  const {toast, esc} = Forma; const D = window.__D; const $ = (id)=>document.getElementById(id);
+  const revs = D.revs.map(j=>JSON.parse(j));
+  function draw(){ const t = window.__TPL.find(x=>String(x.id)===$('tpl').value) || window.__TPL[0]; if(!t||!revs.length) return;
+    const st=$('lbl').parentElement; const scale=Math.min(1,(st.clientWidth-40)/(t.larghezza_mm*3.78));
+    FormaLabel.render($('lbl'), revs[0], t, {scale}); st.style.minHeight=(t.altezza_mm*3.78*scale+56)+'px'; }
+  draw(); $('tpl').addEventListener('change', draw); window.addEventListener('resize', draw);
+  // diff tra revisioni
+  document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.diff; const a=FormaLabel.flatten(revs[i+1]), n=FormaLabel.flatten(revs[i]); const box=b.nextElementSibling;
+    const keys=[...new Set([...Object.keys(a),...Object.keys(n)])].filter(k=>String(a[k]??'')!==String(n[k]??''));
+    box.innerHTML = keys.length ? keys.map(k=>`<div><span class="mono faint">${esc(k)}</span> <del>${esc(a[k]??'∅')}</del> → <ins>${esc(n[k]??'∅')}</ins></div>`).join('') : '<span class="muted">Nessuna differenza nei testi (cambiato solo il modello).</span>';
+    box.hidden=!box.hidden; }));
+  // stampa
+  const dlg=$('dlg-print');
+  function openPrint(rev){ if(rev) $('rev').value=rev; dlg.showModal(); }
+  $('btn-print').addEventListener('click',()=>openPrint());
+  document.querySelectorAll('[data-print]').forEach(b=>b.addEventListener('click',()=>openPrint(b.dataset.print)));
+  dlg.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{$('motivo').value=c.dataset.m;}));
+  dlg.addEventListener('close',()=>{ if(dlg.returnValue!=='ok') return;
+    const motivo = D.n_stampe ? $('motivo').value.trim() : 'Prima stampa';
+    if(D.n_stampe && !motivo){ toast('Indica il motivo della ristampa','err'); setTimeout(()=>dlg.showModal(),50); return; }
+    const q=new URLSearchParams({rev:$('rev').value, template:$('tpl').value, copie:$('copie').value, motivo});
+    window.open(`/app/preparazioni/${D.pid}/stampa?${q}`,'_blank');
+    setTimeout(()=>location.reload(), 1200);
+  });
+  const sp=new URLSearchParams(location.search);
+  if(sp.get('stampa')==='1'){ history.replaceState(null,'',location.pathname); openPrint(); }
+  if(sp.get('salvato')){ history.replaceState(null,'',location.pathname); toast({correzione:'Correzione salvata: nuova revisione dell\'etichetta creata.', etichetta:'Nuova revisione dell\'etichetta salvata.'}[sp.get('salvato')] || 'Preparazione salvata nel registro.'); }
+  try{ (JSON.parse(sessionStorage.getItem('forma_avvisi')||'[]')).forEach(a=>toast(a,'err')); sessionStorage.removeItem('forma_avvisi'); }catch(_){}
+})();
+</script>
+{% endblock %}

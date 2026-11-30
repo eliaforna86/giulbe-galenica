@@ -1,0 +1,33 @@
+{% from "_macros.html" import mark %}<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{% endblock %} · {{ app_name }}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315171C'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%230FA968'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+</head><body>
+<div class="auth">
+  <div class="auth-l">
+    <a class="brand" href="/" style="padding:0"><span class="brand-mark">{{ mark() }}</span><span class="brand-name">{{ app_name }}</span></a>
+    <div class="auth-form">
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flashes">{% for c, m in msgs %}<div class="flash {{ c }}" role="alert">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+      {% block form %}{% endblock %}
+    </div>
+    <p class="faint" style="font-size:12px;margin:24px 0 0">Prototipo · valori di tariffa e farmacopea da verificare sulle fonti ufficiali · <a href="{{ url_for('termini') }}">Termini e privacy</a></p>
+  </div>
+  <div class="auth-r" aria-hidden="true">
+    <div class="lbl bordo" style="width:90mm;height:60mm;font-size:7.5pt">
+      <div class="lb-in" style="padding:3mm">
+        <div class="lb-head"><div class="lb-farm"><b>Farmacia Esempio</b><span>Via dell'Esempio 12, 40100 Bologna</span></div><div class="lb-num"><b>N. 0142/2026</b><span>29/11/2026</span></div></div>
+        <div><div class="lb-title" style="font-size:11pt">Unguento salicilico 5%</div><div class="lb-sub">Preparazione magistrale · Unguento · 100 g</div></div>
+        <div class="lb-body"><div><span class="lb-k">Composizione</span><div class="lb-comp"><span>Acido salicilico</span><span class="q">5 g</span><span>Vaselina bianca</span><span class="q">q.b. a 100 g</span></div></div>
+        <div><span class="lb-k">Avvertenze</span>Solo per uso esterno.</div><div class="lb-warn"><span class="lb-k">Da usare entro il</span>27/02/2027</div></div>
+        <div class="lb-foot"><div><b>Tenere fuori dalla portata dei bambini</b></div><div class="lb-price"><b>€ 11,90</b></div></div>
+      </div>
+    </div>
+    <p>Dalla ricetta all'etichetta,<br><em>senza ricominciare da capo.</em></p>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body></html>

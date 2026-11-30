@@ -1,0 +1,216 @@
+"""Motore di calcolo del prezzo delle preparazioni galeniche.
+
+Struttura parametrica ispirata al DM 22/9/2017 (Tariffa Nazionale):
+  prezzo = costo materie prime + onorario professionale (per forma farmaceutica,
+           con incrementi oltre la quantità base) + supplementi + recipiente.
+Tutti i valori numerici stanno nel database della farmacia e sono modificabili:
+il motore non contiene importi di legge "cablati".
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+UNITA_MASSA = {"g": 1.0, "mg": 0.001, "mcg": 0.000001, "µg": 0.000001, "kg": 1000.0}
+UNITA_VOLUME = {"ml": 1.0, "l": 1000.0, "gtt": 0.05}
+
+
+@dataclass
+class Riga:
+    voce: str
+    dettaglio: str
+    importo: float
+    tipo: str  # materia | onorario | supplemento | recipiente
+
+
+@dataclass
+class Risultato:
+    righe: list[Riga] = field(default_factory=list)
+    materie: float = 0.0
+    onorario: float = 0.0
+    supplementi: float = 0.0
+    recipiente: float = 0.0
+    totale: float = 0.0
+    imponibile: float = 0.0
+    iva: float = 0.0
+    avvisi: list[str] = field(default_factory=list)
+    componenti: list[dict] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "righe": [r.__dict__ for r in self.righe],
+            "materie": self.materie, "onorario": self.onorario,
+            "supplementi": self.supplementi, "recipiente": self.recipiente,
+            "totale": self.totale, "imponibile": self.imponibile, "iva": self.iva,
+            "avvisi": self.avvisi, "componenti": self.componenti,
+        }
+
+
+def _f(v, default=0.0) -> float:
+    try:
+        if v is None or v == "":
+            return default
+        if isinstance(v, str):
+            v = v.replace(",", ".")
+        return float(v)
+    except (TypeError, ValueError):
+        return default
+
+
+def arrotonda(valore: float, passo: float = 0.01) -> float:
+    """Arrotondamento commerciale (metà per eccesso) al passo indicato."""
+    if passo <= 0:
+        passo = 0.01
+    # round(…, 9) elimina il rumore float (es. 12.345/0.01 = 1234.4999…); floor(x+0.5) evita
+    # l'arrotondamento "bancario" di round() (0.125 -> 0.12 invece di 0.13)
+    return round(math.floor(round(valore / passo, 9) + 0.5) * passo + 1e-9, 2)
+
+
+def quantita_in_unita_totale(quantita: float, unita: str, totale: float, unita_totale: str) -> float | None:
+    """Quantità di un componente espressa nell'unità del totale (per il calcolo del q.b.).
+
+    None se non convertibile senza densità (es. ml in una preparazione in g)."""
+    u = (unita or "g").lower().replace("μ", "µ")
+    ut = (unita_totale or "g").lower()
+    if u == ut:
+        return quantita
+    if u == "%":
+        return quantita * totale / 100.0
+    if u in UNITA_MASSA and ut in UNITA_MASSA:
+        return quantita * UNITA_MASSA[u] / UNITA_MASSA[ut]
+    if u in UNITA_VOLUME and ut in UNITA_VOLUME:
+        return quantita * UNITA_VOLUME[u] / UNITA_VOLUME[ut]
+    return None
+
+
+def quantita_in_unita_sostanza(quantita: float, unita: str, sostanza: dict, totale: float, unita_totale: str) -> tuple[float, str | None]:
+    """Converte la quantità di un componente nell'unità di prezzo della sostanza (g o ml)."""
+    unita = (unita or "g").lower().replace("μ", "µ")
+    target = (sostanza.get("unita") or "g").lower()
+    dens = _f(sostanza.get("densita"), 1.0) or 1.0
+    if unita == "%":
+        quantita = quantita * totale / 100.0
+        unita = (unita_totale or "g").lower()
+        if unita not in UNITA_MASSA and unita not in UNITA_VOLUME:
+            unita = "g"
+    if unita in UNITA_MASSA:
+        grammi = quantita * UNITA_MASSA[unita]
+        if target in UNITA_MASSA:
+            return grammi / UNITA_MASSA[target], None
+        return grammi / dens, None  # g -> ml
+    if unita in UNITA_VOLUME:
+        ml = quantita * UNITA_VOLUME[unita]
+        if target in UNITA_VOLUME:
+            return ml / UNITA_VOLUME[target], None
+        return ml * dens, None  # ml -> g
+    return quantita, f"Unità '{unita}' non convertibile per {sostanza.get('nome')}: usata così com'è"
+
+
+def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict], forma: dict | None,
+            supplementi: list[dict], parametri: dict, supplementi_manuali: list[str] | None = None) -> Risultato:
+    """Calcola il prezzo. `sostanze` è indicizzato per id e per nome minuscolo."""
+    r = Risultato()
+    passo = _f(parametri.get("arrotondamento"), 0.01)
+    ricarico = _f(parametri.get("ricarico_sostanze"), 1.0) or 1.0
+    totale_q = _f(prep.get("quantita"))
+    unita_tot = prep.get("unita") or (forma or {}).get("unita") or "g"
+    supplementi_manuali = supplementi_manuali or []
+
+    # quantità "q.b. a" : il resto fino al totale (solo se stessa unità di misura)
+    noti = 0.0
+    for c in componenti:
+        if not c.get("qb") and (c.get("nome") or "").strip():
+            noti += quantita_in_unita_totale(_f(c.get("quantita")), c.get("unita") or "g", totale_q, unita_tot) or 0.0
+
+    ha_pericolose = False
+    ha_stupefacenti = False
+    for c in componenti:
+        nome = (c.get("nome") or "").strip()
+        if not nome:
+            continue
+        s = None
+        if c.get("sostanza_id"):
+            try:
+                s = sostanze.get(int(c["sostanza_id"]))
+            except (TypeError, ValueError):
+                s = None
+        if s is None:
+            s = sostanze.get(nome.lower())
+        qta = _f(c.get("quantita"))
+        unita = c.get("unita") or "g"
+        if c.get("qb"):
+            if totale_q and unita == unita_tot:
+                qta = max(totale_q - noti, 0)
+            elif not qta:
+                r.avvisi.append(f"{nome}: q.b. senza quantità totale nella stessa unità, costo non calcolato")
+        info = {"nome": nome, "quantita": round(qta, 4), "unita": unita, "qb": bool(c.get("qb")), "costo": 0.0,
+                "sostanza_id": s["id"] if s else None}
+        if s is None:
+            r.avvisi.append(f"{nome}: sostanza non in banca dati, costo 0 (aggiungila o correggi il nome)")
+            r.componenti.append(info)
+            continue
+        q_conv, warn = quantita_in_unita_sostanza(qta, unita, s, totale_q, unita_tot)
+        if warn:
+            r.avvisi.append(warn)
+        costo = q_conv * _f(s.get("prezzo_grammo")) * ricarico
+        info["costo"] = round(costo, 4)
+        r.componenti.append(info)
+        r.materie += costo
+        if s.get("pericolosa"):
+            ha_pericolose = True
+        if s.get("stupefacente"):
+            ha_stupefacenti = True
+        r.righe.append(Riga(nome, f"{_fmt(q_conv)} {s.get('unita','g')} × {_euro(_f(s.get('prezzo_grammo')))}/{s.get('unita','g')}",
+                            round(costo, 4), "materia"))
+
+    if forma:
+        base = _f(forma.get("onorario_base"))
+        qb = _f(forma.get("quantita_base"))
+        qi = _f(forma.get("quantita_incremento"))
+        inc = _f(forma.get("incremento"))
+        onor = base
+        dettaglio = f"{forma.get('nome')} fino a {_fmt(qb)} {forma.get('unita')}"
+        if totale_q > qb and qi > 0 and inc > 0:
+            n = math.ceil((totale_q - qb) / qi - 1e-9)
+            onor += n * inc
+            dettaglio += f" + {n} × {_euro(inc)} (ogni {_fmt(qi)} {forma.get('unita')} in più)"
+        r.onorario = onor
+        r.righe.append(Riga("Onorario professionale", dettaglio, round(onor, 2), "onorario"))
+        rec = _f(forma.get("recipiente"))
+        if rec:
+            r.recipiente = rec
+            r.righe.append(Riga("Recipiente", "Contenitore e chiusura", round(rec, 2), "recipiente"))
+    else:
+        r.avvisi.append("Forma farmaceutica non selezionata: onorario non calcolato")
+
+    for s in supplementi:
+        cond = s.get("condizione")
+        applica = (cond == "pericolosa" and ha_pericolose) or (cond == "stupefacente" and ha_stupefacenti) \
+            or (s.get("codice") in supplementi_manuali)
+        if applica and _f(s.get("importo")):
+            r.supplementi += _f(s.get("importo"))
+            r.righe.append(Riga("Supplemento", s.get("descrizione", ""), round(_f(s.get("importo")), 2), "supplemento"))
+
+    lordo = r.materie + r.onorario + r.supplementi + r.recipiente
+    iva_pct = _f(parametri.get("iva"), 10)
+    if str(parametri.get("iva_inclusa", "1")) == "1":
+        r.totale = arrotonda(lordo, passo)
+    else:
+        r.totale = arrotonda(lordo * (1 + iva_pct / 100), passo)
+    r.imponibile = round(r.totale / (1 + iva_pct / 100), 2)
+    r.iva = round(r.totale - r.imponibile, 2)
+    r.materie = round(r.materie, 2)
+    r.onorario = round(r.onorario, 2)
+    r.supplementi = round(r.supplementi, 2)
+    r.recipiente = round(r.recipiente, 2)
+    return r
+
+
+def _fmt(x: float) -> str:
+    s = f"{x:,.3f}".rstrip("0").rstrip(".")
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _euro(x: float) -> str:
+    return "€ " + f"{x:,.3f}".rstrip("0").rstrip(".").replace(",", "X").replace(".", ",").replace("X", ".") if x < 1 else \
+        "€ " + f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")

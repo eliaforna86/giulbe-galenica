@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}{{ s.nome if s else 'Nuova sostanza' }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('sostanze') }}">Materie prime</a> / {{ s.nome if s else 'Nuova' }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">{{ 'Fonte: ' ~ s.fonte if s else 'Banca dati della farmacia' }}</p><h1>{{ s.nome if s else 'Nuova ' }}{% if not s %}<em>sostanza</em>{% endif %}</h1></div></div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 440px">
+  <div class="stack">
+    <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="card-h"><h2>Scheda</h2></div>
+      <div class="card-b fields f3">
+        <label class="f span2">Nome<input class="in" name="nome" value="{{ s.nome if s else '' }}" required></label>
+        <label class="f">CAS<input class="in mono" name="cas" value="{{ s.cas or '' if s else '' }}"></label>
+        <label class="f">Prezzo per unità (€)<input class="in num" name="prezzo_grammo" value="{{ s.prezzo_grammo|num if s else '' }}" inputmode="decimal"></label>
+        <label class="f">Unità di prezzo<select class="in" name="unita">{% for u in ['g','ml'] %}<option {{ 'selected' if s and s.unita == u }}>{{ u }}</option>{% endfor %}</select></label>
+        <label class="f">Densità (g/ml) <span class="hint">per convertire g ↔ ml</span><input class="in num" name="densita" value="{{ s.densita|num if s else '1' }}"></label>
+        <label class="f">Scorta minima<input class="in num" name="scorta_minima" value="{{ s.scorta_minima|num if s else '' }}"></label>
+        <label class="f">Ruolo tipico<select class="in" name="ruolo_tipico">{% for r in ['attivo','eccipiente'] %}<option {{ 'selected' if s and s.ruolo_tipico == r }}>{{ r }}</option>{% endfor %}</select></label>
+        <label class="f">Tabella stupefacenti <span class="hint">vuoto se non applicabile</span><input class="in" name="stupefacente" value="{{ s.stupefacente or '' if s else '' }}"></label>
+        <div class="spanall row" style="gap:22px"><label class="check"><input type="checkbox" name="pericolosa" {{ 'checked' if s and s.pericolosa }}> Pericolosa / tossica (applica supplemento)</label><label class="check"><input type="checkbox" name="dopante" {{ 'checked' if s and s.dopante }}> Sostanza dopante</label></div>
+        <label class="f spanall">Note<textarea class="in" name="note" rows="2">{{ s.note or '' if s else '' }}</textarea></label>
+      </div>
+      <div class="card-b" style="border-top:1px solid var(--line);display:flex;justify-content:flex-end"><button class="btn btn-ink">{{ 'Salva modifiche' if s else 'Crea sostanza' }}</button></div>
+    </form>
+    {% if s %}<section class="card"><div class="card-h"><h3>Ultimi utilizzi</h3></div><div class="list">
+      {% for m in movimenti %}<a href="{{ url_for('dettaglio', pid=m.pid) }}"><span class="mono faint" style="font-size:12px;width:90px">{{ '%04d'|format(m.numero) }}/{{ m.anno }}</span><span>{{ m.pnome }}<div class="faint" style="font-size:12px">{{ m.data_preparazione|data }} · lotti {{ m.lotto_txt or '—' }}</div></span><span class="r num" style="font-size:13px">{{ 'q.b.' if m.qb else (m.quantita|num ~ ' ' ~ m.unita) }}</span></a>{% else %}<div class="li muted">Mai usata in una preparazione.</div>{% endfor %}
+    </div></section>{% endif %}
+  </div>
+  {% if s %}<aside class="stack">
+    <section class="card"><div class="card-h"><h3>Lotti</h3></div><div class="list">
+      {% for l in lotti %}<div class="li"><span><b class="mono" style="font-size:13.5px">{{ l.lotto }}</b><div class="faint" style="font-size:12px">{{ l.fornitore or '—' }} · caricato {{ l.data_carico|data }}</div></span>
+        <span class="r"><span class="num">{{ l.quantita_residua|num }} / {{ l.quantita_iniziale|num }} {{ s.unita }}</span><div style="font-size:12px">{% if l.scadenza %}{% if l.scadenza < oggi.isoformat() %}<span class="tag tag-red">Scaduto {{ l.scadenza|data }}</span>{% else %}scade {{ l.scadenza|data }}{% endif %}{% endif %} · <a href="{{ url_for('etichetta_lotto', lid=l.id) }}" target="_blank">etichetta</a></div></span></div>{% else %}<div class="li muted">Nessun lotto caricato.</div>{% endfor %}
+    </div></section>
+    <form class="card" method="post" action="{{ url_for('carica_lotto', sid=s.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="card-h"><h3>Carica un lotto</h3></div>
+      <div class="card-b fields f2">
+        <label class="f">Lotto<input class="in mono" name="lotto" required></label><label class="f">Quantità ({{ s.unita }})<input class="in num" name="quantita" required inputmode="decimal"></label>
+        <label class="f">Fornitore<input class="in" name="fornitore"></label><label class="f">Scadenza<input class="in" type="date" name="scadenza"></label>
+        <label class="f">Prezzo pagato (€)<input class="in num" name="prezzo_acquisto" inputmode="decimal"></label><label class="f">Rif. certificato d'analisi<input class="in" name="certificato"></label>
+        <label class="check spanall"><input type="checkbox" name="aggiorna_prezzo"> Aggiorna il prezzo unitario dal costo di questo lotto</label>
+        <button class="btn btn-ink spanall">Carica lotto</button>
+      </div></form>
+  </aside>{% endif %}
+</div>
+{% endblock %}

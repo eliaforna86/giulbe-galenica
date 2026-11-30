@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}{{ 'Correggi ' ~ numero_txt(prep) if prep else 'Nuova preparazione' }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('preparazioni') }}">Registro</a> / {{ 'Correzione' if prep else 'Nuova' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{% if prep %}Correzione · resta tutto nello storico{% else %}N. {{ prossimo }} · assegnato al salvataggio{% endif %}</p>
+    <h1>{% if prep %}Correggi <em>n. {{ prossimo }}</em>{% else %}Nuova <em>preparazione</em>{% endif %}</h1>
+    {% if iniziale and iniziale.origine_txt %}<p class="sub">{{ iniziale.origine_txt }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" id="btn-foto">{{ icon('camera') }}Leggi ricetta</button>
+    <button class="btn" type="button" id="btn-check">{{ icon('shield') }}Controlla formula</button>
+  </div>
+</div>
+
+<div class="split" id="editor">
+  <div class="stack">
+    <section class="card">
+      <div class="card-h"><h2>Preparazione</h2>
+        <div class="r seg" role="radiogroup" aria-label="Tipo">
+          <label><input type="radio" name="tipo" value="magistrale" checked><span>Magistrale</span></label>
+          <label><input type="radio" name="tipo" value="officinale"><span>Officinale</span></label>
+        </div></div>
+      <div class="card-b fields f4">
+        <label class="f span2">Nome<input class="in" id="nome" placeholder="es. Unguento salicilico 5%" autocomplete="off"></label>
+        <label class="f span2">Forma farmaceutica<select class="in" id="forma"></select></label>
+        <label class="f">Quantità totale<input class="in num" id="quantita" inputmode="decimal" placeholder="100"></label>
+        <label class="f">Unità<select class="in" id="unita"><option>g</option><option>ml</option><option>cps</option><option>n</option></select></label>
+        <label class="f">Via<select class="in" id="uso">{% for k,v in USO_TXT.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+        <label class="f">Data preparazione<input class="in" type="date" id="data_preparazione"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Composizione</h2><span class="r muted" style="font-size:12.5px">Scrivi per cercare · <span class="kbd">↵</span> per scegliere · spunta q.b. per «quanto basta a»</span></div>
+      <div class="card-b" style="padding-top:12px">
+        <div class="comp-scroll"><table class="comp-table"><thead><tr><th style="width:46%">Sostanza</th><th style="width:16%">Quantità</th><th style="width:12%">Unità</th><th style="width:9%">q.b.</th><th style="width:11%" class="r">Costo</th><th></th></tr></thead>
+        <tbody id="comps"></tbody></table></div>
+        <div class="row" style="margin-top:10px"><button class="btn btn-sm" type="button" id="add-comp">{{ icon('plus') }}Aggiungi componente</button><span class="muted" style="font-size:12.5px" id="somma"></span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Testi dell'etichetta</h2><button class="r btn btn-sm" type="button" id="btn-suggest">{{ icon('spark') }}Suggerisci{% if not ai_on %} (regole){% endif %}</button></div>
+      <div class="card-b fields f2">
+        <label class="f">Posologia<textarea class="in" id="posologia" rows="2" placeholder="es. Applicare 2 volte al giorno"></textarea></label>
+        <label class="f">Modalità d'uso<textarea class="in" id="modo_uso" rows="2"></textarea></label>
+        <label class="f">Avvertenze<textarea class="in" id="avvertenze" rows="2"></textarea></label>
+        <label class="f">Conservazione<textarea class="in" id="conservazione" rows="2"></textarea></label>
+        <label class="f">Validità (giorni) <span class="hint">calcola la data limite</span><input class="in num" id="validita_giorni" inputmode="numeric"></label>
+        <label class="f">Data limite di utilizzo<input class="in" type="date" id="scadenza"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Ricetta e consegna</h2></div>
+      <div class="card-b fields f3">
+        <label class="f">Paziente <span class="hint">bastano le iniziali</span><input class="in" id="paziente" autocomplete="off"></label>
+        <label class="f">Medico prescrittore<input class="in" id="medico" autocomplete="off"></label>
+        <label class="f">Rif. ricetta<input class="in" id="ricetta" placeholder="n. o data"></label>
+        <label class="f">Controllo eseguito da<input class="in" id="controllore"></label>
+        <label class="f span2">Note interne<input class="in" id="note"></label>
+        <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Supplementi da applicare a mano</div><div class="chips" id="supp"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack sticky">
+    <section class="card price" aria-live="polite">
+      <div class="row" style="justify-content:space-between"><span class="eyebrow" style="margin:0">Prezzo al pubblico</span><span class="tag" id="iva-tag">IVA inclusa</span></div>
+      <div class="tot"><span class="v num" id="tot">€ 0,00</span></div>
+      <div class="bar" id="bar"><i style="background:var(--ink)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Materie <b class="num" id="l-mat"></b></span><span><i style="background:var(--blue)"></i>Onorario <b class="num" id="l-on"></b></span><span><i style="background:var(--amber)"></i>Suppl. <b class="num" id="l-sup"></b></span><span><i style="background:var(--green)"></i>Recip. <b class="num" id="l-rec"></b></span></div>
+      <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
+      <div class="alerts" id="alerts"></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h3>Etichetta</h3><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello etichetta"></select></div>
+      <div class="label-stage" style="border:0;border-radius:0 0 var(--radius) var(--radius);min-height:260px"><div id="lbl"></div></div>
+    </section>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" type="button" id="btn-formula" title="Salva come ricetta ricorrente">{{ icon('book') }}Al formulario</button>
+      {% if prep %}<button class="btn btn-blue" type="button" id="btn-save">{{ icon('check') }}Salva correzione</button>
+      {% else %}<button class="btn" type="button" id="btn-save">Salva</button><button class="btn btn-blue" type="button" id="btn-save-print">{{ icon('print') }}Salva e stampa <span class="kbd" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</span></button>{% endif %}
+    </div>
+  </aside>
+</div>
+
+<dialog class="dlg" id="dlg-motivo"><form method="dialog">
+  <h3>Perché correggi?</h3><p class="muted" style="margin:0 0 14px">Il motivo resta nello storico della preparazione insieme alla versione precedente.</p>
+  <div class="chips" style="margin-bottom:10px">{% for m in ['Errore di battitura','Quantità errata','Sostanza errata','Dati paziente/medico','Aggiornamento prezzo'] %}<button type="button" class="chip" data-m="{{ m }}">{{ m }}</button>{% endfor %}</div>
+  <input class="in" id="motivo" placeholder="Descrivi in breve" required>
+  <div class="actions"><button class="btn" value="cancel">Annulla</button><button class="btn btn-blue" value="ok" id="motivo-ok">Salva correzione</button></div>
+</form></dialog>
+
+<dialog class="dlg" id="dlg-check"><form method="dialog"><h3>Controllo formula</h3><div id="check-out" class="alerts"></div><p class="faint" style="font-size:12px" id="check-src"></p><div class="actions"><button class="btn btn-ink">Chiudi</button></div></form></dialog>
+
+<dialog class="dlg" id="dlg-foto"><form method="dialog" id="foto-form">
+  <h3>Leggi la ricetta</h3>
+  {% if ai_on %}<p class="muted">Carica una foto della ricetta: compilo i campi e tu controlli prima di salvare.</p>
+  <input type="file" accept="image/*" capture="environment" id="foto" class="in">
+  {% else %}<p class="muted">La lettura da foto si attiva quando configuri la chiave dell'assistente AI (<span class="mono">ANTHROPIC_API_KEY</span>). Tutto il resto funziona già.</p>{% endif %}
+  <div class="actions"><button class="btn" value="cancel">Chiudi</button>{% if ai_on %}<button class="btn btn-blue" type="button" id="foto-go">Leggi</button>{% endif %}</div>
+</form></dialog>
+{% endblock %}
+{% block scripts %}
+<script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=4"></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Aggiornamenti banca dati{% endblock %}
+{% block crumbs %}Banca dati / Aggiornamenti{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Sostanze · tariffa · farmacopea</p><h1>Banca dati <em>sempre aggiornata</em></h1>
+<p class="sub">Ogni aggiornamento è una versione con data, fonte e operatore. Se qualcosa non torna, ripristini i valori precedenti in un clic.</p></div></div>
+<div class="grid g3" style="margin-bottom:18px">
+  <article class="card card-b stack" style="gap:10px"><span class="tag tag-blue" style="align-self:flex-start">Listini fornitori</span><h3 class="serif" style="font-size:26px;margin:0;line-height:1.1">Prezzi delle materie prime</h3>
+    <p class="muted" style="margin:0;font-size:14px">Carica il listino del fornitore in CSV o Excel: aggiorna i prezzi esistenti, aggiunge le sostanze nuove, segnala le pericolose.</p>
+    <div class="row" style="margin-top:auto"><a class="btn btn-ink btn-sm" href="{{ url_for('import_view', modo='sostanze') }}">{{ icon('import') }}Carica listino</a><a class="btn btn-sm" href="{{ url_for('modello_listino') }}">{{ icon('download') }}Esporta modello</a></div></article>
+  <article class="card card-b stack" style="gap:10px"><span class="tag tag-amber" style="align-self:flex-start">Tariffa Nazionale</span><h3 class="serif" style="font-size:26px;margin:0;line-height:1.1">Onorari e supplementi</h3>
+    <p class="muted" style="margin:0;font-size:14px">Quando cambia la tariffa aggiorni gli importi per forma farmaceutica: le preparazioni già fatte restano con il prezzo del giorno in cui sono state allestite.</p>
+    <div class="row" style="margin-top:auto"><a class="btn btn-ink btn-sm" href="{{ url_for('tariffa_view') }}">{{ icon('euro') }}Apri la tariffa</a></div></article>
+  <article class="card card-b stack" style="gap:10px"><span class="tag tag-green" style="align-self:flex-start">Farmacopea</span><h3 class="serif" style="font-size:26px;margin:0;line-height:1.1">Tabelle e classificazioni</h3>
+    <p class="muted" style="margin:0;font-size:14px">Sostanze pericolose, tabelle stupefacenti e dopanti si aggiornano dalla scheda della sostanza o in blocco col listino (colonne «Pericolosa» e «Tabella stupefacenti»).</p>
+    <div class="row" style="margin-top:auto"><a class="btn btn-ink btn-sm" href="{{ url_for('sostanze', filtro='pericolose') }}">{{ icon('jar') }}Vedi classificate</a></div></article>
+</div>
+<div class="card card-b muted" style="font-size:13.5px;margin-bottom:18px"><b style="color:var(--ink)">Aggiornamento centralizzato (predisposto).</b> In produzione Giulbe Galenica può pubblicare per tutte le farmacie un pacchetto verificato (tariffa, tabelle FUI) che ciascun titolare accetta o rimanda: la struttura delle versioni è già quella usata qui.</div>
+<section class="card"><div class="card-h"><h3>Storico versioni</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Tipo</th><th>Versione</th><th>Fonte</th><th class="r">Righe</th><th class="r">Nuove</th><th class="r">Aggiornate</th><th>Operatore</th><th></th></tr></thead><tbody>
+{% for v in versioni %}<tr><td class="n">{{ v.created_at[:16] }}</td><td><span class="tag">{{ v.tipo }}</span></td><td class="n">{{ v.versione }}</td><td class="muted">{{ v.fonte or '' }}{% if v.note %}<div style="font-size:12px">{{ v.note }}</div>{% endif %}</td><td class="r num">{{ v.righe or '' }}</td><td class="r num">{{ v.nuove or '' }}</td><td class="r num">{{ v.aggiornate or '' }}</td><td class="muted">{{ v.operatore or app_name }}</td>
+<td class="r">{% if v.snapshot_json and user.ruolo == 'titolare' %}<form method="post" action="{{ url_for('ripristina_versione', vid=v.id) }}" data-confirm="Ripristinare i valori precedenti a questo aggiornamento?"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-sm">Ripristina prima</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

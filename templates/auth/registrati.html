@@ -1,0 +1,28 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Crea account{% endblock %}
+{% block form %}
+<p class="eyebrow">30 giorni gratis · senza carta</p>
+<h1>Il tuo laboratorio, <em>pronto in un minuto.</em></h1>
+<p class="muted" style="margin:0 0 24px">Ti diamo banca dati, tariffa e modelli di etichetta di partenza. Poi importi il tuo archivio.</p>
+<form method="post" class="fields" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <label class="f">Nome della farmacia<input class="in" name="farmacia" value="{{ form.farmacia or '' }}" placeholder="Farmacia San Marco" required autofocus></label>
+  <div class="fields f2">
+    <label class="f">Il tuo nome<input class="in" name="nome" value="{{ form.nome or '' }}" autocomplete="name" required></label>
+    <label class="f">Città<input class="in" name="citta" value="{{ form.citta or '' }}" autocomplete="address-level2"></label>
+  </div>
+  <label class="f">Email<input class="in" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required></label>
+  <label class="f">Password <span class="hint">Almeno 10 caratteri, con lettere e numeri</span>
+    <input class="in" type="password" name="password" id="pw" autocomplete="new-password" required minlength="10">
+    <span class="pw-meter"><i id="pwm"></i></span></label>
+  <label class="check"><input type="checkbox" name="privacy" value="1" {{ 'checked' if form.privacy }}> Accetto <a href="{{ url_for('termini') }}" target="_blank">termini e informativa privacy</a></label>
+  <button class="btn btn-ink" style="padding:12px" type="submit">Crea la mia farmacia</button>
+</form>
+<hr class="rule">
+<span class="muted">Hai già un account? <a href="{{ url_for('accedi') }}">Accedi</a></span>
+{% endblock %}
+{% block scripts %}<script>
+const pw=document.getElementById('pw'),m=document.getElementById('pwm');
+pw.addEventListener('input',()=>{const v=pw.value;let s=0;if(v.length>=10)s++;if(/\d/.test(v)&&/[a-z]/i.test(v))s++;if(/[^a-z0-9]/i.test(v)||v.length>=14)s++;
+m.style.width=[8,40,72,100][s]+'%';m.style.background=['#D93A2B','#D93A2B','#FFB547','#0FA968'][s];});
+</script>{% endblock %}

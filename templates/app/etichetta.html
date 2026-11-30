@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Etichetta {{ numero_txt(p) }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('preparazioni') }}">Registro</a> / <a href="{{ url_for('dettaglio', pid=p.id) }}">{{ numero_txt(p) }}</a> / Etichetta{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">N. {{ numero_txt(p) }} · rev. {{ etichette[0].revisione }} attuale</p><h1>Modifica <em>etichetta</em></h1>
+  <p class="sub">Clicca su un testo dell'etichetta per correggerlo, oppure usa i campi a destra. Salvando crei una nuova revisione: le precedenti restano consultabili e ristampabili.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('dettaglio', pid=p.id) }}">Annulla</a><button class="btn btn-blue" id="save">{{ icon('check') }}Salva revisione</button></div>
+</div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 400px">
+  <div class="stack">
+    <div class="card"><div class="card-h"><h3>Anteprima a dimensione reale</h3>
+      <div class="r row"><select class="in" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello">{% for t in templates %}<option value="{{ t.id }}" {{ 'selected' if etichette[0].template_id == t.id }}>{{ t.nome }}{{ ' · mio' if t.utente_id }}</option>{% endfor %}</select>
+      <label class="row muted" style="font-size:13px;gap:6px">Zoom <input type="range" min="1" max="2.6" step="0.1" value="1.6" id="zoom"></label></div></div>
+      <div class="label-stage" style="border:0;border-radius:0 0 var(--radius) var(--radius);min-height:440px"><div id="lbl"></div></div></div>
+    <div class="card card-b row" style="gap:16px"><span class="muted" style="font-size:13px">Il formato e i campi visibili dipendono dal modello.</span><a class="btn btn-sm" href="{{ url_for('templates_view') }}">{{ icon('settings') }}Gestisci modelli</a><span id="ovf" class="tag tag-red" hidden>Il testo non entra nemmeno a 5,5 pt: scegli un formato più grande</span><span id="fit" class="tag tag-amber" hidden></span></div>
+  </div>
+  <aside class="stack">
+    <div class="card"><div class="card-h"><h3>Campi</h3><button class="r btn btn-sm btn-ghost" id="reset">Ripristina rev. {{ etichette[0].revisione }}</button></div>
+      <div class="card-b fields" id="fields" style="max-height:52vh;overflow:auto"></div></div>
+    <div class="card card-b"><label class="f">Motivo della modifica <span class="hint">obbligatorio, resta nello storico</span><input class="in" id="motivo" placeholder="es. Corretto refuso nel nome"></label>
+      <div class="chips" style="margin-top:8px">{% for m in ['Refuso','Avvertenza aggiunta','Formato diverso','Richiesta del paziente'] %}<button type="button" class="chip" data-m="{{ m }}">{{ m }}</button>{% endfor %}</div></div>
+    <div class="card"><div class="card-h"><h3>Revisioni</h3></div><div class="card-b" style="padding-top:4px"><div class="rev-list">
+      {% for e in etichette %}<div class="rev {{ 'cur' if loop.first }}"><span class="badge">{{ e.revisione }}</span><div><b style="font-weight:600;font-size:14px">{{ e.motivo }}</b><div class="meta">{{ e.created_at[:16] }} · {{ e.operatore or '—' }}</div><button class="link" data-load="{{ loop.index0 }}">Parti da questa</button></div></div>{% endfor %}
+    </div></div></div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.__E = {{ {'pid': p.id, 'revs': etichette|map(attribute='dati_json')|list}|tojson }};
+window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.larghezza_mm }}, "altezza_mm": {{ t.altezza_mm }}, "config": {{ t.config_json|fromjson|tojson }}}{{ ',' if not loop.last }}{% endfor %}];</script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script>
+(function(){
+  const {api, toast, esc} = Forma; const $=(id)=>document.getElementById(id);
+  const revs = window.__E.revs.map(j=>JSON.parse(j));
+  let dati = structuredClone(revs[0]); let changed=false;
+  const LABELS={'farmacia.nome':'Farmacia','farmacia.indirizzo':'Indirizzo','farmacia.telefono':'Telefono','numero':'N. progressivo','data':'Data preparazione','nome':'Nome','tipo':'Tipo','forma':'Forma','quantita':'Quantità','posologia':'Posologia','modo_uso':'Modo d\'uso','uso':'Via','avvertenze':'Avvertenze','conservazione':'Conservazione','scadenza':'Usare entro','paziente':'Paziente','medico':'Medico','farmacista':'Farmacista','prezzo.totale':'Prezzo totale','prezzo.materie':'Prezzo materie','prezzo.onorario':'Onorario','prezzo.supplementi':'Supplementi','prezzo.recipiente':'Recipiente'};
+  const LOCKED=['numero','prezzo.totale','prezzo.materie','prezzo.onorario','prezzo.supplementi','prezzo.recipiente'];
+  function fields(){ const flat=FormaLabel.flatten(dati);
+    $('fields').innerHTML = Object.keys(flat).filter(k=>k!=='farmacia.direttore'&&k!=='controllore').map(k=>{
+      const lab = LABELS[k] || k.replace(/^composizione\.(\d+)\.nome$/,(m,i)=>`Componente ${+i+1}`).replace(/^composizione\.(\d+)\.quantita$/,(m,i)=>`  quantità ${+i+1}`);
+      const lock = LOCKED.includes(k);
+      const long = ['avvertenze','conservazione','posologia','modo_uso'].includes(k);
+      return `<label class="f">${esc(lab)}${lock?' <span class="hint">da «Correggi dati»</span>':''}${long?`<textarea class="in" rows="2" data-k="${esc(k)}">${esc(flat[k])}</textarea>`:`<input class="in" data-k="${esc(k)}" value="${esc(flat[k])}" ${lock?'readonly':''}>`}</label>`; }).join(''); }
+  function draw(){ const t=window.__TPL.find(x=>String(x.id)===$('tpl').value)||window.__TPL[0];
+    const st=$('lbl').parentElement; const z=+$('zoom').value; const fit=Math.min(z,(st.clientWidth-40)/(t.larghezza_mm*3.78));
+    FormaLabel.render($('lbl'), dati, t, {editable:true, scale:fit, onOverflow:(o,size)=>{ $('ovf').hidden=!o; $('fit').hidden=o||size>=t.config.font_pt; $('fit').textContent='Testo adattato a '+String(size).replace('.',',')+' pt per entrare nel formato'; },
+      onEdit:(k,v)=>{ if(LOCKED.includes(k)){ toast('Numero e prezzo si cambiano da «Correggi dati», così restano coerenti col registro','err'); draw(); return;} FormaLabel.setPath(dati,k,v); changed=true; const inp=document.querySelector(`[data-k="${CSS.escape(k)}"]`); if(inp) inp.value=v; }});
+    st.style.minHeight=(t.altezza_mm*3.78*fit+60)+'px'; }
+  $('fields').addEventListener('input',e=>{ const k=e.target.dataset.k; if(!k) return; FormaLabel.setPath(dati,k,e.target.value); changed=true; draw(); });
+  $('tpl').addEventListener('change',()=>{changed=true;draw();}); $('zoom').addEventListener('input',draw); window.addEventListener('resize',draw);
+  $('reset').addEventListener('click',()=>{ dati=structuredClone(revs[0]); changed=false; fields(); draw(); });
+  document.querySelectorAll('[data-load]').forEach(b=>b.addEventListener('click',()=>{ dati=structuredClone(revs[+b.dataset.load]); changed=true; fields(); draw(); toast('Caricata la revisione '+(revs.length-b.dataset.load)+': salva per renderla attuale'); }));
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{$('motivo').value=c.dataset.m;}));
+  $('save').addEventListener('click',async()=>{ const motivo=$('motivo').value.trim();
+    if(!motivo){ toast('Scrivi il motivo della modifica','err'); $('motivo').focus(); return; }
+    try{ const r=await api(`/api/preparazioni/${window.__E.pid}/etichetta`,{method:'POST',json:{dati,motivo,template_id:+$('tpl').value}});
+      changed=false; location.href=`/app/preparazioni/${window.__E.pid}?salvato=etichetta`; }catch(e){ toast(e.message,'err'); } });
+  window.addEventListener('beforeunload',e=>{ if(changed){ e.preventDefault(); e.returnValue=''; } });
+  fields(); draw();
+})();
+</script>
+{% endblock %}

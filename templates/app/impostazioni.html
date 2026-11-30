@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Farmacia e operatori{% endblock %}
+{% block crumbs %}Farmacia / Impostazioni{% endblock %}
+{% block content %}
+{% set ro = user.ruolo != 'titolare' %}
+<div class="page-head"><div><p class="eyebrow">Intestazione delle etichette</p><h1>Farmacia <em>e operatori</em></h1></div></div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 460px">
+<form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><fieldset {{ 'disabled' if ro }} style="border:0;margin:0;padding:0">
+  <div class="card-h"><h2>Dati della farmacia</h2>{% if ro %}<span class="r tag">Modifica riservata al titolare</span>{% endif %}</div>
+  <div class="card-b fields f3">
+    <label class="f span2">Nome (in etichetta)<input class="in" name="nome" value="{{ farmacia.nome }}" required></label>
+    <label class="f">Telefono<input class="in" name="telefono" value="{{ farmacia.telefono or '' }}"></label>
+    <label class="f span2">Indirizzo<input class="in" name="indirizzo" value="{{ farmacia.indirizzo or '' }}"></label>
+    <label class="f">CAP<input class="in" name="cap" value="{{ farmacia.cap or '' }}"></label>
+    <label class="f span2">Città<input class="in" name="citta" value="{{ farmacia.citta or '' }}"></label>
+    <label class="f">Provincia<input class="in" name="provincia" value="{{ farmacia.provincia or '' }}" maxlength="2" style="text-transform:uppercase"></label>
+    <label class="f span2">Direttore / titolare<input class="in" name="direttore" value="{{ farmacia.direttore or '' }}"></label>
+    <label class="f">Codice ASL / farmacia<input class="in" name="codice_asl" value="{{ farmacia.codice_asl or '' }}"></label>
+    <label class="f span2">Ragione sociale<input class="in" name="ragione_sociale" value="{{ farmacia.ragione_sociale or '' }}"></label>
+    <label class="f">P. IVA<input class="in mono" name="piva" value="{{ farmacia.piva or '' }}"></label>
+    <label class="f spanall">Email<input class="in" type="email" name="email" value="{{ farmacia.email or '' }}"></label>
+  </div>
+  {% if not ro %}<div class="card-b row" style="border-top:1px solid var(--line);justify-content:flex-end"><span class="muted" style="font-size:13px;margin-right:auto">Le etichette già stampate non cambiano: i nuovi dati valgono dalle prossime revisioni.</span><button class="btn btn-ink">Salva</button></div>{% endif %}
+</fieldset></form>
+<div class="stack">
+  <section class="card"><div class="card-h"><h3>Operatori</h3><span class="r faint mono" style="font-size:12px">{{ utenti|selectattr('attivo')|list|length }} attivi</span></div><div class="list">
+  {% for u in utenti %}<div class="li" style="{{ 'opacity:.55' if not u.attivo }}"><span class="avatar" style="width:30px;height:30px">{{ u.iniziali or u.nome[:2]|upper }}</span><span style="min-width:0"><b style="font-weight:600">{{ u.nome }}</b>{{ ' (tu)' if u.id == user.id }}<div class="faint" style="font-size:12px">{{ u.email }}</div></span>
+    <span class="r">{% if not ro and u.id != user.id %}<form method="post" action="{{ url_for('modifica_operatore', uid=u.id) }}" class="row" style="gap:4px;justify-content:flex-end"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="ruolo">
+      <select class="in" name="ruolo" style="width:auto;padding:4px 6px;font-size:12.5px" onchange="this.form.submit()" aria-label="Ruolo">{% for r in ['titolare','farmacista','collaboratore'] %}<option {{ 'selected' if u.ruolo == r }}>{{ r }}</option>{% endfor %}</select></form>
+      <form method="post" action="{{ url_for('modifica_operatore', uid=u.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="{{ 'disattiva' if u.attivo else 'riattiva' }}"><button class="btn btn-ghost btn-sm" style="font-size:12px">{{ 'Disattiva' if u.attivo else 'Riattiva' }}</button></form>
+    {% else %}<span class="tag">{{ u.ruolo }}</span>{% endif %}</span></div>{% endfor %}</div></section>
+  {% if not ro %}<form class="card" method="post" action="{{ url_for('aggiungi_operatore') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="card-h"><h3>Aggiungi operatore</h3></div><div class="card-b fields f2">
+      <label class="f">Nome<input class="in" name="nome" required></label><label class="f">Ruolo<select class="in" name="ruolo"><option>farmacista</option><option>collaboratore</option><option>titolare</option></select></label>
+      <label class="f spanall">Email<input class="in" type="email" name="email" required></label>
+      <p class="muted spanall" style="margin:0;font-size:12.5px"><b>Titolare</b>: tutto, tariffa e operatori. <b>Farmacista</b>: allestisce, corregge, stampa. <b>Collaboratore</b>: come farmacista, senza tariffa né impostazioni.</p>
+      <button class="btn btn-ink spanall">Crea operatore</button></div></form>{% endif %}
+  <section class="card card-b muted" style="font-size:13px"><b style="color:var(--ink)">Integrazioni</b><br>Stripe: <span class="tag {{ 'tag-green' if stripe_on else '' }}">{{ 'configurato' if stripe_on else 'modalità demo' }}</span> · Assistente AI: <span class="tag {{ 'tag-green' if ai_on else '' }}">{{ 'attivo' if ai_on else 'regole interne' }}</span><br>Si attivano dalle variabili d'ambiente del server (vedi README).</section>
+</div></div>
+{% endblock %}

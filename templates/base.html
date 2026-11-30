@@ -1,0 +1,61 @@
+{% from "_macros.html" import icon, mark %}<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315171C'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%230FA968'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+<div class="shell">
+  <aside class="side" id="side">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">{{ mark() }}</span><span class="brand-name">{{ app_name }}</span></a>
+    <nav class="nav" aria-label="Principale">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep=='dashboard' }}">{{ icon('home') }}Oggi</a>
+      <a href="{{ url_for('nuova_preparazione') }}" class="{{ 'on' if ep=='nuova_preparazione' }}">{{ icon('flask') }}Nuova preparazione <span class="kbd">N</span></a>
+      <a href="{{ url_for('preparazioni') }}" class="{{ 'on' if ep in ('preparazioni','dettaglio','editor_etichetta','modifica_preparazione') }}">{{ icon('list') }}Registro</a>
+      <a href="{{ url_for('formulario') }}" class="{{ 'on' if ep=='formulario' }}">{{ icon('book') }}Formulario</a>
+      <div class="nav-sec">Banca dati</div>
+      <a href="{{ url_for('sostanze') }}" class="{{ 'on' if ep in ('sostanze','sostanza','nuova_sostanza') }}">{{ icon('jar') }}Materie prime</a>
+      <a href="{{ url_for('tariffa_view') }}" class="{{ 'on' if ep=='tariffa_view' }}">{{ icon('euro') }}Tariffa</a>
+      <a href="{{ url_for('aggiornamenti') }}" class="{{ 'on' if ep=='aggiornamenti' }}">{{ icon('refresh') }}Aggiornamenti</a>
+      <a href="{{ url_for('import_view') }}" class="{{ 'on' if ep=='import_view' }}">{{ icon('import') }}Importa archivio</a>
+      <div class="nav-sec">Farmacia</div>
+      <a href="{{ url_for('templates_view') }}" class="{{ 'on' if ep=='templates_view' }}">{{ icon('tag') }}Modelli etichetta</a>
+      <a href="{{ url_for('impostazioni') }}" class="{{ 'on' if ep=='impostazioni' }}">{{ icon('settings') }}Farmacia e operatori</a>
+      {% if user.ruolo == 'titolare' %}<a href="{{ url_for('attivita') }}" class="{{ 'on' if ep=='attivita' }}">{{ icon('shield') }}Registro attività</a>{% endif %}
+      <a href="{{ url_for('abbonamento') }}" class="{{ 'on' if ep=='abbonamento' }}">{{ icon('card') }}Abbonamento</a>
+    </nav>
+    <div class="side-foot">
+      <a class="avatar" href="{{ url_for('profilo') }}" title="Profilo" style="text-decoration:none">{{ user.iniziali or user.nome[:2]|upper }}</a>
+      <div class="who"><b>{{ user.nome }}</b><span>{{ user.ruolo|capitalize }} · {{ farmacia.nome }}</span></div>
+      <a class="icon-btn" href="{{ url_for('esci') }}" title="Esci" aria-label="Esci">{{ icon('arrow') }}</a>
+    </div>
+  </aside>
+  <div class="main">
+    {% if abbonamento.stato == 'trialing' %}
+    <div class="banner"><span class="mono">PROVA</span> {% if abbonamento.giorni_prova is not none and abbonamento.giorni_prova >= 0 %}Ancora {{ abbonamento.giorni_prova }} giorni di prova gratuita.{% else %}La prova è scaduta.{% endif %} <a href="{{ url_for('abbonamento') }}">Scegli un piano</a>{% if dati_demo %}<span style="margin-left:auto">Tariffa e prezzi sono <b>dati dimostrativi</b>: <a href="{{ url_for('tariffa_view') }}">verificali</a></span>{% endif %}</div>
+    {% elif dati_demo %}<div class="banner">Tariffa e prezzi sostanze sono <b>dati dimostrativi</b>, da verificare sulle fonti ufficiali. <a href="{{ url_for('tariffa_view') }}">Apri la tariffa</a></div>{% endif %}
+    <header class="topbar">
+      <button class="icon-btn menu-btn" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">{{ icon('menu') }}</button>
+      <div class="crumbs">{% block crumbs %}{% endblock %}</div>
+      <div class="grow"></div>
+      <form class="search" action="{{ url_for('preparazioni') }}" role="search">{{ icon('search') }}<input name="q" placeholder="Cerca n., nome, paziente, sostanza" aria-label="Cerca nel registro" id="gsearch"><span class="kbd">/</span></form>
+      <a class="btn btn-ink btn-sm" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Preparazione</a>
+    </header>
+    <main class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flashes">{% for c, m in msgs %}<div class="flash {{ c }}" role="status">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
