@@ -4,1036 +4,1141 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giulbe Galenica — il software per il laboratorio galenico della farmacia</title>
-<meta name="description" content="Giulbe Galenica gestisce il laboratorio galenico della farmacia nel browser: preparazioni magistrali e officinali, prezzo secondo Tariffa Nazionale, etichette FUI/NBP ristampabili con storico, registro, magazzino a lotti. Importa l'archivio da Magistra e H2O Professional.">
-<meta name="theme-color" content="#F5F3EE">
+<meta name="description" content="Giulbe Galenica: scrivi la ricetta e la tariffa si calcola da sola, l'etichetta FUI è pronta da stampare, registro e magazzino si aggiornano. Se sbagli correggi e ristampi: resta tutto tracciato. Prova gratis 30 giorni.">
+<meta name="theme-color" content="#0B0912">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="it_IT">
-<meta property="og:title" content="Giulbe Galenica — il laboratorio galenico, in ordine">
-<meta property="og:description" content="Ricetta, prezzo, etichetta. Preparazioni, tariffa, etichette con storico delle correzioni, registro e magazzino in un'unica webapp per farmacie.">
-<meta property="og:site_name" content="Giulbe Galenica">
-<meta name="twitter:card" content="summary">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315171C'/%3E%3Cpath d='M22 46V18h22v6H29v6h12v6H29v10z' fill='%23F5F3EE'/%3E%3Ccircle cx='46' cy='44' r='4' fill='%232F46FF'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<meta property="og:title" content="Giulbe Galenica — galenica senza rifare i conti">
+<meta property="og:description" content="Tariffa calcolata, etichetta FUI pronta, ogni correzione tracciata. Il software per il laboratorio galenico della farmacia.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C4DFF'/%3E%3Cstop offset='1' stop-color='%23E04FC6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230B0912'/%3E%3Cpath d='M26 12h12v14h14v12H38v14H26V38H12V26h14z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
 <style>
 :root{
-  --paper:#F5F3EE; --paper-2:#EFECE4; --card:#FBFAF7; --ink:#15171C; --ink-2:#5F636B; --line:#E2DDD3; --line-2:#CFC8BA;
-  --blue:#2F46FF; --blue-ink:#2337D9; --green:#0FA968; --green-ink:#0A7A4B; --amber:#FFB547;
-  --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
-  --sans:"Inter Tight","Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
-  --wrap:1240px; --gut:clamp(20px,4vw,48px);
-  --ease:cubic-bezier(.2,.7,.2,1);
+  --bg:#0B0912;--bg-2:#110E1B;--surface:#17131F;--surface-2:#1F1A2B;
+  --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);
+  --ink:#F5F2FB;--ink-2:#D9D3E6;--muted:#A39CB4;--faint:#6F6882;
+  --violet:#7C4DFF;--violet-ink:#A88BFF;--magenta:#D246D9;
+  --grad:linear-gradient(100deg,#6A3BFF 0%,#8B5CF6 42%,#C04BE0 78%,#E04FC6 100%);
+  --grad-btn:linear-gradient(100deg,#6236F2 0%,#7B45E8 50%,#A436C4 100%);
+  --mint:#3EE6A8;--amber:#FFC65C;--red:#FF5F72;--paper:#FFFFFF;
+  --radius:18px;--radius-sm:12px;
+  --shadow:0 30px 80px -30px rgba(0,0,0,.7);
+  --glow:0 10px 40px -10px rgba(124,77,255,.65);
+  --display:"Outfit",system-ui,sans-serif;
+  --black:"Inter Display","Inter",system-ui,sans-serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --pad:clamp(20px,4.5vw,64px);
+  --max:1240px;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:84px}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--sans);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 img,svg{display:block;max-width:100%}
 a{color:inherit}
-h1,h2,h3{margin:0;font-weight:400}
-p{margin:0}
-ul,ol{margin:0;padding:0;list-style:none}
 button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:8px;text-decoration:none}
+::selection{background:#7C4DFF;color:#fff}
+:focus-visible{outline:2px solid var(--violet-ink);outline-offset:3px;border-radius:8px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:#fff;color:#0B0912;padding:10px 16px;border-radius:999px;font-weight:600;text-decoration:none}
 .skip:focus{top:12px}
-.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
-.mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.02em}
-.serif{font-family:var(--serif)}
-em.it{font-family:var(--serif);font-style:italic;font-weight:400}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+.mono{font-family:var(--mono)}
+
+/* ---------- type ---------- */
+.d{font-family:var(--display);font-weight:700;letter-spacing:-.045em;line-height:.92;margin:0}
+.h2{font-size:clamp(42px,6.4vw,100px);letter-spacing:-.035em;line-height:.95;-webkit-text-stroke:.024em currentColor;paint-order:stroke fill}
+.h2 .dim{color:var(--muted);-webkit-text-stroke:0}
+.eyebrow{display:flex;align-items:center;gap:12px;font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--violet-ink);margin:0 0 28px}
+.eyebrow b{color:var(--ink);font-weight:600}
+.eyebrow::after{content:"";height:1px;width:56px;background:linear-gradient(90deg,var(--violet-ink),transparent)}
+.lede{font-size:clamp(17px,1.35vw,19px);line-height:1.6;color:var(--ink-2);max-width:34em;margin:28px 0 0}
+.band{display:inline-block;background:var(--grad);padding:.02em .26em .1em;border-radius:.16em;transform:rotate(-2.2deg);box-shadow:0 20px 60px -20px rgba(160,70,255,.7),inset 0 1px 0 rgba(255,255,255,.25);-webkit-text-stroke:0;color:#fff}
 
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;gap:.55em;font:600 15px/1 var(--sans);text-decoration:none;padding:14px 20px;border-radius:999px;border:1px solid transparent;transition:transform .2s var(--ease),background .2s,box-shadow .2s,border-color .2s;white-space:nowrap}
-.btn-primary{background:var(--ink);color:var(--paper)}
-.btn-primary:hover{background:var(--blue);transform:translateY(-1px)}
-.btn-ghost{border-color:var(--line-2);color:var(--ink);background:transparent}
-.btn-ghost:hover{border-color:var(--ink)}
-.btn .arr{transition:transform .2s var(--ease)}
-.btn:hover .arr{transform:translateX(3px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 22px;border-radius:999px;font:600 15px/1 var(--sans);text-decoration:none;white-space:nowrap;transition:transform .2s ease,box-shadow .2s ease,background-color .2s,border-color .2s}
+.btn-p{background:var(--grad-btn);color:#fff;box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 14px 50px -10px rgba(150,80,255,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn-s{background:rgba(255,255,255,.04);border:1px solid var(--line-2);color:var(--ink)}
+.btn-s:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.26)}
+.btn-g{color:var(--ink-2);padding:0 14px}
+.btn-g:hover{color:#fff}
+.btn-lg{min-height:58px;padding:0 30px;font-size:17px}
+.btn .ar{transition:transform .2s}
+.btn:hover .ar{transform:translateX(3px)}
+.play{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.play::before{content:"";border-left:7px solid #0B0912;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;margin-left:2px}
 
 /* ---------- header ---------- */
-.hdr{position:sticky;top:0;z-index:50;background:rgba(245,243,238,.86);backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid transparent;transition:border-color .25s,background .25s}
-.hdr .wrap{display:flex;align-items:center;gap:28px;height:76px;transition:height .25s var(--ease)}
-.hdr.compact{border-color:var(--line);background:rgba(245,243,238,.94)}
-.hdr.compact .wrap{height:58px}
-.brand{display:flex;align-items:baseline;gap:8px;text-decoration:none}
-.brand-word{font-family:var(--serif);font-size:30px;line-height:1;letter-spacing:-.01em}
-.brand-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block;transform:translateY(-2px)}
-.brand-tag{font-family:var(--mono);font-size:11px;color:var(--ink-2);border:1px solid var(--line-2);padding:2px 6px;border-radius:4px;align-self:center}
-.nav{display:flex;gap:4px;margin-left:auto}
-.nav a{text-decoration:none;font-size:15px;color:var(--ink-2);padding:8px 12px;border-radius:8px;transition:color .2s,background .2s}
-.nav a:hover{color:var(--ink);background:var(--paper-2)}
-.hdr-cta{display:flex;gap:10px;align-items:center}
-.hdr-cta .login{text-decoration:none;font-weight:500;font-size:15px;padding:8px 10px}
-.hdr-cta .login:hover{text-decoration:underline;text-underline-offset:4px}
-.hdr .btn{padding:11px 16px;font-size:14px}
-.menu-btn{display:none;margin-left:auto;background:none;border:1px solid var(--line-2);border-radius:999px;padding:9px 14px;font:500 14px var(--sans);cursor:pointer}
-.mnav{display:none}
-@media (max-width:960px){
-  .nav,.hdr-cta .login{display:none}
-  .menu-btn{display:inline-flex}
-  .hdr-cta{margin-left:0}
-  .brand-tag{display:none}
-  .hdr .wrap{gap:12px}
-  .mnav{display:block;border-top:1px solid var(--line);background:var(--paper)}
-  .mnav[hidden]{display:none}
-  .mnav ul{padding:8px var(--gut) 18px}
-  .mnav a{display:block;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;font-size:18px}
-}
-@media (max-width:420px){ .hdr .btn{padding:10px 13px} .brand-word{font-size:27px} }
-
-/* ---------- section scaffolding ---------- */
-section{position:relative}
-.sec{padding:clamp(72px,10vw,140px) 0;border-top:1px solid var(--line)}
-.sec-head{display:grid;grid-template-columns:minmax(120px,2fr) 10fr;gap:var(--gut);margin-bottom:clamp(40px,5vw,72px)}
-.sec-num{font-family:var(--mono);font-size:13px;color:var(--ink-2);padding-top:14px;display:flex;gap:10px;align-items:flex-start}
-.sec-num b{font-weight:500;color:var(--ink)}
-.sec-title{font-family:var(--serif);font-size:clamp(40px,5.6vw,80px);line-height:.98;letter-spacing:-.02em;max-width:18ch;text-wrap:balance}
-.sec-title em{font-style:italic;color:var(--blue-ink)}
-.lede{font-size:clamp(17px,1.5vw,20px);color:var(--ink-2);max-width:52ch;margin-top:22px}
-@media (max-width:760px){ .sec-head{grid-template-columns:1fr;gap:10px} .sec-num{padding-top:0} }
+.top{position:absolute;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px var(--pad)}
+.brand{color:var(--ink);display:flex;align-items:center;gap:11px;text-decoration:none;font:700 18px/1 var(--display);letter-spacing:-.02em}
+.brand svg{width:32px;height:32px;flex:none}
+.brand small{font:500 11px/1 var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-left:2px}
+.top-r{display:flex;align-items:center;gap:6px}
+.rec{display:flex;align-items:center;gap:9px;margin-right:14px;font:500 13px/1 var(--mono);color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.rec i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(255,95,114,.16);animation:blink 1.6s steps(1) infinite}
+.rec span{display:inline-block}
+.rec .tick{animation:tick .5s ease}
+@keyframes blink{50%{opacity:.25}}
+@keyframes tick{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.lang{font:600 12px/1 var(--mono);letter-spacing:.08em;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:7px 10px;margin-right:6px}
+.top .btn{min-height:40px;padding:0 18px;font-size:14px}
 
 /* ---------- hero ---------- */
-.hero{padding:clamp(36px,6vw,80px) 0 clamp(60px,8vw,110px)}
-.hero-grid{display:grid;grid-template-columns:7fr 5fr;gap:clamp(28px,5vw,72px);align-items:start}
-.kicker{display:flex;gap:14px;align-items:center;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);margin-bottom:28px;flex-wrap:wrap}
-.kicker .pill{border:1px solid var(--line-2);border-radius:999px;padding:5px 10px;display:inline-flex;gap:8px;align-items:center;background:var(--card)}
-.kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(15,169,104,.18)}
-.h1{font-family:var(--serif);font-size:clamp(56px,8.6vw,132px);text-wrap:balance;line-height:.9;letter-spacing:-.035em}
-.h1 em{font-style:italic}
-.h1 .u{position:relative;white-space:nowrap}
-.h1 .u::after{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.08em;height:.16em;background:var(--amber);opacity:.55;z-index:-1;border-radius:2px;transform-origin:left;animation:hl 1s .9s var(--ease) both}
-@keyframes hl{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.hero-sub{font-size:clamp(18px,1.6vw,21px);color:var(--ink-2);max-width:40ch;margin-top:30px}
-.hero-sub strong{color:var(--ink);font-weight:600}
-.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
-.hero-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:28px;font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
-.hero-meta li::before{content:"✓";color:var(--green-ink);margin-right:7px}
-.hero-label-col{position:relative;padding-top:8px}
-@media (max-width:960px){ .hero-grid{grid-template-columns:1fr} .hero-label-col{max-width:520px} }
+.hero{position:relative;min-height:max(700px,100svh);display:flex;flex-direction:column;justify-content:center;overflow:hidden;isolation:isolate;padding:120px 0 150px}
+.wall{position:absolute;inset:0;z-index:-2;perspective:1300px;perspective-origin:60% 40%;overflow:hidden;pointer-events:none}
+.plane{position:absolute;left:50%;top:50%;display:flex;gap:18px;transform:translate3d(-46%,-52%,0) rotateX(16deg) rotateY(-32deg) rotateZ(5deg);transform-style:preserve-3d}
+.col{display:flex;flex-direction:column;gap:18px;will-change:transform;animation:drift var(--t,80s) linear infinite}
+.col:nth-child(even){animation-direction:reverse;margin-top:-120px}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-50%,0)}}
+.c{position:relative;width:168px;height:236px;flex:none;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.c::after{content:"";position:absolute;inset:0;background:#0B0912;opacity:.5;transition:opacity 1.2s ease}
+.c.lit::after{opacity:0}
+.c.lit{box-shadow:0 0 0 1px rgba(168,139,255,.7),0 0 60px 4px rgba(124,77,255,.55)}
+.c .bdg{position:absolute;left:9px;top:9px;z-index:2;font:600 10.5px/1 var(--mono);color:#fff;background:rgba(11,9,18,.78);border:1px solid rgba(255,255,255,.14);padding:5px 7px;border-radius:7px;letter-spacing:.02em}
+.c .bdg.g{background:var(--grad);border-color:transparent}
+.c.paper{background:#fff;color:#15121d;padding:30px 13px 12px;display:flex;flex-direction:column}
+.c.paper .lh{display:flex;justify-content:space-between;font:600 7.5px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:#5c566b;border-bottom:1px solid #e7e3ef;padding-bottom:6px}
+.c.paper h5{font:700 15px/1.05 var(--display);letter-spacing:-.02em;margin:9px 0 3px}
+.c.paper .sub{font:500 7.5px/1.3 var(--sans);color:#6b6578}
+.c.paper ul{list-style:none;margin:9px 0 0;padding:0;font:500 8.5px/1.8 var(--mono);color:#2a2533}
+.c.paper li{display:flex;justify-content:space-between;border-bottom:1px dotted #ddd8e6}
+.c.paper .lf{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font:600 8.5px/1 var(--mono);color:#4d475b}
+.c.paper .lf b{font:700 15px/1 var(--display);color:#15121d;letter-spacing:-.02em}
+.c.rx{background:#F4F1EA;color:#2b2735;padding:30px 14px 12px}
+.c.rx .rp{font:700 26px/1 var(--display);font-style:italic;color:#3b3550}
+.c.rx .ln{height:1px;background:#cfc9d8;margin:13px 0}
+.c.rx .hw{font:500 10px/1.5 var(--mono);color:#4a4458}
+.c.rx svg{position:absolute;right:12px;bottom:14px;width:80px;height:30px}
+.c.obj{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:14px;background:radial-gradient(120% 70% at 50% 30%,#2a2140 0%,#17131F 70%)}
+.c.obj svg{width:110px;height:120px;margin:auto 0 8px}
+.c.obj .cap{font:600 9px/1.3 var(--mono);color:var(--ink-2);text-align:center;letter-spacing:.02em}
+.c.num{padding:30px 14px 14px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#211a33,#14111c)}
+.c.num big{font:900 38px/1 var(--black);letter-spacing:-.04em;color:#fff}
+.c.num .bars{display:flex;gap:4px;align-items:flex-end;height:46px}
+.c.num .bars i{flex:1;border-radius:3px;background:var(--grad);opacity:.85}
+.c.num small{font:500 9px/1.4 var(--mono);color:var(--muted)}
+.c.reg{padding:30px 12px 12px;font:500 9px/2 var(--mono);color:var(--ink-2);background:#120f1a}
+.c.reg div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.c.reg em{font-style:normal;color:var(--mint)}
+.vig{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+   radial-gradient(60% 55% at 50% 48%,rgba(11,9,18,.25) 0%,rgba(11,9,18,.72) 60%,rgba(11,9,18,.97) 100%),
+   linear-gradient(180deg,rgba(11,9,18,.9) 0%,rgba(11,9,18,0) 22%,rgba(11,9,18,0) 62%,#0B0912 100%),
+   radial-gradient(50% 40% at 70% 30%,rgba(124,77,255,.22),transparent 70%),
+   radial-gradient(40% 40% at 20% 80%,rgba(210,70,217,.14),transparent 70%)}
+.hero-in{position:relative;text-align:center;padding:0 var(--pad)}
+.kicker{display:inline-flex;align-items:center;gap:10px;font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);padding:9px 14px;border:1px solid var(--line-2);border-radius:999px;background:rgba(11,9,18,.55);margin-bottom:clamp(20px,3vw,34px)}
+.kicker i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.h1{font-family:var(--display);font-weight:700;margin:0;line-height:.86;letter-spacing:-.055em}
+.h1 .l1{display:block;font-size:clamp(72px,18vw,270px);color:#fff;-webkit-text-stroke:.04em #fff;paint-order:stroke fill;filter:drop-shadow(0 24px 50px rgba(0,0,0,.55))}
+.h1 .l2{display:block;font-size:clamp(30px,6.4vw,96px);letter-spacing:-.045em;margin-top:-.02em;position:relative;z-index:1}
+.h1 .band{padding:.04em .32em .14em;animation:bandIn 1.1s cubic-bezier(.2,.8,.2,1) .25s both}
+@keyframes bandIn{from{opacity:0;transform:rotate(-2.2deg) translateY(30px) scale(.96)}to{opacity:1;transform:rotate(-2.2deg)}}
+.hero-sub{max-width:36em;margin:clamp(30px,4vw,46px) auto 0;font-size:clamp(16px,1.4vw,19px);line-height:1.6;color:var(--ink-2)}
+.hero-sub b{color:#fff;font-weight:600}
+.cta-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+.fine span{white-space:nowrap}
+.fine{margin-top:20px;font:500 12px/1.4 var(--mono);color:var(--muted);letter-spacing:.04em}
 
-/* ---------- galenic label ---------- */
-.label-stage{position:relative}
-.label-stage::before{content:"";position:absolute;inset:18px -14px -16px 14px;background:repeating-linear-gradient(-45deg,transparent 0 7px,rgba(21,23,28,.05) 7px 8px);border-radius:6px;z-index:0}
-.label{position:relative;z-index:1;background:#FFFEFB;border:1px solid var(--line-2);border-radius:6px;box-shadow:0 1px 0 rgba(21,23,28,.04),0 24px 48px -24px rgba(21,23,28,.22);font-size:13px;line-height:1.4;overflow:hidden;transform:rotate(-1.2deg);transition:transform .5s var(--ease)}
-.label:hover{transform:rotate(0)}
-.lb-top{display:flex;justify-content:space-between;gap:12px;padding:14px 16px 12px;border-bottom:1.5px solid var(--ink)}
-.lb-ph{font-weight:700;font-size:14px;letter-spacing:.01em}
-.lb-ph small{display:block;font-weight:400;color:var(--ink-2);font-size:11.5px;margin-top:2px}
-.lb-cross{width:30px;height:30px;flex:none}
-.lb-kind{display:flex;justify-content:space-between;align-items:center;padding:7px 16px;background:var(--ink);color:#FFFEFB;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-.lb-body{padding:14px 16px 4px}
-.lb-name{font-family:var(--serif);font-size:27px;line-height:1.05;letter-spacing:-.01em}
-.lb-qty{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);margin-top:4px}
-.lb-comp{margin:12px 0 10px;border-top:1px dashed var(--line-2);padding-top:9px}
-.lb-comp li{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:12px;padding:2px 0}
-.lb-comp li span:last-child{white-space:nowrap}
-.lb-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin:0 -16px}
-.lb-grid div{padding:8px 16px;border-bottom:1px solid var(--line)}
-.lb-grid div:nth-child(odd){border-right:1px solid var(--line)}
-.lb-k{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-.lb-v{font-weight:600;font-size:13px}
-.lb-warn{padding:9px 0 10px;font-size:12px;color:var(--ink)}
-.lb-warn b{font-weight:700}
-.lb-price{background:var(--paper-2);border-top:1.5px solid var(--ink);padding:10px 16px 12px}
-.lb-price li{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;padding:1.5px 0;color:var(--ink-2)}
-.lb-price li.tot{color:var(--ink);font-size:14px;font-weight:500;border-top:1px solid var(--line-2);margin-top:5px;padding-top:6px}
-.lb-price .num{font-variant-numeric:tabular-nums;color:var(--ink)}
-.lb-foot{display:flex;justify-content:space-between;align-items:center;padding:7px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--ink-2)}
-.barcode{height:18px;width:86px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 3px,var(--ink) 3px 5px,transparent 5px 6px,var(--ink) 6px 7px,transparent 7px 10px)}
-.stamp{position:absolute;z-index:2;right:-6px;top:-14px;background:var(--blue);color:#fff;font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:999px;transform:rotate(4deg);box-shadow:0 8px 20px -8px rgba(47,70,255,.6)}
-.label-note{margin-top:28px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);display:flex;gap:8px;align-items:center}
-.label-note::before{content:"";width:18px;height:1px;background:var(--ink-2)}
-/* compose animation */
-.js .compose .ln{opacity:0;transform:translateY(4px);clip-path:inset(0 100% 0 0);transition:opacity .35s var(--ease),transform .35s var(--ease),clip-path .55s var(--ease)}
-.js .compose .ln.on{opacity:1;transform:none;clip-path:inset(0 0 0 0)}
-.flash{animation:flash .9s var(--ease)}
-@keyframes flash{0%{background:rgba(255,181,71,.55)}100%{background:transparent}}
+/* ---------- timeline nav ---------- */
+.tl{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:18px var(--pad) 18px;display:flex;align-items:flex-end;gap:24px;background:linear-gradient(0deg,rgba(11,9,18,.96) 30%,rgba(11,9,18,.7) 70%,rgba(11,9,18,0));transition:transform .4s ease,opacity .4s ease}
+.tl ol{list-style:none;margin:0;padding:0;display:flex;gap:clamp(10px,1.4vw,22px);flex:1;min-width:0}
+.tl li{flex:1;min-width:0}
+.tl a{display:block;text-decoration:none;padding:8px 0 4px;color:var(--muted);transition:color .2s}
+.tl a:hover,.tl a.on{color:#fff}
+.tl .lb{display:flex;gap:8px;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.tl .lb b{color:var(--violet-ink);font-weight:600}
+.tl a.on .lb b{color:#fff}
+.tl .bar{display:block;height:2px;margin-top:10px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.tl .bar i{display:block;height:100%;background:var(--grad);transform:scaleX(0);transform-origin:left;will-change:transform}
+.tl a.tl-cta{display:inline-flex;color:#fff;min-height:38px;padding:0 16px;font-size:13px;margin-bottom:2px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .3s,transform .3s}
+.tl.docked a.tl-cta{opacity:1;transform:none;pointer-events:auto}
+.tl-now{display:none}
+.tl.away{transform:translateY(110%);opacity:0}
 
-/* ---------- problem ---------- */
-.problem{padding:clamp(60px,8vw,110px) 0;border-top:1px solid var(--line)}
-.problem-grid{display:grid;grid-template-columns:2fr 10fr;gap:var(--gut)}
-.problem-q{font-family:var(--serif);font-size:clamp(36px,5vw,72px);line-height:1.02;letter-spacing:-.02em;max-width:20ch}
-.problem-q s{text-decoration-thickness:.06em;text-decoration-color:var(--ink-2);color:var(--ink-2)}
-.problem-list{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:48px;border-top:1px solid var(--ink)}
-.problem-list li{padding:20px 24px 0 0}
-.problem-list li+li{padding-left:24px;border-left:1px solid var(--line)}
-.problem-list .mono{color:var(--ink-2);display:block;margin-bottom:8px}
-.problem-list p{font-size:16px;color:var(--ink)}
-@media (max-width:760px){
-  .problem-grid{grid-template-columns:1fr;gap:10px}
-  .problem-list{grid-template-columns:1fr}
-  .problem-list li,.problem-list li+li{padding:18px 0;border-left:0;border-bottom:1px solid var(--line)}
-}
+/* ---------- sections ---------- */
+section{position:relative}
+.sec{padding:clamp(96px,13vw,180px) 0}
+.sec+.sec{border-top:1px solid var(--line)}
+.alt{background:var(--bg-2)}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.note{font:500 12px/1.5 var(--mono);color:var(--muted);letter-spacing:.02em}
 
-/* ---------- flow ---------- */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink);margin-bottom:56px}
-.steps li{padding:22px 28px 6px 0;position:relative}
-.steps li+li{padding-left:28px;border-left:1px solid var(--line)}
-.steps .mono{color:var(--blue-ink)}
-.steps h3{font-family:var(--serif);font-size:34px;line-height:1.05;margin:8px 0 10px}
-.steps p{color:var(--ink-2);font-size:16px;max-width:34ch}
-@media (max-width:760px){ .steps{grid-template-columns:1fr} .steps li,.steps li+li{padding:20px 0;border-left:0;border-bottom:1px solid var(--line)} }
+/* window chrome */
+.win{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.win-bar{white-space:nowrap;display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);font:500 12px/1 var(--mono);color:var(--muted)}
+.win-bar>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.win-bar .tag{flex:none}
+.win-bar .dots{flex:none;display:flex;gap:6px}
+.win-bar .dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.14)}
+.win-bar .sp{flex:1}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--mono);padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--ink-2);letter-spacing:.02em;white-space:nowrap}
+.tag.v{background:rgba(124,77,255,.16);color:#CBB9FF}
+.tag.m{background:rgba(62,230,168,.12);color:var(--mint)}
+.tag.a{background:rgba(255,198,92,.12);color:var(--amber)}
 
-.demo{display:grid;grid-template-columns:5fr 7fr;border:1px solid var(--line-2);border-radius:14px;background:var(--card);overflow:hidden}
-.demo-in{padding:clamp(22px,3vw,36px);border-right:1px solid var(--line)}
-.demo-out{padding:clamp(22px,3vw,36px);background:#FFFEFB}
-.demo-tag{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px;display:flex;justify-content:space-between;gap:10px}
-.rx{font-family:var(--mono);font-size:13.5px;line-height:1.8;border-left:2px solid var(--blue);padding-left:14px}
-.rx .c{color:var(--ink-2)}
-.field{margin-top:26px}
-.field label{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-bottom:12px}
-.field output{font-family:var(--mono);font-weight:500;color:var(--blue-ink)}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--blue) var(--p,30%),var(--line-2) var(--p,30%))}
-input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--line-2)}
-input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--blue)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--blue);margin-top:-9px;box-shadow:0 2px 6px rgba(21,23,28,.18)}
-input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--blue)}
-input[type=range]:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
-.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--ink-2);margin-top:2px}
-.seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer;transition:all .2s}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.seg button:hover:not([aria-pressed=true]){border-color:var(--ink)}
-.calc{width:100%;border-collapse:collapse;font-size:15px}
-.calc th{text-align:left;font-weight:400;color:var(--ink-2);padding:11px 0;border-bottom:1px solid var(--line)}
-.calc td{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;padding:11px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-.calc th small{display:block;font-family:var(--mono);font-size:11px;margin-top:2px}
-.calc tfoot th{color:var(--ink);font-weight:600;border-bottom:0;padding-top:16px}
-.calc tfoot td{font-size:clamp(28px,3.4vw,40px);font-family:var(--serif);border-bottom:0;padding-top:10px;letter-spacing:-.01em}
-.demo-foot{margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
-.chip{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line-2);padding:4px 8px;border-radius:6px;background:var(--paper)}
-.chip.ok{border-color:rgba(10,122,75,.35);color:var(--green-ink);background:rgba(15,169,104,.08)}
-@media (max-width:860px){ .demo{grid-template-columns:1fr} .demo-in{border-right:0;border-bottom:1px solid var(--line)} }
+/* 01 ricetta */
+.s1 .h2{font-size:clamp(42px,5.4vw,84px)}
+.s1 .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(40px,6vw,100px);align-items:center}
+.ed-h{padding:22px 24px 8px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.ed-h h3{margin:0;font:700 24px/1.05 var(--display);letter-spacing:-.025em}
+.ed-h p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.comp{margin:12px 24px 0;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.comp div{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px 14px;font-size:14px}
+.comp div+div{border-top:1px solid var(--line)}
+.comp .k{font:600 11px/1 var(--mono);color:var(--violet-ink)}
+.comp .q{font:500 14px/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums}
+.qty{margin:20px 24px 0}
+.qty-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted)}
+.qty-top output{font:700 28px/1 var(--display);color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:10px 0 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#7C4DFF var(--p,20%),rgba(255,255,255,.12) var(--p,20%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:rgba(255,255,255,.12)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:#7C4DFF}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 6px rgba(124,77,255,.3),0 4px 14px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 6px rgba(124,77,255,.3)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #0B0912,0 0 0 6px #A88BFF}
+.ticks{display:flex;justify-content:space-between;font:500 11px/1 var(--mono);color:var(--muted);margin-top:4px}
+.sup{display:flex;flex-wrap:wrap;gap:8px;margin:18px 24px 0}
+.chk{position:relative;display:inline-flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid var(--line-2);border-radius:999px;font-size:13px;color:var(--ink-2);cursor:pointer;user-select:none}
+.chk input{position:absolute;opacity:0;width:1px;height:1px}
+.chk i{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--muted);display:grid;place-items:center}
+.chk input:checked+i{background:var(--violet);border-color:var(--violet)}
+.chk input:checked+i::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.chk:has(input:checked){border-color:rgba(168,139,255,.6);color:#fff}
+.chk:has(input:focus-visible){outline:2px solid var(--violet-ink);outline-offset:3px}
+.total{margin:22px 0 0;padding:20px 24px 22px;border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(124,77,255,.08),transparent);display:grid;grid-template-columns:auto 1fr;gap:6px 24px;align-items:end}
+.total .big{font:900 clamp(46px,5vw,64px)/.9 var(--black);letter-spacing:-.045em;font-variant-numeric:tabular-nums;grid-row:span 3}
+.total .big small{font-size:.5em;vertical-align:.5em;margin-right:4px;color:var(--ink-2)}
+.total .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.total .row .vv{margin:0;font:500 13px/1.3 var(--mono);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ed-f{display:flex;flex-wrap:wrap;gap:8px;padding:14px 24px 20px;border-top:1px solid var(--line)}
 
-/* ---------- revisions ---------- */
-.rev{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,72px);align-items:start}
-.rev-copy p{color:var(--ink-2);max-width:42ch;font-size:17px}
-.rev-copy p+p{margin-top:16px}
-.rev-points{margin-top:30px;border-top:1px solid var(--line)}
-.rev-points li{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:14px;font-size:16px}
-.rev-points .mono{color:var(--blue-ink);min-width:2.2em;padding-top:2px}
-.timeline{position:relative;padding-left:34px}
-.timeline::before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:1px;background:var(--line-2)}
-.tl{position:relative;padding:0 0 26px}
-.tl:last-child{padding-bottom:0}
-.tl::before{content:"";position:absolute;left:-29px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--paper);border:2px solid var(--ink-2)}
-.tl.cur::before{border-color:var(--blue);background:var(--blue);box-shadow:0 0 0 4px rgba(47,70,255,.15)}
-.tl-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
-.tl-head b{color:var(--ink);font-weight:500}
-.tl-card{margin-top:9px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15px;transition:border-color .2s,transform .3s var(--ease)}
-.tl-card:hover{border-color:var(--line-2);transform:translateX(3px)}
-.tl.cur .tl-card{border-color:var(--blue);background:#FFFEFB}
-.diff{font-family:var(--mono);font-size:13px;margin-top:8px;display:grid;gap:4px}
-.del{background:rgba(196,59,47,.08);color:#9A2C22;text-decoration:line-through;padding:1px 6px;border-radius:4px;width:fit-content}
-.ins{background:rgba(15,169,104,.12);color:var(--green-ink);padding:1px 6px;border-radius:4px;width:fit-content}
-.why{margin-top:8px;font-size:14px;color:var(--ink-2)}
-.why q{color:var(--ink);font-style:italic;font-family:var(--serif);font-size:17px}
-@media (max-width:860px){ .rev{grid-template-columns:1fr} }
+/* 02 prezzo */
+.s2,.s3{overflow:hidden}
+.s2 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;padding:5px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.03);flex-wrap:wrap}
+.tabs button{border:0;background:transparent;cursor:pointer;padding:10px 16px;border-radius:999px;font:500 13px/1 var(--sans);color:var(--muted);transition:background .2s,color .2s}
+.tabs button[aria-selected=true]{background:#fff;color:#0B0912;font-weight:600}
+.price-stage{margin-top:clamp(56px,7vw,96px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:center}
+.mega{font:900 clamp(84px,12.5vw,196px)/.8 var(--black);letter-spacing:-.06em;font-variant-numeric:tabular-nums;margin:0;white-space:nowrap}
+.mega small{font-size:.32em;letter-spacing:-.02em;color:var(--muted);vertical-align:1.6em;margin-right:.12em}
+.mega-cap{font:500 13px/1.4 var(--mono);color:var(--muted);margin-top:40px}
+.stack{display:flex;height:18px;border-radius:999px;overflow:hidden;gap:3px;margin-bottom:8px}
+.stack i{display:block;height:100%;transition:flex-grow .7s cubic-bezier(.2,.8,.2,1);min-width:0}
+.stack .s-a{background:#7C4DFF}.stack .s-b{background:#C04BE0}.stack .s-c{background:repeating-linear-gradient(135deg,#FFC65C 0 6px,#e7ad44 6px 12px)}
+.legend div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:20px 0;border-bottom:1px solid var(--line-2)}
+.legend div:last-child{border-bottom:0}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:0}
+.legend h3{margin:0;font:600 15px/1.3 var(--sans)}
+.legend .v{color:#fff;font:700 30px/1 var(--display);letter-spacing:-.03em;margin:0;grid-row:span 2;align-self:center;font-variant-numeric:tabular-nums}
+.legend p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
 
-/* ---------- import ---------- */
-.imp{display:grid;grid-template-columns:4fr 8fr;gap:clamp(28px,5vw,72px);align-items:start}
-.imp-copy p{color:var(--ink-2);font-size:17px;max-width:40ch}
-.imp-steps{margin-top:28px;counter-reset:s}
-.imp-steps li{counter-increment:s;display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:16px}
-.imp-steps li::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--blue-ink);padding-top:3px}
-.mapper{border:1px solid var(--line-2);border-radius:14px;background:var(--card);padding:clamp(18px,2.6vw,30px)}
-.mapper-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
-.map{position:relative;display:grid;grid-template-columns:1fr minmax(40px,1fr) 1fr;align-items:stretch}
-.map ul{display:grid;gap:10px}
-.col{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line-2);background:#FFFEFB;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:42px;transition:border-color .3s,background .3s;overflow:hidden}
-.col .smp{color:var(--ink-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.col.dst{font-family:var(--sans);font-size:14px;font-weight:500}
-.col.dst .ok{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-2);flex:none;display:grid;place-items:center;transition:all .3s}
-.col.dst.done{border-color:rgba(10,122,75,.45)}
-.col.dst.done .ok{background:var(--green);border-color:var(--green)}
-.col.dst.done .ok::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.map path{fill:none;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:var(--len,400);stroke-dashoffset:var(--len,400);transition:stroke-dashoffset .8s var(--ease)}
-.map path.on{stroke-dashoffset:0}
-.map-legend{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
-.mapper-foot{margin-top:20px;padding-top:16px;border-top:1px dashed var(--line-2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
-.mapper-foot b{color:var(--ink);font-weight:500}
-@media (max-width:960px){ .imp{grid-template-columns:1fr} }
-@media (max-width:520px){ .map{grid-template-columns:1fr 30px 1.15fr} .col{padding:8px 9px;font-size:11px;min-height:50px} .col .smp{display:none} .col.dst{font-size:12.5px;line-height:1.2} .col.dst .ok{width:16px;height:16px} .mapper-top .chip{display:none} }
+/* 03 etichetta */
+.s3 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(40px,6vw,96px);align-items:start;margin-top:clamp(56px,6vw,88px)}
+.label-stage{position:relative;padding:40px 0 30px}
+.label-stage::before{content:"";position:absolute;inset:-6% -10%;background:radial-gradient(50% 50% at 50% 50%,rgba(124,77,255,.28),transparent 70%);z-index:-1}
+.label{position:relative;background:#fff;color:#15121d;border-radius:10px;padding:clamp(20px,2.6vw,30px);box-shadow:0 40px 100px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.4);transform:rotate(-1.6deg);max-width:520px;margin:0 auto}
+.label::before{content:"";position:absolute;left:0;right:0;top:-1px;height:8px;border-radius:10px 10px 0 0;background:var(--grad)}
+.lb-top{display:flex;justify-content:space-between;gap:12px;font:600 11px/1.35 var(--sans);color:#4b4559;border-bottom:1px solid #e9e5f0;padding-bottom:12px}
+.lb-top b{display:block;color:#15121d;font-size:13px}
+.rev{font:700 11px/1 var(--mono);padding:6px 8px;border-radius:6px;background:#15121d;color:#fff;align-self:flex-start;white-space:nowrap}
+.label h3{font:700 clamp(28px,3.2vw,40px)/1 var(--display);letter-spacing:-.035em;margin:18px 0 6px}
+.lb-sub{font:500 13px/1.4 var(--sans);color:#4b4559}
+.lb-comp{list-style:none;margin:18px 0 0;padding:0;font:500 14px/1 var(--mono)}
+.lb-comp li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dotted #d6d0e0}
+.lb-use{margin:16px 0 0;padding:12px 14px;border-radius:8px;background:#F4F1FA;font:600 14px/1.45 var(--sans)}
+.lb-foot{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin-top:18px;font:500 10.5px/1.4 var(--mono);color:#5a546a;text-transform:uppercase;letter-spacing:.06em}
+.lb-foot b{display:block;font:700 15px/1.2 var(--mono);color:#15121d;text-transform:none;letter-spacing:0;margin-top:3px}
+.lb-foot .pr b{font:700 22px/1 var(--display);letter-spacing:-.02em}
+.fx{transition:background-color .5s,color .5s}
+.fx.err{background:rgba(255,95,114,.16);box-shadow:0 0 0 2px rgba(255,95,114,.35);border-radius:4px}
+.fx.fix{background:rgba(62,230,168,.22);border-radius:4px}
+.stamp{position:absolute;right:-14px;bottom:-18px;transform:rotate(-8deg) scale(.6);opacity:0;font:700 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:12px 14px;border:2px solid var(--mint);color:var(--mint);border-radius:10px;background:#0f1a17;transition:opacity .4s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.stamp.on{opacity:1;transform:rotate(-8deg) scale(1)}
+.lb-comp .ln{opacity:1;transform:none;transition:opacity .5s,transform .5s}
+.compose .lb-comp .ln,.compose h3,.compose .lb-use,.compose .lb-foot{opacity:0;transform:translateX(-12px)}
+.label h3,.label .lb-use,.label .lb-foot{transition:opacity .5s,transform .5s}
+.revs-ctl{display:flex;gap:6px;margin-bottom:26px}
+.revs-ctl button{flex:1;border:1px solid var(--line-2);background:transparent;cursor:pointer;padding:12px 10px;border-radius:12px;font:600 13px/1 var(--mono);color:var(--muted);transition:all .2s}
+.revs-ctl button[aria-pressed=true]{background:var(--surface-2);color:#fff;border-color:rgba(168,139,255,.6)}
+.tline{list-style:none;margin:0;padding:0;position:relative}
+.tline::before{content:"";position:absolute;left:15px;top:8px;bottom:8px;width:1px;background:var(--line-2)}
+.tline li{position:relative;padding:0 0 26px 50px;opacity:.42;transition:opacity .4s}
+.tline li.on{opacity:1}
+.tline .dot{position:absolute;left:0;top:0;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--mono);background:var(--bg-2);border:1px solid var(--line-2);color:var(--ink-2)}
+.tline li.on .dot{background:var(--grad);border-color:transparent;color:#fff}
+.tline h3{margin:4px 0 6px;font:600 17px/1.3 var(--sans)}
+.tline p{margin:0;color:var(--muted);font-size:14px}
+.tline .meta{font:500 12px/1.4 var(--mono);color:var(--muted);margin-top:8px}
+.diff{margin-top:10px;font:500 13px/1.7 var(--mono);background:#0f0c16;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.diff del{color:#FF97A4;background:rgba(255,95,114,.14);text-decoration:line-through;padding:1px 4px;border-radius:4px}
+.diff ins{color:#7DF2C5;background:rgba(62,230,168,.12);text-decoration:none;padding:1px 4px;border-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:36px}
 
-/* ---------- features index ---------- */
-.feat{display:grid;grid-template-columns:repeat(12,1fr);border-top:1px solid var(--ink)}
-.feat li{grid-column:span 4;padding:26px 26px 30px 0;border-bottom:1px solid var(--line);position:relative}
-.feat li:not(:nth-child(3n+1)){padding-left:26px;border-left:1px solid var(--line)}
-.feat .mono{color:var(--ink-2)}
-.feat h3{font-family:var(--serif);font-size:30px;line-height:1.05;margin:10px 0 10px}
-.feat p{color:var(--ink-2);font-size:15.5px;max-width:36ch}
-.feat .ico{width:30px;height:30px;color:var(--ink);margin-bottom:6px}
-@media (max-width:960px){ .feat li{grid-column:span 6} .feat li:not(:nth-child(3n+1)){padding-left:0;border-left:0} .feat li:nth-child(2n){padding-left:24px;border-left:1px solid var(--line)} }
-@media (max-width:600px){ .feat li,.feat li:nth-child(2n){grid-column:span 12;padding:22px 0;border-left:0} }
+/* 04 registro */
+.s4 .top4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:40px;align-items:end}
+.ledger{margin-top:clamp(48px,6vw,80px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}
+.reg{padding:8px 0}
+.reg-h,.reg-r{display:grid;grid-template-columns:minmax(118px,.9fr) minmax(0,2.4fr) minmax(0,1fr) 54px;gap:16px;align-items:center;padding:0 24px}
+.reg-h{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.reg-body{position:relative;height:calc(5 * 68px);overflow:hidden}
+.reg-r{height:68px;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s,background-color 1.6s}
+.reg-r .n{font:700 20px/1 var(--mono);color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.reg-r .p{color:#fff;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg-r .o{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg-r.new{background:rgba(124,77,255,.12)}
+.reg-r.enter{transform:translateY(-100%);opacity:0}
+.ok{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(62,230,168,.14)}
+.ok::after{content:"";width:9px;height:5px;border:2px solid var(--mint);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.lots{padding:22px 24px}
+.lots h3{margin:0 0 4px;font:700 22px/1.1 var(--display);letter-spacing:-.02em}
+.lots>p{margin:0 0 18px;color:var(--muted);font-size:13px}
+.lot{padding:12px 0;border-top:1px solid var(--line)}
+.lot-t{display:flex;justify-content:space-between;gap:10px;font:500 13px/1.3 var(--mono);color:var(--ink-2)}
+.lot-t b{color:#fff}
+.lot-b{height:8px;border-radius:8px;background:rgba(255,255,255,.07);margin-top:9px;overflow:hidden}
+.lot-b i{display:block;height:100%;background:#4a4160;border-radius:8px;transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.lot.first .lot-b i{background:var(--grad)}
+.fefo{margin-top:16px;padding:14px;border-radius:12px;background:rgba(124,77,255,.1);border:1px solid rgba(168,139,255,.28);font-size:13px;color:var(--ink-2);line-height:1.5}
+.fefo b{color:#fff}
 
-/* ---------- database ---------- */
-.db{display:grid;grid-template-columns:7fr 5fr;gap:clamp(28px,5vw,72px);align-items:start}
-.vers{border:1px solid var(--line-2);border-radius:14px;background:var(--card);overflow:hidden}
-.vers-head{display:flex;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink-2);gap:10px;flex-wrap:wrap}
-.vrow{display:grid;grid-template-columns:110px 1fr auto;gap:16px;padding:16px 18px;border-bottom:1px solid var(--line);align-items:baseline}
-.vrow:last-child{border-bottom:0}
-.vrow .mono{color:var(--ink-2)}
-.vrow b{font-weight:600}
-.vrow p{color:var(--ink-2);font-size:14.5px;margin-top:3px}
-.badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line-2);white-space:nowrap;color:var(--ink-2)}
-.badge.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.db-copy p{color:var(--ink-2);font-size:17px;max-width:40ch}
-.db-copy p+p{margin-top:14px}
-.ai-box{margin-top:30px;border:1px dashed var(--line-2);border-radius:12px;padding:18px 20px;background:transparent}
-.ai-box .mono{color:var(--blue-ink)}
-.ai-box p{margin-top:6px;font-size:15.5px}
-@media (max-width:860px){ .db{grid-template-columns:1fr} }
-@media (max-width:520px){ .vrow{grid-template-columns:1fr auto;gap:4px 12px} .vrow > .mono{grid-column:1/-1} }
+/* dati */
+.s5 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,3vw,40px);margin-top:clamp(48px,6vw,80px)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(22px,2.6vw,34px)}
+.panel h3{margin:0;font:700 clamp(24px,2.2vw,30px)/1.05 var(--display);letter-spacing:-.025em}
+.panel>p{margin:10px 0 0;color:var(--muted);font-size:15px;max-width:30em}
+.vers{list-style:none;margin:28px 0 0;padding:0;position:relative}
+.vers::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:linear-gradient(180deg,rgba(255,255,255,.1),#7C4DFF)}
+.vers li{position:relative;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0 12px 32px;font:500 14px/1.3 var(--mono);color:var(--ink-2)}
+.vers li::before{content:"";position:absolute;left:0;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--bg-2);border:2px solid #4a4160}
+.vers li.cur::before{background:#7C4DFF;border-color:#CBB9FF;box-shadow:0 0 0 5px rgba(124,77,255,.2)}
+.vers li.cur{color:#fff}
+.vers .side{font-size:12px;color:var(--muted);text-align:right}
+.roles{width:100%;border-collapse:collapse;margin-top:24px;font-size:14px}
+.roles th,.roles td{padding:12px 6px;border-bottom:1px solid var(--line);text-align:center}
+.roles th{font:600 10.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.roles th:first-child,.roles td:first-child{text-align:left;padding-left:0}
+.roles td:first-child{color:#fff;font-weight:500}
+.y,.n{display:inline-block;width:12px;height:12px;border-radius:50%}
+.y{background:var(--mint);box-shadow:0 0 12px rgba(62,230,168,.5)}
+.n{border:1.5px solid #5a536b}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,40px);margin-top:clamp(24px,3vw,40px)}
+.fact{display:flex;gap:18px;align-items:flex-start;padding-top:22px;border-top:1px solid var(--line-2)}
+.fact .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(124,77,255,.14);color:#CBB9FF}
+.fact h3{margin:0 0 4px;font:600 17px/1.3 var(--sans)}
+.fact p{margin:0;color:var(--muted);font-size:15px}
 
-/* ---------- security ---------- */
-.sec-dark{background:var(--ink);color:var(--paper);border-top:0}
-.sec-dark .sec-num{color:#A9ADB5}
-.sec-dark .sec-num b{color:var(--paper)}
-.sec-dark .sec-title em{color:#AEB8FF}
-.sec-dark .lede{color:#B9BDC5}
-.secgrid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #3A3D45}
-.secgrid li{padding:26px 26px 6px 0}
-.secgrid li+li{padding-left:26px;border-left:1px solid #3A3D45}
-.secgrid h3{font-family:var(--serif);font-size:30px;margin:10px 0}
-.secgrid p{color:#B9BDC5;font-size:15.5px}
-.secgrid .mono{color:#A9ADB5}
-.roles{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.roles span{font-family:var(--mono);font-size:11.5px;border:1px solid #4A4E57;border-radius:6px;padding:4px 8px;color:#E3E1DA}
-.log{margin-top:14px;font-family:var(--mono);font-size:11.5px;color:#C9CCD2;line-height:1.75;border-left:2px solid var(--green);padding-left:10px}
-.log span{color:#8E929A}
-@media (max-width:860px){ .secgrid{grid-template-columns:1fr} .secgrid li,.secgrid li+li{padding:22px 0;border-left:0;border-bottom:1px solid #3A3D45} }
+/* import */
+.s6{overflow:hidden}
+.s6 .head{text-align:center;max-width:900px;margin:0 auto}
+.s6 .head .eyebrow{justify-content:center}
+.s6 .head .eyebrow::before{content:"";height:1px;width:56px;background:linear-gradient(270deg,var(--violet-ink),transparent)}
+.s6 .lede{margin-left:auto;margin-right:auto}
+.map{position:relative;margin:clamp(56px,7vw,90px) auto 0;max-width:980px;display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,.9fr) minmax(0,1fr);align-items:start}
+.map svg.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.map .wires path{fill:none;stroke:url(#gWire);stroke-width:2;stroke-dasharray:var(--len,400);stroke-dashoffset:var(--len,400);transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.map.in .wires path{stroke-dashoffset:0}
+.mcol h3{margin:0 0 14px;font:600 11px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mcol.r h3{text-align:right}
+.file{display:flex;align-items:center;gap:10px;height:24px;margin-bottom:14px;font:500 13px/1.3 var(--mono);color:var(--ink-2)}
+.file .xl{flex:none;font:700 10px/1 var(--mono);padding:6px 6px;border-radius:6px;background:#1D6F42;color:#fff}
+.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:flex;align-items:center;justify-content:space-between;gap:10px;height:50px;padding:0 16px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);font:600 13px/1 var(--mono);color:var(--ink-2);position:relative;z-index:1;white-space:nowrap}
+.mcol.r .pill{background:#fff;color:#15121d;border-color:#fff;font:600 14px/1 var(--sans)}
+.pill .pt{width:8px;height:8px;border-radius:50%;background:#7C4DFF;flex:none}
+.mcol.r .pill .ck{width:20px;height:20px;border-radius:50%;background:#15121d;display:grid;place-items:center;flex:none;opacity:0;transform:scale(.4);transition:opacity .3s,transform .4s cubic-bezier(.3,1.6,.5,1)}
+.mcol.r .pill .ck::after{content:"";width:7px;height:4px;border:2px solid var(--mint);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.map.in .mcol.r .pill .ck{opacity:1;transform:none}
+.map.in .mcol.r .pill:nth-of-type(2) .ck{transition-delay:.5s}.map.in .mcol.r .pill:nth-of-type(3) .ck{transition-delay:.6s}.map.in .mcol.r .pill:nth-of-type(4) .ck{transition-delay:.7s}.map.in .mcol.r .pill:nth-of-type(5) .ck{transition-delay:.8s}.map.in .mcol.r .pill:nth-of-type(6) .ck{transition-delay:.9s}
+.steps{list-style:none;margin:clamp(56px,7vw,90px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line-2)}
+.steps li{padding:22px 22px 0 0;position:relative}
+.steps li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;border-radius:50%;background:var(--violet-ink)}
+.steps .k{font:600 12px/1 var(--mono);color:var(--violet-ink);letter-spacing:.1em}
+.steps h3{margin:12px 0 6px;font:700 clamp(26px,2.6vw,36px)/1 var(--display);letter-spacing:-.03em}
+.steps p{margin:0;color:var(--muted);font-size:15px}
+.preview{margin-top:clamp(40px,5vw,64px)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:14px 20px;border-bottom:1px solid var(--line)}
+.tbl td{padding:15px 20px;border-bottom:1px solid var(--line);color:var(--ink-2)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.mono{font-size:13px}
+.scroll-x{overflow-x:auto}
 
-/* ---------- pricing ---------- */
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line-2);border-radius:16px;overflow:hidden;background:var(--card)}
-.plan{padding:clamp(24px,3vw,36px);display:flex;flex-direction:column;gap:18px;position:relative}
-.plan+.plan{border-left:1px solid var(--line-2)}
-.plan.hl{background:#FFFEFB;box-shadow:inset 0 3px 0 var(--blue)}
-.plan-name{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.plan-name .chip{white-space:nowrap}
-.plan-name h3{font-family:var(--serif);font-size:36px;line-height:1}
-.plan .who{color:var(--ink-2);font-size:15px;min-height:2.6em}
-.price{display:flex;align-items:baseline;gap:8px}
-.price .amt{font-family:var(--serif);font-size:64px;line-height:.9;letter-spacing:-.03em}
-.price .per{font-family:var(--mono);font-size:12px;color:var(--ink-2)}
-.plan ul{display:grid;gap:9px;font-size:15px;border-top:1px solid var(--line);padding-top:18px}
-.plan li{display:flex;gap:10px}
-.plan li::before{content:"";flex:none;width:12px;height:7px;border-left:1.5px solid var(--green-ink);border-bottom:1.5px solid var(--green-ink);transform:rotate(-45deg);margin-top:6px}
-.plan .btn{margin-top:auto;justify-content:center}
-.price-note{margin-top:20px;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);display:flex;gap:8px 24px;flex-wrap:wrap}
-@media (max-width:900px){ .plans{grid-template-columns:1fr} .plan+.plan{border-left:0;border-top:1px solid var(--line-2)} .plan .who{min-height:0} }
+/* prezzi */
+.s7 .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr);gap:40px;align-items:end}
+.plans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);gap:18px;margin-top:clamp(56px,6vw,80px);align-items:stretch}
+.plan{position:relative;display:flex;flex-direction:column;padding:clamp(24px,2.6vw,34px);border-radius:22px;background:var(--surface);border:1px solid var(--line)}
+.plan h3{margin:0;font:700 26px/1 var(--display);letter-spacing:-.025em}
+.plan .for{margin:10px 0 0;color:var(--muted);font-size:14px;min-height:42px}
+.plan .amt{margin:28px 0 4px;font:900 64px/.9 var(--black);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.plan .amt small{font:500 15px/1 var(--sans);letter-spacing:0;color:var(--muted);margin-left:6px}
+.plan .amt.word{font:700 46px/1 var(--display);letter-spacing:-.035em;padding:9px 0}
+.plan .iva{font:500 12px/1.3 var(--mono);color:var(--muted)}
+.plan ul{list-style:none;margin:26px 0 30px;padding:0;font-size:15px;color:var(--ink-2)}
+.plan li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.plan li::before{content:"";flex:none;width:14px;height:8px;margin-top:6px;border:2px solid var(--mint);border-top:0;border-right:0;transform:rotate(-45deg) scale(.8)}
+.plan .btn{margin-top:auto;width:100%}
+.plan.hi{background:linear-gradient(180deg,#221a38,#17131F 60%);border:1px solid transparent;background-clip:padding-box;box-shadow:0 40px 100px -40px rgba(124,77,255,.6)}
+.plan.hi::before{content:"";position:absolute;inset:-1px;border-radius:23px;padding:1px;background:var(--grad);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.plan .flag{position:absolute;top:-15px;right:22px;font:600 12px/1 var(--sans);padding:8px 12px;border-radius:8px;background:var(--grad);color:#fff;transform:rotate(2deg);box-shadow:0 10px 30px -10px rgba(160,70,255,.8)}
+.terms{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:center;margin-top:36px;font:500 13px/1.4 var(--mono);color:var(--muted)}
+.terms span::before{content:"— ";color:var(--violet-ink)}
 
-/* ---------- faq ---------- */
-.faq{max-width:900px;border-top:1px solid var(--ink)}
-.faq details{border-bottom:1px solid var(--line)}
-.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;font-family:var(--serif);font-size:clamp(22px,2.4vw,28px);line-height:1.15}
+/* faq */
+.s8 .grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,6vw,100px);align-items:start}
+.s8 .stick{position:sticky;top:60px}
+.faq details{border-bottom:1px solid var(--line-2)}
+.faq details:first-child{border-top:1px solid var(--line-2)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;font:600 clamp(17px,1.5vw,20px)/1.35 var(--sans);color:#fff}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary .pm{flex:none;width:28px;height:28px;border:1px solid var(--line-2);border-radius:50%;position:relative;transition:transform .3s var(--ease),background .2s}
-.faq summary .pm::before,.faq summary .pm::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:1.5px;background:var(--ink);transform:translate(-50%,-50%)}
-.faq summary .pm::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform .3s var(--ease)}
-.faq details[open] .pm{background:var(--ink)}
-.faq details[open] .pm::before,.faq details[open] .pm::after{background:var(--paper)}
-.faq details[open] .pm::after{transform:translate(-50%,-50%) rotate(0)}
-.faq summary:hover .pm{border-color:var(--ink)}
-.faq .ans{padding:0 48px 24px 0;color:var(--ink-2);max-width:68ch}
-.faq .ans p+p{margin-top:10px}
-.faq-wrap{display:grid;grid-template-columns:2fr 10fr;gap:var(--gut)}
-@media (max-width:760px){ .faq-wrap{grid-template-columns:1fr} .faq .ans{padding-right:0} }
+.faq summary .pm{flex:none;position:relative;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);transition:transform .3s,background-color .3s}
+.faq summary .pm::before,.faq summary .pm::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;margin:-1px 0 0 -6px;background:currentColor;border-radius:2px}
+.faq summary .pm::after{transform:rotate(90deg);transition:transform .3s}
+.faq details[open] summary .pm{background:var(--violet);border-color:var(--violet)}
+.faq details[open] summary .pm::after{transform:rotate(0)}
+.faq summary:hover{color:#CBB9FF}
+.faq .a{padding:0 60px 26px 0;color:var(--ink-2);font-size:16px;line-height:1.65;max-width:38em}
+.faq .a p{margin:0}
 
-/* ---------- final cta ---------- */
-.final{padding:clamp(80px,12vw,170px) 0;border-top:1px solid var(--line);text-align:left}
-.final h2{font-family:var(--serif);font-size:clamp(52px,9vw,140px);line-height:.9;letter-spacing:-.035em;max-width:12ch}
-.final h2 em{font-style:italic;color:var(--blue-ink)}
-.final-row{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-top:40px}
-.final-row p{color:var(--ink-2);max-width:42ch;font-size:18px}
+/* cta */
+.fin{position:relative;overflow:hidden;text-align:center;padding:clamp(120px,16vw,220px) 0 clamp(110px,14vw,190px);isolation:isolate;border-top:1px solid var(--line)}
+.fin::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(55% 60% at 50% 55%,rgba(124,77,255,.32),transparent 70%),radial-gradient(30% 40% at 72% 70%,rgba(224,79,198,.2),transparent 70%)}
+.fin .h1 .l1{font-size:clamp(56px,12vw,190px)}
+.fin .h1 .l2{font-size:clamp(44px,9vw,140px);margin-top:.02em}
+.fin .h1 .band{animation:none}
+.fin p{max-width:30em;margin:42px auto 0;color:var(--ink-2);font-size:clamp(16px,1.4vw,19px)}
+.float{position:absolute;z-index:-1;width:150px;padding:14px 14px 12px;background:#fff;color:#4b4559;border-radius:10px;font:500 10px/1.6 var(--mono);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+.float::before{content:"";display:block;height:4px;margin:-14px -14px 10px;border-radius:10px 10px 0 0;background:var(--grad)}
+.float b{color:#15121d}
+.float b{display:block;font:700 15px/1.1 var(--display);letter-spacing:-.02em;margin-bottom:6px}
+.f1{left:4%;top:9%;transform:rotate(-9deg)}
+.f2{right:4%;top:50%;transform:rotate(7deg)}
+.f3{left:11%;bottom:12%;transform:rotate(5deg) scale(.8);opacity:.55;filter:blur(1.5px)}
+.f4{right:20%;bottom:7%;transform:rotate(-6deg) scale(.8);opacity:.55;filter:blur(1.5px)}
 
-/* ---------- footer ---------- */
-.ftr{border-top:1px solid var(--ink);padding:40px 0 48px;font-size:14px;color:var(--ink-2)}
-.ftr-grid{display:grid;grid-template-columns:4fr 3fr 3fr;gap:var(--gut)}
-.ftr nav ul{display:grid;gap:8px}
-.ftr a{text-decoration:none}
-.ftr a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.ftr .mono{display:block;margin-bottom:12px;color:var(--ink)}
-.ftr .brand{color:var(--ink)}
-.disclaimer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
-@media (max-width:760px){ .ftr-grid{grid-template-columns:1fr 1fr} .ftr-grid > div:first-child{grid-column:1/-1} }
+/* footer */
+footer{border-top:1px solid var(--line);padding:64px 0 130px;background:var(--bg-2);color:var(--muted);font-size:14px}
+.foot{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,.6fr));gap:40px}
+.foot p{max-width:34em;margin:18px 0 0;line-height:1.6}
+.foot .warn{display:flex;gap:10px;margin-top:18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,198,92,.3);background:rgba(255,198,92,.06);color:#F2DDB4;max-width:34em}
+.foot .warn b{color:var(--amber)}
+.foot h4{margin:0 0 14px;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.foot ul{list-style:none;margin:0;padding:0}
+.foot li a{display:inline-block;padding:6px 0;text-decoration:none;color:var(--muted)}
+.foot li a:hover{color:#fff}
+.legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:56px;padding-top:24px;border-top:1px solid var(--line);font:500 12px/1.4 var(--mono)}
 
-/* ---------- reveal ---------- */
-.js .rv{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-.js .rv.in{opacity:1;transform:none}
-
-@media (prefers-reduced-motion: reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-  .js .rv{opacity:1;transform:none}
-  .js .compose .ln{opacity:1;transform:none;clip-path:none}
-  .label{transform:none}
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .tl .lb span{display:none}
+  .tl a.on .lb span{display:inline}
 }
-  .brand-word{white-space:nowrap}
-  @media (max-width:520px){.brand-word{font-size:21px!important}.hdr .btn{padding:9px 11px!important;font-size:14px}}
-  @media (max-width:350px){.hdr-cta .btn-primary{display:none}}
-  @media (max-width:380px){.brand-dot{display:none}.hdr .btn{padding:8px 9px!important;font-size:13px}}
+@media (max-width:960px){
+  .s1 .grid,.s3 .grid,.s8 .grid,.s7 .head,.s4 .top4{grid-template-columns:minmax(0,1fr)}
+  .ledger,.s5 .grid{grid-template-columns:minmax(0,1fr)}
+  .price-stage{grid-template-columns:minmax(0,1fr)}
+  .plans{grid-template-columns:minmax(0,1fr);max-width:520px;margin-left:auto;margin-right:auto}
+  .plan.hi{order:-1}
+  .s8 .stick{position:static}
+  .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .foot>div:first-child{grid-column:1/-1}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 0}
+  .tl a.tl-cta{display:none}
+}
+@media (max-width:760px){
+  .top .lang,.rec .lbl{display:none}
+  .rec{margin-right:4px}
+  .tl{padding:12px var(--pad) 12px;gap:0}
+  .tl ol{gap:6px}
+  .tl{flex-direction:column-reverse;align-items:stretch;gap:2px}
+  .tl .lb{display:none}
+  .tl a{padding:6px 0}
+  .tl .bar{margin-top:0}
+  .tl-now{display:block;font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#fff}
+  .hero .h1 .l1{font-size:clamp(64px,23vw,150px)}
+  .hero .h1 .l2{font-size:clamp(26px,8.6vw,60px)}
+  .fin .h1 .l1{font-size:clamp(40px,13vw,100px)}
+  .fin .h1 .l2{font-size:clamp(44px,14vw,100px)}
+  .kicker .kx{display:none}
+  .c::after{opacity:.68}
+  .legend .v{font-size:26px}
+  .facts{grid-template-columns:minmax(0,1fr)}
+  .reg-h,.reg-r{grid-template-columns:96px minmax(0,1fr) 34px;padding:0 16px;gap:12px}
+  .reg-h .c3,.reg-r .o{display:none}
+  .reg-r .n{font-size:16px}
+  .map{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)}
+  .pill{height:44px;padding:0 10px;font-size:11px}
+  .mcol.r .pill{font-size:12.5px}
+  .mcol.r .pill .ck{width:16px;height:16px}
+  .file{font-size:11px}
+  .faq .a{padding-right:0}
+  .stamp{right:4px}
+  .float{display:none}
+}
+@media (max-width:520px){
+  .top{padding-top:16px}
+  .top .btn-g{padding:0 8px}
+  .brand span{display:none}
+  .hero{padding-top:110px}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .comp div{padding:11px 12px;gap:10px;font-size:13px}
+  .ed-h,.qty,.sup,.comp{margin-left:16px;margin-right:16px}
+  .ed-h{padding:18px 0 4px;margin:0 16px}
+  .total{padding:18px 16px;grid-template-columns:minmax(0,1fr)}
+  .total .big{grid-row:auto}
+  .ed-f{padding:14px 16px 18px}
+  .lb-foot{grid-template-columns:repeat(2,auto)}
+  .lb-foot .pr{grid-column:1/-1}
+  .foot{grid-template-columns:minmax(0,1fr)}
+  .revs-ctl button{padding:11px 4px;font-size:12px}
+  .tbl th,.tbl td{padding:12px 12px}
+  .tabs button{padding:9px 12px}
+}
+@media (max-width:360px){
+  .h2,.s1 .h2{font-size:34px}
+  .top .btn-p{padding:0 14px}
+  .rec{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
+  .col{animation:none!important}
+  .reveal{opacity:1;transform:none}
+  .rec i{opacity:1}
+}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Vai al contenuto</a>
+<a class="skip" href="#ricetta">Vai al contenuto</a>
 
-<header class="hdr" id="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Giulbe Galenica, torna all'inizio">
-      <span class="brand-word">Giulbe Galenica</span><span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-tag">laboratorio galenico</span>
-    </a>
-    <nav class="nav" aria-label="Sezioni">
-      <a href="#funzioni">Funzioni</a>
-      <a href="#etichette">Etichette</a>
-      <a href="#import">Import</a>
-      <a href="#prezzi">Prezzi</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav">Menu</button>
-    <div class="hdr-cta">
-      <a class="login" href="/accedi">Accedi</a>
-      <a class="btn btn-primary" href="/registrati">Prova gratis</a>
-    </div>
-  </div>
-  <nav class="mnav" id="mnav" aria-label="Sezioni (mobile)" hidden>
-    <ul>
-      <li><a href="#funzioni">Funzioni</a></li>
-      <li><a href="#etichette">Etichette</a></li>
-      <li><a href="#import">Import</a></li>
-      <li><a href="#prezzi">Prezzi</a></li>
-      <li><a href="#faq">FAQ</a></li>
-      <li><a href="/accedi">Accedi</a></li>
-    </ul>
-  </nav>
-</header>
-
-<main id="main">
+<!-- gradienti condivisi dagli SVG -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gWire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7C4DFF"/><stop offset="1" stop-color="#E04FC6"/></linearGradient>
+    <linearGradient id="gJar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d3e6"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#9f97b4"/></linearGradient>
+    <linearGradient id="gAmber" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b3a10"/><stop offset=".4" stop-color="#c27a2c"/><stop offset="1" stop-color="#4a270a"/></linearGradient>
+    <linearGradient id="gCap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7C4DFF"/><stop offset="1" stop-color="#E04FC6"/></linearGradient>
+    <linearGradient id="gLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C4DFF"/><stop offset="1" stop-color="#E04FC6"/></linearGradient>
+  </defs>
+</svg>
 
 <!-- ================= HERO ================= -->
-<section class="hero" aria-labelledby="h-hero">
-  <div class="wrap hero-grid">
-    <div>
-      <div class="kicker">
-        <span class="pill"><span class="dot" aria-hidden="true"></span>Nel browser, su PC e tablet</span>
-        <span>Nessuna installazione</span>
-      </div>
-      <h1 class="h1" id="h-hero">Il laboratorio galenico, <em>finalmente</em> <span class="u">in ordine.</span></h1>
-      <p class="hero-sub">Preparazioni, <strong>prezzo da Tariffa Nazionale</strong>, etichette conformi, registro e magazzino. Un solo posto, dalla ricetta alla consegna.</p>
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="/registrati">Prova gratis 30 giorni <span class="arr" aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="#funzioni">Guarda come funziona</a>
-      </div>
-      <ul class="hero-meta">
-        <li>Senza carta di credito</li>
-        <li>Importa da Magistra e H2O</li>
-        <li>Multi-operatore</li>
-      </ul>
-    </div>
+<header class="hero" id="intro">
+  <div class="wall" aria-hidden="true"><div class="plane" id="plane"></div></div>
+  <div class="vig" aria-hidden="true"></div>
 
-    <div class="hero-label-col">
+  <div class="top">
+    <a class="brand" href="#intro" aria-label="Giulbe Galenica, inizio pagina">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#17131F" stroke="rgba(255,255,255,.14)"/><path d="M26 12h12v14h14v12H38v14H26V38H12V26h14z" fill="url(#gLogo)"/></svg>
+      <span>Giulbe <small>Galenica</small></span>
+    </a>
+    <div class="top-r">
+      <div class="rec" title="Numero progressivo della prossima preparazione (esempio)"><i aria-hidden="true"></i><span class="lbl">N.</span> <span id="recNum" aria-live="off">0143/2026</span></div>
+      <span class="lang" aria-label="Lingua: italiano">IT</span>
+      <a class="btn btn-g" href="/accedi">Accedi</a>
+      <a class="btn btn-p" href="/registrati">Prova gratis</a>
+    </div>
+  </div>
+
+  <div class="hero-in">
+    <p class="kicker"><i aria-hidden="true"></i><span class="kx">Software per il </span>laboratorio galenico</p>
+    <h1 class="h1"><span class="l1">Galenica</span> <span class="l2"><span class="band">senza rifare i conti.</span></span></h1>
+    <p class="hero-sub">Scrivi la ricetta: <b>la tariffa si calcola da sola</b> e l'<b>etichetta FUI</b> è pronta. Se sbagli, correggi e ristampi&nbsp;— resta tutto tracciato.</p>
+    <div class="cta-row">
+      <a class="btn btn-p btn-lg" href="/registrati">Prova gratis 30 giorni <span class="ar" aria-hidden="true">→</span></a>
+      <a class="btn btn-s btn-lg" href="/demo"><span class="play" aria-hidden="true"></span>Guarda la demo</a>
+    </div>
+    <p class="fine"><span>Senza carta di credito</span> · <span>Nel browser</span> · <span>PC e tablet</span></p>
+  </div>
+</header>
+
+<nav class="tl" id="tl" aria-label="Sezioni della pagina">
+  <ol>
+    <li><a href="#intro" data-sec="intro"><span class="lb"><b>00</b><span>Intro</span></span><span class="bar"><i></i></span></a></li>
+    <li><a href="#ricetta" data-sec="ricetta"><span class="lb"><b>01</b><span>Ricetta</span></span><span class="bar"><i></i></span></a></li>
+    <li><a href="#prezzo" data-sec="prezzo"><span class="lb"><b>02</b><span>Prezzo</span></span><span class="bar"><i></i></span></a></li>
+    <li><a href="#etichetta" data-sec="etichetta"><span class="lb"><b>03</b><span>Etichetta</span></span><span class="bar"><i></i></span></a></li>
+    <li><a href="#registro" data-sec="registro"><span class="lb"><b>04</b><span>Registro</span></span><span class="bar"><i></i></span></a></li>
+    <li><a href="#import" data-sec="import"><span class="lb"><b>05</b><span>Import</span></span><span class="bar"><i></i></span></a></li>
+    <li><a href="#prezzi" data-sec="prezzi"><span class="lb"><b>€</b><span>Prezzi</span></span><span class="bar"><i></i></span></a></li>
+  </ol>
+  <span class="tl-now" id="tlNow" aria-hidden="true">00 · Intro</span>
+  <a class="btn btn-p tl-cta" href="/registrati">Prova gratis</a>
+</nav>
+
+<main>
+<!-- ================= 01 RICETTA ================= -->
+<section class="sec s1" id="ricetta">
+  <div class="wrap grid">
+    <div class="reveal">
+      <p class="eyebrow"><b>01</b> Ricetta</p>
+      <h2 class="d h2">Cambi un grammo.<br><span class="dim">Cambia il prezzo.</span></h2>
+      <p class="lede">Componi la preparazione dalla banca dati: sostanze, quantità, forma farmaceutica. A ogni modifica materie prime, onorario e supplementi si ricalcolano sulla struttura della Tariffa Nazionale (DM 22/9/2017). Le ricette ricorrenti restano nel formulario.</p>
+      <p class="note" style="margin-top:22px">Prova: sposta la quantità →</p>
+    </div>
+    <div class="win reveal" role="group" aria-label="Esempio di editor della preparazione">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Nuova preparazione</span><span class="sp"></span><span class="tag v">dal formulario</span></div>
+      <div class="ed-h">
+        <div><h3>Crema all'urea 10%</h3><p>Magistrale · crema O/A · uso esterno</p></div>
+        <span class="tag">N. 0143/2026</span>
+      </div>
+      <div class="comp">
+        <div><span class="k">A</span><span>Urea <span class="note">10%</span></span><span class="q" id="qA">10,0 g</span></div>
+        <div><span class="k">B</span><span>Glicerolo <span class="note">5%</span></span><span class="q" id="qB">5,0 g</span></div>
+        <div><span class="k">C</span><span>Base crema O/A</span><span class="q" id="qC">q.b. a 100 g</span></div>
+      </div>
+      <div class="qty">
+        <div class="qty-top"><label for="qty">Quantità totale</label><output id="qtyOut" for="qty">100 g</output></div>
+        <input type="range" id="qty" min="30" max="500" step="10" value="100" aria-valuetext="100 grammi">
+        <div class="ticks" aria-hidden="true"><span>30 g</span><span>250 g</span><span>500 g</span></div>
+      </div>
+      <div class="sup" role="group" aria-label="Supplementi">
+        <label class="chk"><input type="checkbox" id="supU"><i aria-hidden="true"></i>Urgenza</label>
+        <label class="chk"><input type="checkbox" id="supC"><i aria-hidden="true"></i>Contenitore speciale</label>
+      </div>
+      <div class="total" aria-live="polite">
+        <div class="big"><small>€</small><span id="tot">11,90</span></div>
+        <div class="row"><span>Materie prime</span><span class="vv" id="tM">€ 4,40</span></div>
+        <div class="row"><span>Onorario professionale</span><span class="vv" id="tO">€ 7,50</span></div>
+        <div class="row"><span>Supplementi</span><span class="vv" id="tS">€ 0,00</span></div>
+      </div>
+      <div class="ed-f"><span class="tag m">Giacenza urea sufficiente</span><span class="tag">Lotto proposto: L2405</span><span class="tag a">Valori dimostrativi</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 PREZZO ================= -->
+<section class="sec s2 alt" id="prezzo">
+  <div class="wrap">
+    <div class="head reveal">
+      <div>
+        <p class="eyebrow"><b>02</b> Prezzo</p>
+        <h2 class="d h2">Il prezzo,<br><span class="dim">voce per voce.</span></h2>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Preparazione di esempio">
+        <button role="tab" aria-selected="true" aria-controls="priceStage" data-i="0">Crema urea 100 g</button>
+        <button role="tab" aria-selected="false" aria-controls="priceStage" data-i="1" tabindex="-1">Capsule melatonina n. 30</button>
+        <button role="tab" aria-selected="false" aria-controls="priceStage" data-i="2" tabindex="-1">Sosp. omeprazolo 100 ml</button>
+      </div>
+    </div>
+    <div class="price-stage reveal" id="priceStage" role="tabpanel" aria-live="polite">
+      <div>
+        <p class="mega"><small>€</small><span id="pBig">11,90</span></p>
+        <p class="mega-cap">Totale al pubblico · valori dimostrativi</p>
+      </div>
+      <div class="breakdown">
+        <div class="stack" aria-hidden="true"><i class="s-a" id="sA" style="flex-grow:440"></i><i class="s-b" id="sB" style="flex-grow:750"></i><i class="s-c" id="sC" style="flex-grow:0"></i></div>
+        <div class="legend">
+          <div><h3><span class="sw" style="background:#7C4DFF"></span>Materie prime</h3><p class="v" id="lA">€ 4,40</p><p>Quantità di ogni componente per i prezzi che hai in banca dati.</p></div>
+          <div><h3><span class="sw" style="background:#C04BE0"></span>Onorario professionale</h3><p class="v" id="lB">€ 7,50</p><p>Segue forma farmaceutica e quantità, come nella struttura della Tariffa.</p></div>
+          <div><h3><span class="sw" style="background:#FFC65C"></span>Supplementi</h3><p class="v" id="lC">€ 0,00</p><p>Solo quando li scegli. E restano visibili.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 ETICHETTA ================= -->
+<section class="sec s3" id="etichetta">
+  <div class="wrap">
+    <div class="reveal" style="max-width:900px">
+      <p class="eyebrow"><b>03</b> Etichetta</p>
+      <h2 class="d h2">Un errore in etichetta?<br><span class="dim">Si ristampa.</span></h2>
+      <p class="lede">Etichette secondo FUI e NBP, ogni campo modificabile. Ogni ristampa diventa una revisione: chi, quando, perché. Le versioni precedenti restano consultabili.</p>
+    </div>
+    <div class="grid">
       <div class="label-stage">
-        <span class="stamp" aria-hidden="true">Prezzo ricalcolato</span>
-        <article class="label compose" id="heroLabel" aria-label="Esempio di etichetta galenica generata da Giulbe Galenica, con dati fittizi">
-          <div class="lb-top ln">
-            <div class="lb-ph">Farmacia Esempio<small>Via Roma 1 · 00100 Città · Dott.ssa A. Verdi</small></div>
-            <svg class="lb-cross" viewBox="0 0 30 30" aria-hidden="true"><rect x="10" y="2" width="10" height="26" rx="1.5" fill="#0FA968"/><rect x="2" y="10" width="26" height="10" rx="1.5" fill="#0FA968"/></svg>
+        <article class="label compose" id="label" aria-label="Etichetta di esempio">
+          <div class="lb-top">
+            <div><b>Farmacia Esempio</b>Via dell'Esempio 12 · Bologna</div>
+            <span class="rev" id="lbRev">rev. 1</span>
           </div>
-          <div class="lb-kind ln"><span>Preparazione magistrale</span><span>N. 0142/2026</span></div>
-          <div class="lb-body">
-            <h2 class="lb-name ln">Crema all'urea 10%</h2>
-            <p class="lb-qty ln">Crema O/A · 100 g · uso esterno</p>
-            <ul class="lb-comp" aria-label="Composizione">
-              <li class="ln"><span>Urea</span><span>10,00 g</span></li>
-              <li class="ln"><span>Glicerolo</span><span>5,00 g</span></li>
-              <li class="ln"><span>Crema base idrofila</span><span>q.b. a 100 g</span></li>
-            </ul>
-            <div class="lb-grid">
-              <div class="ln"><span class="lb-k">Paziente</span><span class="lb-v">M. Rossi</span></div>
-              <div class="ln"><span class="lb-k">Medico</span><span class="lb-v">Dr. L. Bianchi</span></div>
-              <div class="ln"><span class="lb-k">Preparata il</span><span class="lb-v">12/03/2026</span></div>
-              <div class="ln"><span class="lb-k">Usare entro</span><span class="lb-v">12/06/2026</span></div>
-            </div>
-            <p class="lb-warn ln"><b>Conservare</b> a temperatura inferiore a 25 °C, ben chiuso. <b>Tenere fuori dalla portata dei bambini.</b> Non applicare su cute lesa.</p>
-          </div>
-          <ul class="lb-price" aria-label="Prezzo scomposto (valori dimostrativi)">
-            <li class="ln"><span>Materie prime</span><span class="num" data-k="mp">€ 0,00</span></li>
-            <li class="ln"><span>Onorario professionale</span><span class="num" data-k="on">€ 0,00</span></li>
-            <li class="ln"><span>Supplementi</span><span class="num" data-k="su">€ 0,00</span></li>
-            <li class="ln tot"><span>Totale</span><span class="num" data-k="tot">€ 0,00</span></li>
+          <h3>Crema all'urea 10%</h3>
+          <div class="lb-sub">Preparazione magistrale · Rp. Dr. M. Rossi</div>
+          <ul class="lb-comp">
+            <li class="ln"><span>Urea</span><span>10,00 g</span></li>
+            <li class="ln"><span id="fxGli" class="fx">Glicerlo</span><span>5,00 g</span></li>
+            <li class="ln"><span>Base crema O/A</span><span>q.b. a 100 g</span></li>
           </ul>
-          <div class="lb-foot ln"><span>Op. AV · rev. 1</span><span class="barcode" aria-hidden="true"></span></div>
+          <p class="lb-use"><span id="fxUso" class="fx">Uso interno.</span> Applicare due volte al giorno.</p>
+          <div class="lb-foot">
+            <div>N. progressivo<b>0142/2026</b></div>
+            <div>Scadenza<b>05/2027</b></div>
+            <div class="pr">Prezzo<b>€ 11,90</b></div>
+          </div>
+          <div class="stamp" id="stamp" aria-hidden="true">ristampa registrata</div>
         </article>
       </div>
-      <p class="label-note">Dati di esempio, valori di prezzo dimostrativi</p>
-    </div>
-  </div>
-</section>
-
-<!-- ================= PROBLEM ================= -->
-<section class="problem" aria-labelledby="h-prob">
-  <div class="wrap problem-grid">
-    <p class="sec-num"><b>00</b> Il punto</p>
-    <div>
-      <h2 class="problem-q rv" id="h-prob">Il laboratorio è moderno. <s>Il software</s> no.</h2>
-      <ul class="problem-list rv">
-        <li><span class="mono">Oggi</span><p>Il prezzo si ricalcola a mano quando cambia una dose.</p></li>
-        <li><span class="mono">Oggi</span><p>Un'etichetta sbagliata si ristampa e la versione vecchia sparisce.</p></li>
-        <li><span class="mono">Oggi</span><p>Lotti e scadenze vivono su un foglio a parte.</p></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- ================= 01 FLOW ================= -->
-<section class="sec" id="funzioni" aria-labelledby="h-flow">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>01</b> — Flusso</p>
       <div>
-        <h2 class="sec-title rv" id="h-flow">Ricetta, prezzo, etichetta. <em>In quest'ordine.</em></h2>
-        <p class="lede rv">Inserisci la formula una volta. Giulbe Galenica calcola, controlla le giacenze e prepara l'etichetta da stampare.</p>
+        <div class="revs-ctl" role="group" aria-label="Mostra revisione">
+          <button type="button" data-r="1" aria-pressed="true">rev. 1</button>
+          <button type="button" data-r="2" aria-pressed="false">rev. 2</button>
+          <button type="button" data-r="3" aria-pressed="false">rev. 3</button>
+        </div>
+        <ol class="tline" id="tline">
+          <li class="on" data-r="1"><span class="dot">r1</span><h3>Prima stampa</h3><p>Etichetta generata dalla ricetta.</p><p class="meta">12/11/2026 · 10:42 · Dott.ssa L. Bianchi</p></li>
+          <li data-r="2"><span class="dot">r2</span><h3>Correzione</h3><p>Motivo: via di somministrazione errata, refuso in composizione.</p>
+            <div class="diff"><del>Uso interno.</del> <ins>Uso esterno.</ins><br><del>Glicerlo</del> <ins>Glicerolo</ins></div>
+            <p class="meta">12/11/2026 · 10:51 · Dott.ssa L. Bianchi</p></li>
+          <li data-r="3"><span class="dot">r3</span><h3>Ristampa</h3><p>Motivo: etichetta danneggiata. Contenuto invariato.</p><p class="meta">14/11/2026 · 16:08 · Dott. M. Conti</p></li>
+        </ol>
+        <div class="chips"><span class="tag">Formato FUI / NBP</span><span class="tag">Campi modificabili</span><span class="tag">Ogni ristampa registrata</span><span class="tag a">Nomi e dati di esempio</span></div>
       </div>
     </div>
+  </div>
+</section>
 
-    <ol class="steps rv">
-      <li><span class="mono">T1 · Ricetta</span><h3>Scrivi la formula</h3><p>Sostanze dalla banca dati, quantità, forma farmaceutica. Magistrale o officinale.</p></li>
-      <li><span class="mono">T2 · Prezzo</span><h3>Il conto si fa da sé</h3><p>Materie prime, onorario e supplementi secondo Tariffa Nazionale (DM 22/9/2017), a ogni modifica.</p></li>
-      <li><span class="mono">T3 · Etichetta</span><h3>Stampa e registra</h3><p>Etichetta FUI/NBP, numero progressivo, voce nel registro, scarico lotti dal magazzino.</p></li>
+<!-- ================= 04 REGISTRO ================= -->
+<section class="sec s4 alt" id="registro">
+  <div class="wrap">
+    <div class="top4 reveal">
+      <div>
+        <p class="eyebrow"><b>04</b> Registro e magazzino</p>
+        <h2 class="d h2">Il registro<br><span class="dim">si scrive da sé.</span></h2>
+      </div>
+      <p class="lede" style="margin:0">Ogni preparazione prende il suo numero progressivo ed entra nel registro. Le materie prime sono a lotti: lo scarico parte dal lotto con la scadenza più vicina.</p>
+    </div>
+    <div class="ledger">
+      <div class="win reveal" role="region" aria-label="Registro preparazioni, dati di esempio">
+        <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Registro preparazioni</span><span class="sp"></span><span class="tag m">in tempo reale</span></div>
+        <div class="reg">
+          <div class="reg-h" aria-hidden="true"><span>N.</span><span>Preparazione</span><span class="c3">Operatore</span><span>Stato</span></div>
+          <div class="reg-body" id="regBody">
+            <div class="reg-r"><span class="n">0142/2026</span><span class="p">Crema all'urea 10% · 100 g</span><span class="o">L. Bianchi</span><span class="ok" aria-label="registrata"></span></div>
+            <div class="reg-r"><span class="n">0141/2026</span><span class="p">Capsule di melatonina 1 mg · n. 30</span><span class="o">M. Conti</span><span class="ok" aria-label="registrata"></span></div>
+            <div class="reg-r"><span class="n">0140/2026</span><span class="p">Lozione minoxidil 5% · 60 ml</span><span class="o">L. Bianchi</span><span class="ok" aria-label="registrata"></span></div>
+            <div class="reg-r"><span class="n">0139/2026</span><span class="p">Unguento salicilico 5% · 50 g</span><span class="o">L. Bianchi</span><span class="ok" aria-label="registrata"></span></div>
+            <div class="reg-r"><span class="n">0138/2026</span><span class="p">Gel di lidocaina 2% · 50 g</span><span class="o">M. Conti</span><span class="ok" aria-label="registrata"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="win lots reveal" id="lots">
+        <h3>Urea · lotti FU</h3>
+        <p>Prepari 100 g di crema al 10%</p>
+        <div class="lot first"><div class="lot-t"><b>L2405</b><span>scad. 02/2027</span><span id="lot1">40 g</span></div><div class="lot-b"><i id="lot1b" style="transform:scaleX(.08)"></i></div></div>
+        <div class="lot"><div class="lot-t"><b>L2411</b><span>scad. 09/2027</span><span>500 g</span></div><div class="lot-b"><i style="transform:scaleX(.5)"></i></div></div>
+        <div class="lot"><div class="lot-t"><b>L2502</b><span>scad. 04/2028</span><span>1000 g</span></div><div class="lot-b"><i style="transform:scaleX(1)"></i></div></div>
+        <div class="fefo">Scarico automatico: <b>−10 g da L2405</b>, la scadenza più vicina.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BANCA DATI + RUOLI ================= -->
+<section class="sec s5" id="dati">
+  <div class="wrap">
+    <div class="reveal" style="max-width:900px">
+      <p class="eyebrow"><b>04·b</b> Dati e ruoli</p>
+      <h2 class="d h2">Chi fa cosa,<br><span class="dim">sempre scritto.</span></h2>
+    </div>
+    <div class="grid">
+      <div class="panel reveal">
+        <h3>Banca dati con versioni</h3>
+        <p>Ogni aggiornamento è una nuova versione. Sai quale dato era valido il giorno in cui hai preparato.</p>
+        <ol class="vers">
+          <li><span>v. 2026.07</span><span class="side">archiviata</span></li>
+          <li><span>v. 2026.09</span><span class="side">usata per N. 0127/2026</span></li>
+          <li class="cur"><span>v. 2026.11</span><span class="side"><span class="tag v">in uso</span></span></li>
+        </ol>
+      </div>
+      <div class="panel reveal">
+        <h3>Ruoli per operatore</h3>
+        <p>Ognuno entra con il proprio accesso. Decidi tu chi prepara, chi convalida, chi tocca prezzi e utenti.</p>
+        <div class="scroll-x">
+        <table class="roles">
+          <caption class="sr">Esempio di configurazione dei ruoli</caption>
+          <thead><tr><th scope="col">Ruolo</th><th scope="col">Prepara</th><th scope="col">Convalida</th><th scope="col">Prezzi</th><th scope="col">Utenti</th></tr></thead>
+          <tbody>
+            <tr><td>Titolare</td><td><span class="y" role="img" aria-label="sì"></span></td><td><span class="y" role="img" aria-label="sì"></span></td><td><span class="y" role="img" aria-label="sì"></span></td><td><span class="y" role="img" aria-label="sì"></span></td></tr>
+            <tr><td>Farmacista</td><td><span class="y" role="img" aria-label="sì"></span></td><td><span class="y" role="img" aria-label="sì"></span></td><td><span class="n" role="img" aria-label="no"></span></td><td><span class="n" role="img" aria-label="no"></span></td></tr>
+            <tr><td>Collaboratore</td><td><span class="y" role="img" aria-label="sì"></span></td><td><span class="n" role="img" aria-label="no"></span></td><td><span class="n" role="img" aria-label="no"></span></td><td><span class="n" role="img" aria-label="no"></span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact reveal"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M2 4h20v3H2zM10 11h4"/></svg></span><div><h3>Una farmacia, i suoi dati</h3><p>Archivi separati per farmacia. Esporti tutto quando vuoi.</p></div></div>
+      <div class="fact reveal"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3 0 4-6 7-6s3 4 5 4 3-3 6-3"/><path d="M3 21h18"/></svg></span><div><h3>Ogni azione ha una firma</h3><p>Data, operatore e motivo per creazioni, modifiche e ristampe.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 IMPORT ================= -->
+<section class="sec s6 alt" id="import">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow"><b>05</b> Import da Magistra · H2O Professional</p>
+      <h2 class="d h2">Il tuo archivio,<br><span class="dim">senza ricopiarlo.</span></h2>
+      <p class="lede">Esporti CSV o Excel dal programma che usi oggi, lo carichi e abbini le colonne ai campi di Giulbe Galenica. Prima di confermare vedi l'anteprima.</p>
+    </div>
+
+    <div class="map" id="map">
+      <svg class="wires" id="wires" aria-hidden="true"></svg>
+      <div class="mcol l">
+        <h3>Colonne del file</h3>
+        <div class="file"><span class="xl" aria-hidden="true">XLSX</span><span>archivio_preparazioni.xlsx</span></div>
+        <div class="pill" data-to="2">DESCRIZIONE<span class="pt" aria-hidden="true"></span></div>
+        <div class="pill" data-to="1">DT_PREP<span class="pt" aria-hidden="true"></span></div>
+        <div class="pill" data-to="3">QTA_TOT<span class="pt" aria-hidden="true"></span></div>
+        <div class="pill" data-to="5">MEDICO<span class="pt" aria-hidden="true"></span></div>
+        <div class="pill" data-to="4">PREZZO<span class="pt" aria-hidden="true"></span></div>
+      </div>
+      <div aria-hidden="true"></div>
+      <div class="mcol r">
+        <h3>Campi Giulbe</h3>
+        <div class="file" style="justify-content:flex-end;visibility:hidden" aria-hidden="true"><span>—</span></div>
+        <div class="pill" data-id="1"><span class="ck" aria-hidden="true"></span>Data</div>
+        <div class="pill" data-id="2"><span class="ck" aria-hidden="true"></span>Preparazione</div>
+        <div class="pill" data-id="3"><span class="ck" aria-hidden="true"></span>Quantità</div>
+        <div class="pill" data-id="4"><span class="ck" aria-hidden="true"></span>Prezzo</div>
+        <div class="pill" data-id="5"><span class="ck" aria-hidden="true"></span>Medico</div>
+      </div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:8px">File di esempio · nomi delle colonne indicativi</p>
+
+    <ol class="steps">
+      <li class="reveal"><span class="k">1</span><h3>Esporti</h3><p>CSV o Excel dal programma attuale.</p></li>
+      <li class="reveal"><span class="k">2</span><h3>Carichi</h3><p>Il file nella pagina di import.</p></li>
+      <li class="reveal"><span class="k">3</span><h3>Abbini</h3><p>Ogni colonna al campo giusto.</p></li>
+      <li class="reveal"><span class="k">4</span><h3>Controlli</h3><p>L'anteprima, poi confermi.</p></li>
     </ol>
 
-    <div class="demo rv" role="group" aria-labelledby="demo-t">
-      <div class="demo-in">
-        <p class="demo-tag" id="demo-t"><span>Prova · ricetta</span><span>demo</span></p>
-        <div class="rx">
-          <div>Urea <span class="c">10%</span></div>
-          <div>Glicerolo <span class="c">5%</span></div>
-          <div>Crema base idrofila <span class="c">q.b.</span></div>
-        </div>
-        <div class="field">
-          <label for="qty">Quantità da preparare <output id="qtyOut" for="qty">100 g</output></label>
-          <input type="range" id="qty" min="30" max="500" step="10" value="100" aria-describedby="qtyHelp">
-          <div class="ticks" aria-hidden="true"><span>30 g</span><span>250 g</span><span>500 g</span></div>
-          <p class="sr-only" id="qtyHelp">Spostando il cursore il prezzo dimostrativo si aggiorna.</p>
-        </div>
-        <div class="field">
-          <span style="display:block;font-weight:600;font-size:15px;margin-bottom:12px" id="urgL">Supplementi</span>
-          <div class="seg" role="group" aria-labelledby="urgL">
-            <button type="button" aria-pressed="false" data-sup="urg">Urgenza</button>
-            <button type="button" aria-pressed="false" data-sup="ster">Contenitore speciale</button>
-          </div>
-        </div>
-      </div>
-      <div class="demo-out">
-        <p class="demo-tag"><span>Prezzo calcolato</span><span aria-hidden="true">€</span></p>
-        <table class="calc">
-          <caption class="sr-only">Composizione del prezzo dimostrativo</caption>
-          <tbody>
-            <tr><th scope="row">Materie prime<small id="mpNote">urea 10 g · glicerolo 5 g · base 85 g</small></th><td id="cMp">€ 0,00</td></tr>
-            <tr><th scope="row">Onorario professionale<small>forma: crema · fascia per quantità</small></th><td id="cOn">€ 0,00</td></tr>
-            <tr><th scope="row">Supplementi<small id="supNote">nessuno</small></th><td id="cSu">€ 0,00</td></tr>
-          </tbody>
-          <tfoot>
-            <tr><th scope="row">Totale</th><td id="cTot" aria-live="polite">€ 0,00</td></tr>
-          </tfoot>
-        </table>
-        <div class="demo-foot">
-          <span class="chip ok">Giacenza urea: sufficiente</span>
-          <span class="chip">Lotto più vicino a scadenza proposto</span>
-        </div>
-        <p class="demo-foot" style="margin-top:10px">Valori dimostrativi: in Giulbe Galenica il calcolo usa la tariffa e i prezzi delle materie prime della tua farmacia.</p>
+    <div class="win preview reveal">
+      <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Anteprima righe importate</span><span class="sp"></span><span class="tag a">dati di esempio</span></div>
+      <div class="scroll-x">
+      <table class="tbl">
+        <caption class="sr">Anteprima delle righe importate, dati di esempio</caption>
+        <thead><tr><th scope="col">Data</th><th scope="col">Preparazione</th><th scope="col">Quantità</th><th scope="col">Stato</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">03/02/2025</td><td>Crema all'urea 10%</td><td class="mono">100 g</td><td><span class="tag m">pronta</span></td></tr>
+          <tr><td class="mono">05/02/2025</td><td>Capsule di melatonina 1 mg</td><td class="mono">30 cps</td><td><span class="tag m">pronta</span></td></tr>
+          <tr><td class="mono">07/02/2025</td><td>Unguento salicilico 5%</td><td class="mono">50 g</td><td><span class="tag m">pronta</span></td></tr>
+        </tbody>
+      </table>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ================= 02 LABELS / REVISIONS ================= -->
-<section class="sec" id="etichette" aria-labelledby="h-rev">
+<!-- ================= PREZZI ================= -->
+<!-- NOTA: prezzi, limiti e durata della prova sono SEGNAPOSTO da confermare prima del lancio. Modificare qui. -->
+<section class="sec s7" id="prezzi">
   <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>02</b> — Etichette</p>
+    <div class="head reveal">
       <div>
-        <h2 class="sec-title rv" id="h-rev">Sbagliato? Correggi. <em>Resta tutto tracciato.</em></h2>
+        <p class="eyebrow"><b>€</b> Prezzi · IVA esclusa</p>
+        <h2 class="d h2">Un canone chiaro.<br><span class="dim">Niente extra.</span></h2>
       </div>
+      <p class="lede" style="margin:0">30 giorni di prova su tutti i piani, senza carta di credito. Disdici quando vuoi.</p>
     </div>
-    <div class="rev">
-      <div class="rev-copy rv">
-        <p>Le etichette di Giulbe Galenica seguono i contenuti richiesti da FUI e NBP e restano modificabili anche dopo la stampa.</p>
-        <p>Ogni correzione crea una nuova revisione: chi l'ha fatta, quando, perché. La versione precedente non si cancella.</p>
-        <ul class="rev-points">
-          <li><span class="mono">01</span>Modelli per forma farmaceutica, con i tuoi dati di farmacia</li>
-          <li><span class="mono">02</span>Ristampa con motivo obbligatorio</li>
-          <li><span class="mono">03</span>Confronto riga per riga tra revisioni</li>
-        </ul>
-      </div>
-      <ol class="timeline rv" aria-label="Esempio di storico revisioni dell'etichetta 0142/2026">
-        <li class="tl">
-          <div class="tl-head"><b>rev. 1</b><span>12/03/2026 · 10:14</span><span>Op. AV</span></div>
-          <div class="tl-card">Etichetta creata e stampata <span class="chip" style="margin-left:6px">1 copia</span></div>
-        </li>
-        <li class="tl">
-          <div class="tl-head"><b>rev. 2</b><span>12/03/2026 · 10:31</span><span>Op. GN</span></div>
-          <div class="tl-card">
-            Campo «Usare entro» modificato
-            <div class="diff"><span class="del">12/09/2026</span><span class="ins">12/06/2026</span></div>
-            <p class="why">Motivo: <q>limite d'uso ricalcolato per la forma con acqua</q></p>
-          </div>
-        </li>
-        <li class="tl cur">
-          <div class="tl-head"><b>rev. 3</b><span>12/03/2026 · 10:33</span><span>Op. GN</span><span class="chip ok">corrente</span></div>
-          <div class="tl-card">
-            Ristampa
-            <p class="why">Motivo: <q>sostituzione etichetta già applicata</q></p>
-          </div>
-        </li>
-      </ol>
-    </div>
-  </div>
-</section>
-
-<!-- ================= 03 IMPORT ================= -->
-<section class="sec" id="import" aria-labelledby="h-imp">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>03</b> — Import</p>
-      <div>
-        <h2 class="sec-title rv" id="h-imp">Il tuo archivio <em>viene con te.</em></h2>
-        <p class="lede rv">Esporta da Magistra o H2O Professional, carica il file, abbina le colonne. Giulbe Galenica riconosce le più comuni e ti chiede conferma sulle altre.</p>
-      </div>
-    </div>
-    <div class="imp">
-      <div class="imp-copy rv">
-        <ol class="imp-steps">
-          <li>Carica l'esportazione (CSV o Excel)</li>
-          <li>Controlla l'abbinamento delle colonne</li>
-          <li>Anteprima delle righe, poi conferma</li>
-          <li>Le preparazioni storiche finiscono nel registro</li>
-        </ol>
-        <p style="margin-top:22px;font-size:15px">Con il piano Laboratorio l'import lo facciamo insieme.</p>
-      </div>
-      <div class="mapper rv">
-        <div class="mapper-top">
-          <div class="seg" role="group" aria-label="Sorgente di esempio">
-            <button type="button" aria-pressed="true" data-src="a">Da Magistra</button>
-            <button type="button" aria-pressed="false" data-src="b">Da H2O Professional</button>
-          </div>
-          <span class="chip">archivio_preparazioni.csv</span>
-        </div>
-        <div class="map-legend" aria-hidden="true"><span>Colonna nel file</span><span>Campo in Giulbe Galenica</span></div>
-        <div class="map" id="map">
-          <ul id="srcList" aria-label="Colonne nel file"></ul>
-          <div aria-hidden="true"></div>
-          <ul id="dstList" aria-label="Campi in Giulbe Galenica">
-            <li class="col dst"><span>Numero ricetta</span><span class="ok"></span></li>
-            <li class="col dst"><span>Data preparazione</span><span class="ok"></span></li>
-            <li class="col dst"><span>Preparazione</span><span class="ok"></span></li>
-            <li class="col dst"><span>Quantità</span><span class="ok"></span></li>
-            <li class="col dst"><span>Prezzo</span><span class="ok"></span></li>
-          </ul>
-          <svg id="mapSvg" aria-hidden="true"></svg>
-        </div>
-        <div class="mapper-foot">
-          <span>Nomi di colonna a titolo di esempio</span>
-          <span><b id="mapCount">0</b>/5 colonne abbinate</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= 04 FEATURES INDEX ================= -->
-<section class="sec" aria-labelledby="h-feat">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>04</b> — Indice</p>
-      <div><h2 class="sec-title rv" id="h-feat">Tutto il laboratorio, <em>una scheda alla volta.</em></h2></div>
-    </div>
-    <ul class="feat rv">
-      <li>
-        <svg class="ico" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 3h8M12 3v8L5 24a2 2 0 0 0 1.8 3h16.4a2 2 0 0 0 1.8-3L18 11V3"/><path d="M8.5 19h13"/></svg>
-        <span class="mono">A</span><h3>Preparazioni</h3><p>Magistrali e officinali, con formule salvate da riusare e lotti di produzione.</p>
-      </li>
-      <li>
-        <svg class="ico" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="4" width="20" height="22" rx="2"/><path d="M9 10h12M9 15h12M9 20h7"/></svg>
-        <span class="mono">B</span><h3>Registro</h3><p>Ogni preparazione numerata e consultabile, con ricerca per paziente, medico, sostanza.</p>
-      </li>
-      <li>
-        <svg class="ico" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10l11-6 11 6v12l-11 6-11-6z"/><path d="M4 10l11 6 11-6M15 16v12"/></svg>
-        <span class="mono">C</span><h3>Magazzino</h3><p>Materie prime per lotto e scadenza. Scarico automatico, avvisi su sottoscorta e scadenze vicine.</p>
-      </li>
-      <li>
-        <svg class="ico" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 25V5h14l6 6v14z"/><path d="M19 5v6h6M9 16h12M9 20h12"/></svg>
-        <span class="mono">D</span><h3>Tariffa</h3><p>Calcolo secondo DM 22/9/2017, ricalcolato a ogni modifica della formula o della quantità.</p>
-      </li>
-      <li>
-        <svg class="ico" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="5"/><path d="M3 25c0-4.4 3.6-7 8-7s8 2.6 8 7M20 6.5a4.5 4.5 0 0 1 0 9M23 18c2.6.8 4 3 4 7"/></svg>
-        <span class="mono">E</span><h3>Operatori</h3><p>Accessi personali con ruoli. Ogni azione firmata da chi l'ha fatta.</p>
-      </li>
-      <li>
-        <svg class="ico" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15 4v4M15 22v4M4 15h4M22 15h4"/><circle cx="15" cy="15" r="6"/></svg>
-        <span class="mono">F</span><h3>Assistente AI</h3><p>Opzionale. Suggerisce, non decide: la firma resta del farmacista.</p>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<!-- ================= 05 DATABASE ================= -->
-<section class="sec" aria-labelledby="h-db">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>05</b> — Banca dati</p>
-      <div><h2 class="sec-title rv" id="h-db">Sostanze e tariffa, <em>con le versioni.</em></h2></div>
-    </div>
-    <div class="db">
-      <div class="vers rv" role="region" aria-label="Esempio di storico versioni della banca dati">
-        <div class="vers-head"><span>Banca dati · storico</span><span>esempio</span></div>
-        <div class="vrow">
-          <span class="mono">v. 2026.3</span>
-          <div><b>Aggiornamento prezzi materie prime</b><p>Applicato a nuove preparazioni. Le precedenti restano col prezzo di allora.</p></div>
-          <span class="badge on">in uso</span>
-        </div>
-        <div class="vrow">
-          <span class="mono">v. 2026.2</span>
-          <div><b>Nuove sostanze aggiunte</b><p>Schede con sinonimi, fattore di correzione, limiti d'uso.</p></div>
-          <span class="badge">archiviata</span>
-        </div>
-        <div class="vrow">
-          <span class="mono">v. 2026.1</span>
-          <div><b>Base iniziale</b><p>Tabelle di tariffa e sostanze di partenza.</p></div>
-          <span class="badge">archiviata</span>
-        </div>
-      </div>
-      <div class="db-copy rv">
-        <p>Quando la banca dati si aggiorna, sai cosa è cambiato. Ogni preparazione ricorda con quale versione è stata prezzata.</p>
-        <p>Puoi aggiungere sostanze e prezzi tuoi senza toccare quelli di riferimento.</p>
-        <div class="ai-box">
-          <span class="mono">Assistente · opzionale</span>
-          <p>Chiedi una verifica di compatibilità o una bozza di avvertenze. Lo attivi tu, lo spegni quando vuoi.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= 06 SECURITY ================= -->
-<section class="sec sec-dark" aria-labelledby="h-sec">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>06</b> — Sicurezza</p>
-      <div>
-        <h2 class="sec-title rv" id="h-sec">I dati della farmacia <em>restano della farmacia.</em></h2>
-        <p class="lede rv">Pazienti, ricette e registro sono dati delicati. Giulbe Galenica li tratta come tali.</p>
-      </div>
-    </div>
-    <ul class="secgrid rv">
-      <li><span class="mono">Separazione</span><h3>Una farmacia, un archivio</h3><p>I dati di ogni farmacia sono separati da quelli delle altre. Esporti tutto quando vuoi.</p></li>
-      <li><span class="mono">Ruoli</span><h3>Ognuno il suo</h3><p>Decidi chi prepara, chi convalida, chi gestisce prezzi e utenti.</p>
-        <div class="roles" aria-label="Ruoli di esempio"><span>Titolare</span><span>Farmacista</span><span>Collaboratore</span></div></li>
-      <li><span class="mono">Log</span><h3>Ogni azione scritta</h3><p>Creazioni, modifiche, ristampe: data, operatore, motivo.</p>
-        <div class="log" aria-label="Esempio di log"><div><span>10:31</span> GN · etichetta 0142 · modifica</div><div><span>10:33</span> GN · etichetta 0142 · ristampa</div></div></li>
-    </ul>
-  </div>
-</section>
-
-<!-- ================= PRICING ================= -->
-<!-- PREZZI SEGNAPOSTO: importi, limiti operatori e contenuto dei piani sono modificabili qui sotto. -->
-<section class="sec" id="prezzi" aria-labelledby="h-price">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>07</b> — Prezzi</p>
-      <div>
-        <h2 class="sec-title rv" id="h-price">Un canone chiaro. <em>Niente moduli a parte.</em></h2>
-        <p class="lede rv">30 giorni di prova gratuita su tutti i piani, senza carta di credito.</p>
-      </div>
-    </div>
-    <div class="plans rv">
-      <article class="plan">
-        <div class="plan-name"><h3>Solo</h3></div>
-        <p class="who">Per la farmacia con un laboratorio essenziale.</p>
-        <p class="price"><span class="amt">39 €</span><span class="per">/ mese</span></p>
-        <ul>
-          <li>1 farmacia, 2 operatori</li>
-          <li>Preparazioni, tariffa, etichette</li>
-          <li>Registro e magazzino a lotti</li>
-          <li>Import archivio in autonomia</li>
-        </ul>
-        <a class="btn btn-ghost" href="/registrati">Inizia</a>
+    <div class="plans">
+      <article class="plan reveal">
+        <h3>Solo</h3>
+        <p class="for">Per la farmacia con un laboratorio essenziale.</p>
+        <p class="amt">39 €<small>/ mese</small></p>
+        <p class="iva">IVA esclusa</p>
+        <ul><li>1 farmacia, 2 operatori</li><li>Preparazioni, tariffa, etichette</li><li>Registro e magazzino a lotti</li><li>Import archivio in autonomia</li></ul>
+        <a class="btn btn-s" href="/registrati">Inizia la prova</a>
       </article>
-      <article class="plan hl">
-        <div class="plan-name"><h3>Laboratorio</h3><span class="chip">il più completo</span></div>
-        <p class="who">Per chi prepara ogni giorno, con più persone al banco.</p>
-        <p class="price"><span class="amt">79 €</span><span class="per">/ mese</span></p>
-        <ul>
-          <li>Operatori illimitati</li>
-          <li>Tutto quello di Solo</li>
-          <li>Import assistito da Magistra e H2O</li>
-          <li>Assistente AI opzionale</li>
-        </ul>
-        <a class="btn btn-primary" href="/registrati">Inizia <span class="arr" aria-hidden="true">→</span></a>
+      <article class="plan hi reveal">
+        <span class="flag">il più completo</span>
+        <h3>Laboratorio</h3>
+        <p class="for">Per chi prepara ogni giorno, con più persone al banco.</p>
+        <p class="amt">79 €<small>/ mese</small></p>
+        <p class="iva">IVA esclusa</p>
+        <ul><li>Operatori illimitati</li><li>Tutto quello di Solo</li><li>Import assistito da Magistra e H2O</li><li>Assistente AI opzionale</li></ul>
+        <a class="btn btn-p" href="/registrati">Prova gratis 30 giorni <span class="ar" aria-hidden="true">→</span></a>
       </article>
-      <article class="plan">
-        <div class="plan-name"><h3>Rete</h3></div>
-        <p class="who">Per catene e gruppi con più laboratori.</p>
-        <p class="price"><span class="amt" style="font-size:48px">Su misura</span></p>
-        <ul>
-          <li>Più farmacie, archivi separati</li>
-          <li>Formule condivise tra sedi</li>
-          <li>Ruoli centrali</li>
-        </ul>
-        <a class="btn btn-ghost" href="/registrati">Parliamone</a>
+      <article class="plan reveal">
+        <h3>Rete</h3>
+        <p class="for">Per catene e gruppi con più laboratori.</p>
+        <p class="amt word">Su misura</p>
+        <p class="iva">preventivo dedicato</p>
+        <ul><li>Più farmacie, archivi separati</li><li>Formule condivise tra sedi</li><li>Ruoli centrali</li></ul>
+        <a class="btn btn-s" href="/demo">Parliamone</a>
       </article>
     </div>
-    <p class="price-note"><span>Prezzi IVA esclusa</span><span>Disdici quando vuoi</span><span>Prova gratuita 30 giorni</span></p>
+    <div class="terms"><span>IVA esclusa</span><span>30 giorni gratis</span><span>Nessuna carta richiesta</span><span>Esporti i dati quando vuoi</span></div>
   </div>
 </section>
 
 <!-- ================= FAQ ================= -->
-<section class="sec" id="faq" aria-labelledby="h-faq">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="sec-num"><b>08</b> — Domande</p>
-      <div><h2 class="sec-title rv" id="h-faq">Domande <em>frequenti.</em></h2></div>
+<section class="sec s8 alt" id="faq">
+  <div class="wrap grid">
+    <div class="stick reveal">
+      <p class="eyebrow"><b>?</b> Domande</p>
+      <h2 class="d h2">Domande<br><span class="dim">frequenti.</span></h2>
     </div>
-    <div class="faq-wrap">
-      <div aria-hidden="true"></div>
-      <div class="faq">
-        <details>
-          <summary>Devo installare qualcosa?<span class="pm" aria-hidden="true"></span></summary>
-          <div class="ans"><p>No. Giulbe Galenica funziona nel browser, su PC e tablet. Ti serve una connessione e una stampante per le etichette.</p></div>
-        </details>
-        <details>
-          <summary>Posso portare il mio archivio da Magistra o H2O Professional?<span class="pm" aria-hidden="true"></span></summary>
-          <div class="ans"><p>Sì. Esporti i dati dal programma attuale, li carichi in Giulbe Galenica e abbini le colonne. Prima di confermare vedi un'anteprima delle righe importate.</p></div>
-        </details>
-        <details>
-          <summary>Come viene calcolato il prezzo?<span class="pm" aria-hidden="true"></span></summary>
-          <div class="ans"><p>Secondo la Tariffa Nazionale (DM 22/9/2017): materie prime, onorario professionale e supplementi. Il prezzo si aggiorna a ogni modifica della formula.</p><p>Resta tua responsabilità verificare il risultato: Giulbe Galenica mostra sempre la scomposizione delle voci.</p></div>
-        </details>
-        <details>
-          <summary>Se correggo un'etichetta già stampata?<span class="pm" aria-hidden="true"></span></summary>
-          <div class="ans"><p>La modifichi e la ristampi. Giulbe Galenica salva una nuova revisione con operatore, data e motivo; quella precedente resta consultabile.</p></div>
-        </details>
-        <details>
-          <summary>L'assistente AI è obbligatorio?<span class="pm" aria-hidden="true"></span></summary>
-          <div class="ans"><p>No. È spento finché non lo attivi. Quando è attivo offre suggerimenti che il farmacista valuta: non firma e non convalida nulla al posto tuo.</p></div>
-        </details>
-        <details>
-          <summary>Cosa succede alla fine della prova?<span class="pm" aria-hidden="true"></span></summary>
-          <div class="ans"><p>Scegli un piano oppure smetti. Non avendo inserito una carta, non ti viene addebitato niente. Puoi esportare i tuoi dati in ogni momento.</p></div>
-        </details>
-      </div>
+    <div class="faq">
+      <details open><summary>Devo installare qualcosa?<span class="pm" aria-hidden="true"></span></summary><div class="a"><p>No. Giulbe Galenica funziona nel browser, su PC e tablet. Ti servono una connessione e una stampante per le etichette.</p></div></details>
+      <details><summary>Posso portare il mio archivio da Magistra o H2O Professional?<span class="pm" aria-hidden="true"></span></summary><div class="a"><p>Sì. Esporti i dati dal programma attuale, li carichi in Giulbe Galenica e abbini le colonne. Prima di confermare vedi un'anteprima delle righe importate.</p></div></details>
+      <details><summary>Come viene calcolato il prezzo?<span class="pm" aria-hidden="true"></span></summary><div class="a"><p>Secondo la Tariffa Nazionale (DM 22/9/2017): materie prime, onorario professionale e supplementi. Il prezzo si aggiorna a ogni modifica della formula. Resta tua responsabilità verificare il risultato: Giulbe Galenica mostra sempre la scomposizione delle voci.</p></div></details>
+      <details><summary>Se correggo un'etichetta già stampata?<span class="pm" aria-hidden="true"></span></summary><div class="a"><p>La modifichi e la ristampi. Giulbe Galenica salva una nuova revisione con operatore, data e motivo; quella precedente resta consultabile.</p></div></details>
+      <details><summary>L'assistente AI è obbligatorio?<span class="pm" aria-hidden="true"></span></summary><div class="a"><p>No. È spento finché non lo attivi. Quando è attivo offre suggerimenti che il farmacista valuta: non firma e non convalida nulla al posto tuo.</p></div></details>
+      <details><summary>Cosa succede alla fine della prova?<span class="pm" aria-hidden="true"></span></summary><div class="a"><p>Scegli un piano oppure smetti. Non avendo inserito una carta, non ti viene addebitato niente. Puoi esportare i tuoi dati in ogni momento.</p></div></details>
     </div>
   </div>
 </section>
 
-<!-- ================= FINAL CTA ================= -->
-<section class="final" aria-labelledby="h-final">
+<!-- ================= CTA FINALE ================= -->
+<section class="fin" id="inizia">
+  <div class="float f1" aria-hidden="true"><b>Pasta all'ossido di zinco</b>N. 0131/2026<br>officinale · 50 g</div>
+  <div class="float f2" aria-hidden="true"><b>Sciroppo semplice</b>N. 0136/2026<br>officinale · 200 ml</div>
+  <div class="float f3" aria-hidden="true"><b>Lozione minoxidil 5%</b>rev. 2 · 60 ml</div>
+  <div class="float f4" aria-hidden="true"><b>€ 17,30</b>Capsule melatonina</div>
   <div class="wrap">
-    <h2 class="rv" id="h-final">Prepara. Prezza. <em>Etichetta.</em></h2>
-    <div class="final-row rv">
-      <p>Apri un account e importa il tuo archivio. In 30 giorni capisci se Giulbe Galenica fa per il tuo laboratorio.</p>
-      <div class="hero-cta" style="margin-top:0">
-        <a class="btn btn-primary" href="/registrati">Prova gratis <span class="arr" aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="/accedi">Accedi</a>
-      </div>
+    <h2 class="h1 reveal"><span class="l1">Il laboratorio,</span> <span class="l2"><span class="band">in ordine.</span></span></h2>
+    <p class="reveal">Prova Giulbe Galenica per 30 giorni con le tue ricette. Nessuna carta, nessuna installazione.</p>
+    <div class="cta-row reveal">
+      <a class="btn btn-p btn-lg" href="/registrati">Prova gratis 30 giorni <span class="ar" aria-hidden="true">→</span></a>
+      <a class="btn btn-s btn-lg" href="/demo">Prova la demo</a>
     </div>
   </div>
 </section>
-
 </main>
 
-<footer class="ftr">
+<footer>
   <div class="wrap">
-    <div class="ftr-grid">
+    <div class="foot">
       <div>
-        <a class="brand" href="#top" aria-label="Giulbe Galenica, torna all'inizio"><span class="brand-word">Giulbe Galenica</span><span class="brand-dot" aria-hidden="true"></span></a>
-        <p style="margin-top:12px;max-width:36ch">Software per il laboratorio galenico della farmacia italiana.</p>
+        <a class="brand" href="#intro"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#17131F" stroke="rgba(255,255,255,.14)"/><path d="M26 12h12v14h14v12H38v14H26V38H12V26h14z" fill="url(#gLogo)"/></svg><span style="display:inline">Giulbe <small>Galenica</small></span></a>
+        <div class="warn" role="note"><span><b>Prototipo.</b> I valori di tariffa e farmacopea vanno verificati sulle fonti ufficiali. Nomi, numeri e prezzi in questa pagina sono di esempio.</span></div>
       </div>
-      <nav aria-label="Prodotto">
-        <span class="mono">Prodotto</span>
-        <ul>
-          <li><a href="#funzioni">Funzioni</a></li>
-          <li><a href="#etichette">Etichette</a></li>
-          <li><a href="#import">Import</a></li>
-          <li><a href="#prezzi">Prezzi</a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Account">
-        <span class="mono">Account</span>
-        <ul>
-          <li><a href="/registrati">Prova gratis</a></li>
-          <li><a href="/accedi">Accedi</a></li>
-          <li><a href="#faq">FAQ</a></li>
-        </ul>
-      </nav>
+      <div><h4>Prodotto</h4><ul><li><a href="#ricetta">Ricetta e prezzo</a></li><li><a href="#etichetta">Etichette</a></li><li><a href="#registro">Registro e magazzino</a></li><li><a href="#import">Import</a></li></ul></div>
+      <div><h4>Account</h4><ul><li><a href="/registrati">Prova gratis</a></li><li><a href="/accedi">Accedi</a></li><li><a href="/demo">Demo</a></li><li><a href="#faq">FAQ</a></li></ul></div>
     </div>
-    <div class="disclaimer">
-      <span>Giulbe Galenica è un prototipo; i valori di tariffa e farmacopea vanno verificati sulle fonti ufficiali.</span>
-      <span>© <span id="yr">2026</span> Giulbe Galenica</span>
-    </div>
+    <div class="legal"><span>© 2026 Giulbe Galenica</span><span>Fatto in Italia per il laboratorio galenico</span></div>
   </div>
 </footer>
 
 <script>
 (function(){
   "use strict";
-  var d=document, root=d.documentElement;
-  root.classList.add("js");
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var eur = function(n){ return "€ " + n.toFixed(2).replace(".", ","); };
-  var yr=d.getElementById("yr"); if(yr) yr.textContent=new Date().getFullYear();
+  var RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function(s,c){return (c||document).querySelector(s)};
+  var $$ = function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+  var eur = function(v){return v.toFixed(2).replace(".",",")};
 
-  /* header compact */
-  var hdr=d.querySelector(".hdr");
-  var onScroll=function(){ hdr.classList.toggle("compact", window.scrollY>24); };
-  window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
-
-  /* mobile menu */
-  var mb=d.querySelector(".menu-btn"), mn=d.getElementById("mnav");
-  mb.addEventListener("click", function(){
-    var open = mb.getAttribute("aria-expanded")==="true";
-    mb.setAttribute("aria-expanded", String(!open)); mn.hidden = open;
-    mb.textContent = open ? "Menu" : "Chiudi";
-  });
-  mn.addEventListener("click", function(e){ if(e.target.tagName==="A"){ mb.setAttribute("aria-expanded","false"); mn.hidden=true; mb.textContent="Menu"; } });
-  d.addEventListener("keydown", function(e){ if(e.key==="Escape" && !mn.hidden){ mb.click(); mb.focus(); } });
-
-  /* demo pricing model — VALORI DIMOSTRATIVI, non la tariffa reale */
-  var PRICE = { urea:0.06, glic:0.02, base:0.035 }; // €/g demo
-  function model(q, sup){
-    var mp = q*0.10*PRICE.urea + q*0.05*PRICE.glic + q*0.85*PRICE.base;
-    var on = q<=50 ? 8.60 : q<=100 ? 9.80 : q<=250 ? 12.40 : 15.20; // fasce demo
-    var su = (sup.urg?4.00:0) + (sup.ster?2.50:0);
-    return {mp:mp, on:on, su:su, tot:mp+on+su};
+  /* ---------- muro di card ---------- */
+  var preps = [
+    ["Crema all'urea 10%","Urea|10,00 g","Glicerolo|5,00 g","Base O/A|q.b. a 100 g","€ 11,90"],
+    ["Lozione minoxidil 5%","Minoxidil|3,00 g","Glicole prop.|12,00 g","Etanolo|q.b. a 60 ml","€ 18,40"],
+    ["Unguento salicilico 5%","Ac. salicilico|2,50 g","Vaselina|q.b. a 50 g","","€ 9,70"],
+    ["Gel di lidocaina 2%","Lidocaina|1,00 g","Gel idrofilo|q.b. a 50 g","","€ 12,60"],
+    ["Pasta all'ossido di zinco","Ossido di zinco|12,50 g","Amido|12,50 g","Vaselina|q.b. a 50 g","€ 8,30"],
+    ["Sosp. omeprazolo","Omeprazolo|0,20 g","Sodio bicarb.|8,40 g","Acqua dep.|q.b. a 100 ml","€ 19,20"]
+  ];
+  var badges = ["€ 11,90","rev. 2","q.b. a 100 g","−0,5 g","stampata 2×","n. 30","FUI","L2405","scad. 05/2027","+ urgenza","rev. 3","100 g"];
+  var bi = 0, pi = 0, num = 128;
+  function badge(g){ var b = badges[bi++ % badges.length]; return '<span class="bdg'+(g?' g':'')+'">'+b+'</span>'; }
+  function paper(){
+    var p = preps[pi++ % preps.length], n = (num++);
+    var li = p.slice(1,4).filter(Boolean).map(function(x){var a=x.split("|");return "<li><span>"+a[0]+"</span><span>"+a[1]+"</span></li>"}).join("");
+    return '<div class="c paper">'+badge(pi%3===0)+'<div class="lh"><b>Farmacia Esempio</b><span>FUI</span></div><h5>'+p[0]+'</h5><div class="sub">Preparazione magistrale</div><ul>'+li+'</ul><div class="lf"><span class="nn">N. 0'+n+'/2026</span><b>'+p[4]+'</b></div></div>';
   }
-
-  /* hero label compose */
-  var label=d.getElementById("heroLabel");
-  var lines=label.querySelectorAll(".ln");
-  var heroVals = model(100,{urg:false,ster:false});
-  function setLabelPrice(v, animate){
-    ["mp","on","su","tot"].forEach(function(k){
-      var el=label.querySelector('[data-k="'+k+'"]');
-      if(!animate){ el.textContent=eur(v[k]); return; }
-      var start=null, dur=700, to=v[k];
-      function step(t){ if(!start) start=t; var p=Math.min(1,(t-start)/dur); var e=1-Math.pow(1-p,3); el.textContent=eur(to*e); if(p<1) requestAnimationFrame(step); }
-      requestAnimationFrame(step);
-    });
-  }
-  if(reduce){
-    lines.forEach(function(l){ l.classList.add("on"); });
-    setLabelPrice(heroVals,false);
-  } else {
-    lines.forEach(function(l,i){ setTimeout(function(){ l.classList.add("on"); }, 250 + i*90); });
-    setTimeout(function(){ setLabelPrice(heroVals,true); }, 250 + lines.length*90);
-    /* recalculation loop: quantity alternates, price recomputes */
-    var qs=[100,150,100], qi=0, qtyEl=label.querySelector(".lb-qty");
-    setInterval(function(){
-      if(d.hidden) return;
-      qi=(qi+1)%qs.length; var q=qs[qi];
-      qtyEl.textContent="Crema O/A · "+q+" g · uso esterno";
-      qtyEl.classList.remove("flash"); void qtyEl.offsetWidth; qtyEl.classList.add("flash");
-      var cs=label.querySelectorAll(".lb-comp li span:last-child");
-      cs[0].textContent=(q*0.10).toFixed(2).replace(".",",")+" g";
-      cs[1].textContent=(q*0.05).toFixed(2).replace(".",",")+" g";
-      cs[2].textContent="q.b. a "+q+" g";
-      setLabelPrice(model(q,{urg:false,ster:false}),true);
-    }, 4200);
-  }
-
-  /* interactive demo */
-  var qty=d.getElementById("qty"), qOut=d.getElementById("qtyOut");
-  var sup={urg:false,ster:false};
-  var cells={mp:d.getElementById("cMp"),on:d.getElementById("cOn"),su:d.getElementById("cSu"),tot:d.getElementById("cTot")};
-  function fmtG(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
-  function renderDemo(){
-    var q=+qty.value, v=model(q,sup);
-    qOut.textContent=q+" g";
-    qty.style.setProperty("--p", ((q-qty.min)/(qty.max-qty.min)*100)+"%");
-    d.getElementById("mpNote").textContent="urea "+fmtG(q*.1)+" g · glicerolo "+fmtG(q*.05)+" g · base "+fmtG(q*.85)+" g";
-    var s=[]; if(sup.urg) s.push("urgenza"); if(sup.ster) s.push("contenitore speciale");
-    d.getElementById("supNote").textContent= s.length ? s.join(" · ") : "nessuno";
-    Object.keys(cells).forEach(function(k){
-      var nv=eur(v[k]);
-      if(cells[k].textContent!==nv){ cells[k].textContent=nv; if(!reduce){ cells[k].classList.remove("flash"); void cells[k].offsetWidth; cells[k].classList.add("flash"); } }
-    });
-  }
-  qty.addEventListener("input", renderDemo);
-  d.querySelectorAll("[data-sup]").forEach(function(b){
-    b.addEventListener("click", function(){
-      var k=b.getAttribute("data-sup"); sup[k]=!sup[k]; b.setAttribute("aria-pressed", String(sup[k])); renderDemo();
-    });
-  });
-  renderDemo();
-
-  /* import mapper */
-  var SRC = {
-    a:[["DESCR_PREP","Crema urea"],["N_RIC","0098"],["QTA","100 g"],["DATA_PREP","04/02/2025"],["PREZZO_TOT","18,40"]],
-    b:[["Data","11/11/2024"],["NumeroRicetta","0311"],["Prezzo","12,90"],["Formula","Cartine"],["Quantita","20 pz"]]
-  };
-  var MAPIDX = { a:[2,0,3,1,4], b:[1,0,4,2,3] }; // src i -> dst index
-  var srcList=d.getElementById("srcList"), dstItems=d.querySelectorAll("#dstList .col"), svg=d.getElementById("mapSvg"), map=d.getElementById("map"), cnt=d.getElementById("mapCount");
-  var cur="a", timers=[], mapSeen=false;
-  function buildSrc(){
-    srcList.innerHTML="";
-    SRC[cur].forEach(function(r){
-      var li=d.createElement("li"); li.className="col";
-      var a=d.createElement("span"); a.textContent=r[0];
-      var b=d.createElement("span"); b.className="smp"; b.textContent=r[1];
-      li.appendChild(a); li.appendChild(b); srcList.appendChild(li);
-    });
-  }
-  function drawPaths(){
-    var mr=map.getBoundingClientRect(), srcs=srcList.children, ns="http://www.w3.org/2000/svg";
-    svg.innerHTML="";
-    for(var i=0;i<srcs.length;i++){
-      var s=srcs[i].getBoundingClientRect(), t=dstItems[MAPIDX[cur][i]].getBoundingClientRect();
-      var x1=s.right-mr.left, y1=s.top+s.height/2-mr.top, x2=t.left-mr.left, y2=t.top+t.height/2-mr.top, mx=(x1+x2)/2;
-      var p=d.createElementNS(ns,"path");
-      p.setAttribute("d","M"+x1+" "+y1+" C"+mx+" "+y1+" "+mx+" "+y2+" "+x2+" "+y2);
-      svg.appendChild(p);
-      var len=Math.ceil(p.getTotalLength()); p.style.setProperty("--len",len);
+  var jar = '<svg viewBox="0 0 100 110" aria-hidden="true"><ellipse cx="50" cy="102" rx="34" ry="5" fill="rgba(0,0,0,.45)"/><rect x="20" y="20" width="60" height="16" rx="4" fill="#2b2340"/><rect x="20" y="20" width="60" height="5" rx="2.5" fill="#3a3055"/><path d="M22 38h56v50a10 10 0 0 1-10 10H32a10 10 0 0 1-10-10z" fill="url(#gJar)"/><rect x="29" y="52" width="42" height="26" rx="3" fill="#fff" stroke="#d9d3e6"/><rect x="33" y="57" width="26" height="3" rx="1.5" fill="#15121d"/><rect x="33" y="63" width="32" height="2" rx="1" fill="#9a93ab"/><rect x="33" y="68" width="20" height="2" rx="1" fill="#9a93ab"/><rect x="29" y="52" width="42" height="3" fill="#7C4DFF"/></svg>';
+  var bottle = '<svg viewBox="0 0 100 120" aria-hidden="true"><ellipse cx="50" cy="113" rx="26" ry="4" fill="rgba(0,0,0,.45)"/><rect x="38" y="6" width="24" height="16" rx="3" fill="#2b2340"/><rect x="41" y="22" width="18" height="10" fill="#6b3a10"/><path d="M41 32c0 6-17 8-17 22v48a8 8 0 0 0 8 8h36a8 8 0 0 0 8-8V54c0-14-17-16-17-22z" fill="url(#gAmber)"/><rect x="30" y="62" width="40" height="30" rx="3" fill="#fff"/><rect x="34" y="67" width="24" height="3" rx="1.5" fill="#15121d"/><rect x="34" y="73" width="30" height="2" rx="1" fill="#9a93ab"/><rect x="34" y="78" width="18" height="2" rx="1" fill="#9a93ab"/><rect x="30" y="62" width="40" height="3" fill="#E04FC6"/><path d="M33 40c-3 4-4 8-4 14v20" stroke="rgba(255,255,255,.35)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  var caps = (function(){var s='<svg viewBox="0 0 100 110" aria-hidden="true">';for(var r=0;r<4;r++)for(var c=0;c<3;c++){var x=14+c*26,y=10+r*24;s+='<g transform="translate('+x+' '+y+') rotate('+((r+c)%2?18:-14)+' 10 6)"><rect width="22" height="11" rx="5.5" fill="#efeaf7"/><path d="M11 0h5.5a5.5 5.5 0 0 1 0 11H11z" fill="url(#gCap)"/></g>'}return s+'</svg>'})();
+  var objs = [[jar,"Pasta all'ossido di zinco · 50 g"],[bottle,"Sciroppo semplice · 200 ml"],[caps,"Melatonina 1 mg · n. 30"],[jar,"Crema all'urea 10% · 100 g"],[bottle,"Lozione minoxidil 5% · 60 ml"]];
+  var oi = 0;
+  function obj(){ var o = objs[oi++ % objs.length]; return '<div class="c obj">'+badge(oi%2===0)+o[0]+'<div class="cap">'+o[1]+'</div></div>'; }
+  function rx(){ return '<div class="c rx">'+badge()+'<div class="rp">Rp/</div><div class="ln"></div><div class="hw">Urea 10%<br>Crema O/A<br>q.b. a 100 g<br>S. 2 v/die</div><svg viewBox="0 0 80 30" aria-hidden="true"><path d="M2 22c8-14 12-16 14-8s-2 12 4 4 8-14 12-6 2 10 8 2 10-8 14-2 6 4 12-4" fill="none" stroke="#3b3550" stroke-width="1.6" stroke-linecap="round"/></svg></div>'; }
+  var nums = [["€ 11,90","crema urea · 100 g"],["€ 17,30","capsule · n. 30"],["€ 19,20","sospensione · 100 ml"],["€ 8,30","pasta · 50 g"]];
+  var ni = 0;
+  function price(){ var p = nums[ni++ % nums.length]; var h=[34,58,40,72,50,90,64]; return '<div class="c num">'+badge(true)+'<big>'+p[0]+'</big><div class="bars">'+h.map(function(x,i){return '<i style="height:'+((x+ni*7+i*5)%90+10)+'%"></i>'}).join("")+'</div><small>'+p[1]+'<br>materie · onorario · suppl.</small></div>'; }
+  function reg(){ var s='<div class="c reg">'+badge()+''; for(var i=0;i<7;i++){ s+='<div><span>0'+(141-i-ni*3)+'/26</span><em>ok</em></div>'; ni++; } return s+'</div>'; }
+  var kinds = [paper,obj,rx,paper,obj,paper,price,paper,reg,obj];
+  var plane = $("#plane");
+  if (plane){
+    var html = "", cols = 11, per = 5, k = 0;
+    for (var c = 0; c < cols; c++){
+      var cards = [];
+      for (var r = 0; r < per; r++){ cards.push(kinds[(k++ + c*3) % kinds.length]()); }
+      var set = cards.join("");
+      html += '<div class="col" style="--t:'+(70 + (c*13)%40)+'s">'+set+set+'</div>';
     }
+    plane.innerHTML = html;
   }
-  function runMap(){
-    timers.forEach(clearTimeout); timers=[];
-    buildSrc(); dstItems.forEach(function(x){x.classList.remove("done");}); cnt.textContent="0";
-    drawPaths();
-    var paths=svg.querySelectorAll("path"), n=0;
-    paths.forEach(function(p,i){
-      var go=function(){ p.classList.add("on"); dstItems[MAPIDX[cur][i]].classList.add("done"); cnt.textContent=String(++n); };
-      if(reduce) go(); else timers.push(setTimeout(go, 250+i*320));
+
+  /* ---------- contatore N. progressivo ---------- */
+  var recEl = $("#recNum"), n = 143;
+  var pad = function(x){ return ("0000"+x).slice(-4) + "/2026"; };
+  var regBody = $("#regBody");
+  var regPreps = [["Crema all'urea 10% · 100 g","L. Bianchi"],["Capsule di melatonina 1 mg · n. 30","M. Conti"],["Pasta all'ossido di zinco · 50 g","L. Bianchi"],["Sciroppo semplice · 200 ml","M. Conti"],["Lozione minoxidil 5% · 60 ml","L. Bianchi"],["Sosp. omeprazolo 2 mg/ml · 100 ml","M. Conti"]];
+  var rpi = 0, lastReg = 142, regVisible = false, heroVisible = true, lastLit = null;
+
+  function lightCard(){
+    if (!plane || RM || !heroVisible) return;
+    var vw = window.innerWidth, vh = window.innerHeight, best = null;
+    var papers = $$(".c.paper", plane);
+    var cand = papers.filter(function(el){
+      var b = el.getBoundingClientRect(), cx = b.left + b.width/2, cy = b.top + b.height/2;
+      return cx > vw*0.08 && cx < vw*0.92 && cy > vh*0.18 && cy < vh*0.82 && el !== lastLit;
     });
+    if (!cand.length) return;
+    best = cand[Math.floor(Math.random()*cand.length)];
+    if (lastLit) lastLit.classList.remove("lit");
+    var nn = best.querySelector(".nn"); if (nn) nn.textContent = "N. " + pad(n);
+    best.classList.add("lit"); lastLit = best;
   }
-  d.querySelectorAll("[data-src]").forEach(function(b){
-    b.addEventListener("click", function(){
-      d.querySelectorAll("[data-src]").forEach(function(x){ x.setAttribute("aria-pressed", String(x===b)); });
-      cur=b.getAttribute("data-src"); runMap();
+  function addRow(){
+    if (!regBody || !regVisible || lastReg >= n-1) return;
+    var p = regPreps[rpi++ % regPreps.length];
+    var row = document.createElement("div");
+    row.className = "reg-r new" + (RM ? "" : " enter");
+    lastReg = Math.min(lastReg+1, n-1);
+    row.innerHTML = '<span class="n">'+pad(lastReg)+'</span><span class="p">'+p[0]+'</span><span class="o">'+p[1]+'</span><span class="ok" aria-label="registrata"></span>';
+    regBody.insertBefore(row, regBody.firstChild);
+    var rows = $$(".reg-r", regBody);
+    if (!RM){ rows.forEach(function(r){ if (r!==row){ r.style.transition="none"; r.style.transform="translateY(-68px)"; } });
+      void regBody.offsetHeight;
+      rows.forEach(function(r){ r.style.transition=""; r.style.transform=""; });
+      requestAnimationFrame(function(){ row.classList.remove("enter"); });
+    }
+    setTimeout(function(){ row.classList.remove("new"); }, 1800);
+    while (rows.length > 6){ regBody.removeChild(rows.pop()); }
+  }
+  function step(){
+    n++;
+    if (recEl){ recEl.textContent = pad(n); if(!RM){ recEl.classList.remove("tick"); void recEl.offsetWidth; recEl.classList.add("tick"); } }
+    lightCard(); addRow();
+  }
+  setTimeout(lightCard, 900);
+  setInterval(step, 4200);
+
+  /* ---------- reveal ---------- */
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, {rootMargin:"0px 0px -8% 0px", threshold:.08}) : null;
+  $$(".reveal").forEach(function(el){ io ? io.observe(el) : el.classList.add("in"); });
+  function watch(el, fn, opt){ if (!el) return; if (!("IntersectionObserver" in window)){ fn(true); return; }
+    new IntersectionObserver(function(es){ es.forEach(function(e){ fn(e.isIntersecting, e); }); }, opt || {threshold:.35}).observe(el); }
+  watch($("#intro"), function(v){ heroVisible = v; }, {threshold:0});
+  watch($("#regBody"), function(v){ regVisible = v; }, {threshold:.2});
+
+  /* ---------- 01 editor ---------- */
+  var qty = $("#qty");
+  function onorario(q){ return q <= 50 ? 6.00 : q <= 100 ? 7.50 : q <= 250 ? 9.50 : 12.00; }
+  var shown = 11.90, raf = 0;
+  function tween(el, to){
+    cancelAnimationFrame(raf);
+    if (RM){ el.textContent = eur(to); shown = to; return; }
+    var from = shown, t0 = performance.now();
+    (function f(t){ var k = Math.min(1,(t-t0)/450), e = 1-Math.pow(1-k,3); shown = from + (to-from)*e; el.textContent = eur(shown); if (k<1) raf = requestAnimationFrame(f); })(t0);
+  }
+  function calc(){
+    if (!qty) return;
+    var q = +qty.value, m = q*0.044, o = onorario(q), s = ($("#supU").checked?2.00:0) + ($("#supC").checked?1.50:0);
+    var fmt = function(v){ return v.toFixed(1).replace(".",",") + " g"; };
+    $("#qA").textContent = fmt(q*0.10); $("#qB").textContent = fmt(q*0.05); $("#qC").textContent = "q.b. a " + q + " g";
+    $("#qtyOut").textContent = q + " g";
+    qty.setAttribute("aria-valuetext", q + " grammi");
+    qty.style.setProperty("--p", ((q-30)/(470)*100) + "%");
+    $("#tM").textContent = "€ " + eur(m); $("#tO").textContent = "€ " + eur(o); $("#tS").textContent = "€ " + eur(s);
+    tween($("#tot"), Math.round((m+o+s)*100)/100);
+  }
+  if (qty){ qty.addEventListener("input", calc); $("#supU").addEventListener("change", calc); $("#supC").addEventListener("change", calc); qty.style.setProperty("--p", ((100-30)/470*100)+"%"); }
+
+  /* ---------- 02 prezzo ---------- */
+  var P = [[4.40,7.50,0],[3.10,14.20,0],[6.80,10.40,2.00]];
+  var tabs = $$(".tabs [role=tab]"), shownBig = 11.90, raf2 = 0;
+  function setPrice(i){
+    var v = P[i], t = v[0]+v[1]+v[2];
+    tabs.forEach(function(b,j){ b.setAttribute("aria-selected", j===i); b.tabIndex = j===i ? 0 : -1; });
+    $("#sA").style.flexGrow = Math.round(v[0]*100); $("#sB").style.flexGrow = Math.round(v[1]*100); $("#sC").style.flexGrow = Math.round(v[2]*100);
+    $("#lA").textContent = "€ " + eur(v[0]); $("#lB").textContent = "€ " + eur(v[1]); $("#lC").textContent = "€ " + eur(v[2]);
+    var el = $("#pBig"); cancelAnimationFrame(raf2);
+    if (RM){ el.textContent = eur(t); shownBig = t; return; }
+    var from = shownBig, t0 = performance.now();
+    (function f(tt){ var k=Math.min(1,(tt-t0)/600), e=1-Math.pow(1-k,3); shownBig=from+(t-from)*e; el.textContent=eur(shownBig); if(k<1) raf2=requestAnimationFrame(f); })(t0);
+  }
+  tabs.forEach(function(b,i){
+    b.addEventListener("click", function(){ setPrice(i); });
+    b.addEventListener("keydown", function(e){
+      var d = e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0; if(!d) return;
+      e.preventDefault(); var j=(i+d+tabs.length)%tabs.length; tabs[j].focus(); setPrice(j);
     });
   });
-  buildSrc();
-  var rT; window.addEventListener("resize", function(){ clearTimeout(rT); rT=setTimeout(function(){ if(!mapSeen) return; drawPaths(); svg.querySelectorAll("path").forEach(function(p){p.classList.add("on");}); },150); });
 
-  /* reveal on scroll */
-  var rvs=d.querySelectorAll(".rv");
-  if("IntersectionObserver" in window && !reduce){
-    var io=new IntersectionObserver(function(es){
-      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
-    },{rootMargin:"0px 0px -8% 0px",threshold:.08});
-    rvs.forEach(function(el){ io.observe(el); });
-    var mio=new IntersectionObserver(function(es){
-      es.forEach(function(e){ if(e.isIntersecting && !mapSeen){ mapSeen=true; setTimeout(runMap, 500); mio.disconnect(); } });
-    },{threshold:.35});
-    mio.observe(map);
-  } else {
-    rvs.forEach(function(el){ el.classList.add("in"); });
-    mapSeen=true; runMap();
+  /* ---------- 03 etichetta ---------- */
+  var label = $("#label"), revBtns = $$(".revs-ctl button"), userPicked = false;
+  function setRev(r){
+    revBtns.forEach(function(b){ b.setAttribute("aria-pressed", +b.dataset.r===r); });
+    $$("#tline li").forEach(function(li){ li.classList.toggle("on", +li.dataset.r <= r); });
+    $("#lbRev").textContent = "rev. " + r;
+    var gli = $("#fxGli"), uso = $("#fxUso");
+    if (r === 1){ gli.textContent="Glicerlo"; uso.textContent="Uso interno."; gli.className="fx err"; uso.className="fx err"; }
+    else { gli.textContent="Glicerolo"; uso.textContent="Uso esterno."; gli.className = r===2 ? "fx fix" : "fx"; uso.className = r===2 ? "fx fix" : "fx"; }
+    var st = $("#stamp"); st.textContent = r===3 ? "stampata 3× · registrata" : r===2 ? "ristampa registrata" : "";
+    st.classList.toggle("on", r>1);
   }
+  revBtns.forEach(function(b){ b.addEventListener("click", function(){ userPicked = true; setRev(+b.dataset.r); }); });
+  setRev(1);
+  watch(label, function(v){
+    if (!v || !label.classList.contains("compose")) return;
+    var parts = $$(".lb-comp .ln, h3, .lb-use, .lb-foot", label);
+    if (RM){ label.classList.remove("compose"); return; }
+    parts.forEach(function(p,i){ p.style.transitionDelay = (i*0.12)+"s"; });
+    requestAnimationFrame(function(){ label.classList.remove("compose"); });
+    setTimeout(function(){ if (!userPicked) setRev(2); }, 2600);
+  }, {threshold:.45});
+
+  /* ---------- 04 lotti ---------- */
+  watch($("#lots"), function(v){
+    if (!v) return;
+    setTimeout(function(){ $("#lot1b").style.transform = "scaleX(.06)"; $("#lot1").textContent = "30 g"; }, 700);
+  }, {threshold:.5});
+
+  /* ---------- 05 import: fili ---------- */
+  var map = $("#map"), wires = $("#wires");
+  function drawWires(){
+    if (!map || !wires) return;
+    var mb = map.getBoundingClientRect(), out = "";
+    $$(".mcol.l .pill", map).forEach(function(p){
+      var t = $('.mcol.r .pill[data-id="'+p.dataset.to+'"]', map); if (!t) return;
+      var a = p.getBoundingClientRect(), b = t.getBoundingClientRect();
+      var x1 = a.right - mb.left, y1 = a.top + a.height/2 - mb.top, x2 = b.left - mb.left, y2 = b.top + b.height/2 - mb.top, mx = (x1+x2)/2;
+      out += '<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'"/>';
+    });
+    wires.setAttribute("viewBox", "0 0 "+mb.width+" "+mb.height);
+    wires.innerHTML = out;
+    $$("path", wires).forEach(function(p,i){ var L = Math.ceil(p.getTotalLength()); p.style.setProperty("--len", L); p.style.transitionDelay = (i*0.09)+"s"; });
+  }
+  drawWires();
+  var rz; window.addEventListener("resize", function(){ clearTimeout(rz); rz = setTimeout(drawWires, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWires);
+  watch(map, function(v){ if (v) map.classList.add("in"); }, {threshold:.4});
+
+  /* ---------- timeline nav ---------- */
+  var tl = $("#tl"), links = $$("a[data-sec]", tl), secs = links.map(function(a){ return document.getElementById(a.dataset.sec); });
+  var footer = $("footer"), ticking = false;
+  function onScroll(){
+    ticking = false;
+    var y = window.scrollY, vh = window.innerHeight, mid = y + vh*0.5, docH = document.documentElement.scrollHeight;
+    var active = 0;
+    secs.forEach(function(s,i){
+      var top = s.getBoundingClientRect().top + y;
+      var end = i < secs.length-1 ? secs[i+1].getBoundingClientRect().top + y : docH - vh*0.5;
+      if (i === 0){ top = 0; }
+      var p = Math.max(0, Math.min(1, (mid - (i===0 ? vh*0.5 : top)) / Math.max(1, end - (i===0 ? vh*0.5 : top))));
+      if (i === 0) p = Math.max(0, Math.min(1, y / Math.max(1, end - vh*0.5)));
+      links[i].querySelector(".bar i").style.transform = "scaleX(" + p.toFixed(3) + ")";
+      if (mid >= top) active = i;
+    });
+    var tn = document.getElementById("tlNow"), la = links[active].querySelector(".lb"); if (tn && la){ tn.textContent = la.children[0].textContent + " · " + la.children[1].textContent; }
+    links.forEach(function(a,i){ a.classList.toggle("on", i===active); if (i===active) a.setAttribute("aria-current","true"); else a.removeAttribute("aria-current"); });
+    tl.classList.toggle("docked", y > vh*0.6);
+    var fb = footer.getBoundingClientRect().top;
+    tl.classList.toggle("away", fb < vh - 40);
+  }
+  window.addEventListener("scroll", function(){ if (!ticking){ ticking = true; requestAnimationFrame(onScroll); } }, {passive:true});
+  window.addEventListener("resize", onScroll);
+  onScroll();
 })();
 </script>
 </body>

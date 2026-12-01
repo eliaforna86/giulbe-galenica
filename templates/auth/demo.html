@@ -4,6 +4,6 @@
 <p class="eyebrow">Farmacia di prova</p>
 <h1>Entra in un laboratorio <em>già avviato.</em></h1>
 <p class="muted" style="margin:0 0 24px">Creo una farmacia di esempio con preparazioni, lotti e formulario. I dati sono fittizi e puoi modificarli liberamente.</p>
-<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-ink" style="padding:12px;width:100%" type="submit">Apri la demo</button></form>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-blue" style="width:100%" type="submit">Apri la demo</button></form>
 <hr class="rule"><span class="muted">Preferisci partire dalla tua farmacia? <a href="{{ url_for('registrati') }}">Crea un account</a></span>
 {% endblock %}

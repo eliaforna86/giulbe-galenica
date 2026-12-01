@@ -19,7 +19,7 @@
   <td><input class="in num" name="f{{ f.id }}_inc" value="{{ '%.2f'|format(f.incremento)|replace('.',',') }}" style="width:90px"></td>
   <td><input class="in num" name="f{{ f.id }}_rec" value="{{ '%.2f'|format(f.recipiente)|replace('.',',') }}" style="width:90px"></td>
   <td><input class="in num" name="f{{ f.id }}_val" value="{{ f.validita_giorni }}" style="width:70px"></td></tr>{% endfor %}
-<tr style="background:#FBFAF7"><td><input class="in" name="nuova_nome" placeholder="+ Nuova forma"></td><td><select class="in" name="nuova_unita" style="width:76px">{% for u in ['g','ml','cps','n'] %}<option>{{ u }}</option>{% endfor %}</select></td>
+<tr style="background:rgba(139,92,246,.06)"><td><input class="in" name="nuova_nome" placeholder="+ Nuova forma"></td><td><select class="in" name="nuova_unita" style="width:76px">{% for u in ['g','ml','cps','n'] %}<option>{{ u }}</option>{% endfor %}</select></td>
   <td><input class="in num" name="nuova_qb" style="width:80px"></td><td><input class="in num" name="nuova_ob" style="width:96px"></td><td><input class="in num" name="nuova_qi" style="width:80px"></td><td><input class="in num" name="nuova_inc" style="width:90px"></td><td><input class="in num" name="nuova_rec" style="width:90px"></td><td></td></tr>
 </tbody></table></div></section>
 <div class="grid g2">

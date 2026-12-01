@@ -4,17 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
 <meta name="csrf-token" content="{{ csrf_token }}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315171C'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%230FA968'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C4DFF'/%3E%3Cstop offset='1' stop-color='%23E04FC6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%230B0912'/%3E%3Cpath d='M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
 {% block head %}{% endblock %}
 </head>
 <body>
 {% set ep = request.endpoint or '' %}
 <div class="shell">
   <aside class="side" id="side">
-    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">{{ mark() }}</span><span class="brand-name">{{ app_name }}</span></a>
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">{{ mark() }}</span><span class="brand-name">{% if app_name == "Giulbe Galenica" %}Giulbe<small>Galenica</small>{% else %}{{ app_name }}{% endif %}</span></a>
     <nav class="nav" aria-label="Principale">
       <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep=='dashboard' }}">{{ icon('home') }}Oggi</a>
       <a href="{{ url_for('nuova_preparazione') }}" class="{{ 'on' if ep=='nuova_preparazione' }}">{{ icon('flask') }}Nuova preparazione <span class="kbd">N</span></a>
@@ -45,6 +44,7 @@
       <button class="icon-btn menu-btn" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">{{ icon('menu') }}</button>
       <div class="crumbs">{% block crumbs %}{% endblock %}</div>
       <div class="grow"></div>
+      <span class="tc" title="Laboratorio aperto · data di oggi"><i></i>Lab <b>·</b> {{ oggi.strftime('%d.%m.%Y') }}</span>
       <form class="search" action="{{ url_for('preparazioni') }}" role="search">{{ icon('search') }}<input name="q" placeholder="Cerca n., nome, paziente, sostanza" aria-label="Cerca nel registro" id="gsearch"><span class="kbd">/</span></form>
       <a class="btn btn-ink btn-sm" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Preparazione</a>
     </header>

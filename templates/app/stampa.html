@@ -1,19 +1,19 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
 <title>Stampa {{ numero_txt(p) }} · rev. {{ e.revisione }}</title>
 <meta name="csrf-token" content="{{ csrf_token }}">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
 <style>
   @page { size: {{ t.larghezza_mm }}mm {{ t.altezza_mm }}mm; margin: 0; }
-  body{background:#E9E5DC}
-  .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 18px;background:var(--ink);color:var(--paper);font-size:14px;z-index:5}
+  html,body{background:#ECE9E3!important;color:#111;color-scheme:light}
+  .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 18px;background:#0B0912;color:#F5F2FB;font-size:14px;z-index:5;color-scheme:dark}
   .bar-top .grow{flex:1}
   .sheet{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
   .page{page-break-after:always;break-after:page}
   .page:last-child{page-break-after:auto;break-after:auto}
   .lbl{box-shadow:0 1px 2px rgba(0,0,0,.1),0 14px 30px -18px rgba(0,0,0,.4)}
   .lbl .lb-overflow{display:none}
-  @media print{ body{background:#fff} .bar-top{display:none} .sheet{padding:0;gap:0;display:block} .lbl{box-shadow:none} body *{visibility:visible} }
+  @media print{ html,body{background:#fff!important} .bar-top{display:none} .sheet{padding:0;gap:0;display:block} .lbl{box-shadow:none} body *{visibility:visible} }
 </style></head>
 <body>
 <div class="bar-top"><b>{{ numero_txt(p) }}</b> · {{ p.nome }} · rev. {{ e.revisione }} · {{ copie }} copi{{ 'a' if copie == 1 else 'e' }} · {{ t.nome }} ({{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm)<span class="grow"></span><span id="st" class="mono" style="font-size:12px;opacity:.7">registro stampa…</span><button class="btn btn-sm" onclick="window.print()">Stampa di nuovo</button><button class="btn btn-sm" onclick="window.close()">Chiudi</button></div>
