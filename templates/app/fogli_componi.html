@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Stampa su foglio A4{% endblock %}
+{% block crumbs %}<a href="{{ url_for('preparazioni') }}">Registro</a> / Foglio A4{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ preps|length }} preparazion{{ 'e' if preps|length == 1 else 'i' }} selezionat{{ 'a' if preps|length == 1 else 'e' }}</p><h1>Stampa su <em>foglio A4</em></h1>
+    <p class="sub">Le etichette vengono disposte in ordine nelle caselle libere del foglio in corso, a partire dalla prima libera o dalla casella che clicchi.</p></div>
+</div>
+{% if not preps %}<div class="card"><div class="empty">Nessuna preparazione valida selezionata. <a href="{{ url_for('preparazioni') }}">Torna al registro</a>.</div></div>
+{% elif not formati %}<div class="card"><div class="empty">Nessun formato di foglio configurato. <a href="{{ url_for('fogli_view') }}">Configura i fogli A4</a>.</div></div>
+{% else %}
+<div class="split">
+  <div class="stack">
+    <section class="card"><div class="card-h"><h2>Etichette da stampare</h2><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello etichetta"><option value="">Modello di ogni preparazione</option>{% for t in tpls %}<option value="{{ t.id }}">{{ t.nome }}</option>{% endfor %}</select></div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Preparazione</th><th>Rev.</th><th style="width:96px">Copie</th><th>Caselle</th><th>Avvisi</th></tr></thead><tbody id="righe">
+      {% for p in preps %}<tr data-i="{{ loop.index0 }}">
+        <td class="n"><span class="fa4-dot" style="--c:{{ ['var(--blue)','var(--green)','var(--amber)','var(--red)','var(--ink)'][loop.index0 % 5] }}"></span>{{ p.numero }}</td>
+        <td><b style="font-weight:600">{{ p.nome }}</b><div class="muted" style="font-size:12.5px">{{ p.paziente or '—' }}{% if p.stampata %} · <span class="tag tag-amber" style="padding:0 6px">già stampata</span>{% endif %}{% if p.stato == 'annullata' %} · <span class="tag tag-red" style="padding:0 6px">annullata</span>{% endif %}</div></td>
+        <td class="n">{{ p.revisione }}</td>
+        <td><input class="in num c-copie" type="number" min="0" max="30" value="1" aria-label="Copie {{ p.numero }}"></td>
+        <td class="mono c-pos" style="font-size:12.5px">—</td><td class="c-av"><span class="muted">…</span></td></tr>{% endfor %}
+      </tbody></table></div>
+      <div class="card-b" id="motivo-box" {{ 'hidden' if not preps|selectattr('stampata')|list }}>
+        <label class="f">Motivo della ristampa <span class="hint">per le preparazioni già stampate: resta nel registro delle stampe</span><input class="in" id="motivo" placeholder="es. Copia per il paziente"></label>
+      </div>
+    </section>
+    <div class="row" style="justify-content:flex-end;gap:10px"><a class="btn" href="{{ url_for('preparazioni') }}">Annulla</a><button class="btn btn-blue" type="button" id="go">{{ icon('print') }}Stampa sul foglio</button></div>
+  </div>
+  <aside class="stack sticky"><section class="card"><div class="card-h"><h3>Foglio in corso</h3></div><div class="card-b" id="picker"></div></section></aside>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<style>.fa4-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}</style>
+<script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/foglio_a4.js') }}?v=1"></script>
+<script>
+(function(){
+  const PREPS = {{ preps|tojson }}; const FORMATI = {{ formati|tojson }};
+  if(!PREPS.length || !FORMATI.length) return;
+  const {toast, esc} = Forma; const $=(id)=>document.getElementById(id);
+  const items = PREPS.map(p=>({id:p.id, numero:p.numero, nome:p.nome, revisione:p.revisione, copie: p.stato==='annullata'?0:1}));
+  const bloccate = new Set(); const avvisiPer = {};
+  document.querySelectorAll('#righe tr').forEach((tr)=>{ const i=+tr.dataset.i; tr.querySelector('.c-copie').value=items[i].copie;
+    tr.querySelector('.c-copie').addEventListener('input',(e)=>{ items[i].copie=Math.max(0,Math.min(30,+e.target.value||0)); picker.ridisegna(); }); });
+  const pred=(FORMATI.find(f=>f.predefinito)||FORMATI[0]).id; const last=+localStorage.getItem('giulbe_foglio')||0;
+  const picker = GiulbeFoglio.picker($('picker'), {formati:FORMATI, formatoId: FORMATI.some(f=>f.id===last)?last:pred, items, multi:true, larghezza:320,
+    onFormato:(id)=>localStorage.setItem('giulbe_foglio',id),
+    onChange:(s)=>{ document.querySelectorAll('#righe tr').forEach((tr)=>{ const pos=(s.perItem||[])[+tr.dataset.i]||[]; tr.querySelector('.c-pos').textContent = pos.length ? pos.join(', ') : '—'; }); }});
+  // avvisi per ogni preparazione (gravi bloccanti = esclusa dalla stampa)
+  PREPS.forEach(async (p, i)=>{ const cell=document.querySelectorAll('#righe tr')[i].querySelector('.c-av');
+    try{ const r=await GiulbeAvvisi.verifica({prep_id:p.id, revisione:p.revisione}); avvisiPer[p.id]=r;
+      const rilev=(r.avvisi||[]).filter(a=>a.livello!=='info');
+      if(r.bloccante){ bloccate.add(p.id); cell.innerHTML=`<span class="tag tag-red" title="${esc(r.avvisi.filter(a=>a.bloccante).map(a=>a.testo).join(' '))}">bloccata</span> <a href="/app/preparazioni/${p.id}">correggi</a>`; }
+      else cell.innerHTML = rilev.length ? `<span class="tag tag-amber" title="${esc(rilev.map(a=>a.testo).join(' '))}">${rilev.length} da verificare</span>` : '<span class="tag tag-green">ok</span>';
+    }catch(e){ cell.textContent='—'; } });
+  $('go').addEventListener('click', async ()=>{
+    const s=picker.get();
+    const sel = items.map((it,i)=>({it, pos:(s.perItem||[])[i]||[]})).filter(x=>x.it.copie>0);
+    if(!sel.length){ toast('Indica almeno una copia','err'); return; }
+    if(!s.completo){ toast('Non ci sono abbastanza caselle libere: inizia un nuovo foglio o riduci le copie','err'); return; }
+    const bl = sel.filter(x=>bloccate.has(x.it.id));
+    if(bl.length){ toast(`N. ${bl.map(x=>x.it.numero).join(', ')}: avvisi gravi bloccanti. Correggi o metti 0 copie.`,'err'); return; }
+    const conAtt = sel.filter(x=>(avvisiPer[x.it.id]?.avvisi||[]).some(a=>a.livello!=='info'));
+    if(conAtt.length && !confirm(`Ci sono dati da verificare su: ${conAtt.map(x=>'n. '+x.it.numero).join(', ')}. Procedere comunque? La conferma resta nel registro attività.`)) return;
+    for(const x of conAtt){ try{ await Forma.api('/api/avvisi/conferma',{method:'POST',json:{prep_id:x.it.id, fase:'stampa', avvisi:avvisiPer[x.it.id].avvisi.filter(a=>a.livello!=='info')}}); }catch(_){} }
+    const motivo = $('motivo') ? $('motivo').value.trim() : '';
+    if(PREPS.some(p=>p.stampata && sel.some(x=>x.it.id===p.id)) && !motivo){ toast('Indica il motivo della ristampa','err'); $('motivo').focus(); return; }
+    const q=new URLSearchParams({p: sel.map(x=>`${x.it.id}:${x.it.revisione}:${x.pos.join(',')}`).join('|'), motivo});
+    if($('tpl').value) q.set('template',$('tpl').value);
+    window.open(`/app/fogli/${s.formatoId}/stampa?${q}`,'_blank');
+  });
+  window.addEventListener('storage',(e)=>{ if(e.key==='giulbe_foglio_agg') picker.ricarica(); });
+})();
+</script>
+{% endblock %}

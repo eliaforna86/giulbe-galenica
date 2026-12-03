@@ -13,6 +13,8 @@
   .page:last-child{page-break-after:auto;break-after:auto}
   .lbl{box-shadow:0 1px 2px rgba(0,0,0,.1),0 14px 30px -18px rgba(0,0,0,.4)}
   .lbl .lb-overflow{display:none}
+  .sheet.bloccato{filter:grayscale(1) opacity(.25)}
+  @media print{ .sheet.bloccato{display:none!important} }
   @media print{ html,body{background:#fff!important} .bar-top{display:none} .sheet{padding:0;gap:0;display:block} .lbl{box-shadow:none} body *{visibility:visible} }
 </style></head>
 <body>
@@ -26,8 +28,9 @@ const dati = {{ dati|tojson }}; const tpl = {larghezza_mm: {{ t.larghezza_mm }},
 const sheet = document.getElementById('sheet');
 for (let i = 0; i < {{ copie }}; i++) { const pg = document.createElement('div'); pg.className = 'page'; const l = document.createElement('div'); pg.appendChild(l); sheet.appendChild(pg);
   FormaLabel.render(l, dati, tpl, {print: true, codice: 'FRM-{{ p.anno }}-{{ "%04d"|format(p.numero) }}-R{{ e.revisione }}'}); }
+sheet.classList.add('bloccato'); // si stampa solo dopo la registrazione (e se non ci sono avvisi gravi bloccanti)
 Forma.api('/api/stampe', {method: 'POST', json: {preparazione_id: {{ p.id }}, revisione: {{ e.revisione }}, copie: {{ copie }}, motivo: {{ motivo|tojson }}, tipo: 'etichetta'}})
-  .then(r => { document.getElementById('st').textContent = 'Registrata: ' + r.motivo; setTimeout(() => window.print(), 350); })
-  .catch(err => { document.getElementById('st').textContent = 'Stampa non registrata: ' + err.message; });
+  .then(r => { sheet.classList.remove('bloccato'); document.getElementById('st').textContent = 'Registrata: ' + r.motivo; setTimeout(() => window.print(), 350); })
+  .catch(err => { document.getElementById('st').textContent = 'Stampa non registrata: ' + err.message; document.getElementById('st').style.color = '#FF9EAA'; });
 </script>
 </body></html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Anagrafiche{% endblock %}
+{% block crumbs %}Anagrafiche / {{ 'Pazienti' if tipo == 'pazienti' else 'Medici' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ n.pazienti }} pazienti · {{ n.medici }} medici</p><h1>Anagrafiche <em>{{ 'pazienti' if tipo == 'pazienti' else 'medici' }}</em></h1>
+    <p class="sub">Nell'editor scegli paziente e medico con l'autocompletamento; un nome nuovo scritto al volo viene aggiunto qui.</p></div>
+</div>
+<div class="chips" style="margin-bottom:14px">
+  <a class="chip {{ 'on' if tipo=='pazienti' }}" href="{{ url_for('anagrafiche', tipo='pazienti') }}" style="text-decoration:none">Pazienti · {{ n.pazienti }}</a>
+  <a class="chip {{ 'on' if tipo=='medici' }}" href="{{ url_for('anagrafiche', tipo='medici') }}" style="text-decoration:none">Medici · {{ n.medici }}</a>
+</div>
+{% if tipo == 'pazienti' %}<div class="alert attenzione" style="margin-bottom:14px"><b>Privacy (GDPR):</b> registra solo i dati minimi necessari alla preparazione e alla tracciabilità. Spesso bastano le iniziali; le allergie sono dati sanitari: inseriscile solo se servono alla sicurezza della preparazione.</div>{% endif %}
+<div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+  <div class="stack">
+    <form class="card card-b row" method="get"><input type="hidden" name="tipo" value="{{ tipo }}"><input class="in" name="q" value="{{ cerca }}" placeholder="Cerca per nome{{ ' o telefono' if tipo == 'pazienti' else ' o specializzazione' }}" style="flex:1" aria-label="Cerca"><button class="btn btn-ink">Cerca</button></form>
+    <div class="card"><div class="table-wrap"><table class="t"><thead><tr>
+      {% if tipo == 'pazienti' %}<th>Paziente</th><th>Nascita</th><th>Telefono</th><th>Allergie</th>{% else %}<th>Medico</th><th>Specializzazione</th><th>N. iscrizione</th><th>Telefono</th>{% endif %}<th class="r">Preparazioni</th><th>Ultima</th></tr></thead><tbody>
+    {% for a in rows %}<tr class="link" data-href="{{ url_for('anagrafica', tipo=tipo, aid=a.id) }}">
+      <td><b style="font-weight:600">{{ a.nome }}</b></td>
+      {% if tipo == 'pazienti' %}<td class="n">{{ a.data_nascita|data or '—' }}</td><td class="muted">{{ a.telefono or '—' }}</td><td>{% if a.allergie %}<span class="tag tag-amber">{{ a.allergie }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+      {% else %}<td class="muted">{{ a.specializzazione or '—' }}</td><td class="mono muted">{{ a.iscrizione or '—' }}</td><td class="muted">{{ a.telefono or '—' }}</td>{% endif %}
+      <td class="r num">{{ a.n_prep }}</td><td class="n">{{ a.ultima|data or '—' }}</td></tr>
+    {% else %}<tr><td colspan="6"><div class="empty">Nessuna anagrafica{{ ' trovata' if cerca }}.</div></td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+  <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="tipo" value="{{ tipo }}">
+    <div class="card-h"><h3>{{ 'Nuovo paziente' if tipo == 'pazienti' else 'Nuovo medico' }}</h3></div>
+    <div class="card-b fields f2">
+      {% if tipo == 'pazienti' %}
+      <label class="f spanall">Nome o iniziali<input class="in" name="nome" required placeholder="es. M. R."></label>
+      <label class="f">Data di nascita <span class="hint">facoltativa</span><input class="in" type="date" name="data_nascita"></label>
+      <label class="f">Telefono<input class="in" name="telefono"></label>
+      <label class="f spanall">Allergie / intolleranze<input class="in" name="allergie" placeholder="es. lanolina, parabeni"></label>
+      {% else %}
+      <label class="f spanall">Nome<input class="in" name="nome" required placeholder="es. Dott. L. Bianchi"></label>
+      <label class="f">Specializzazione<input class="in" name="specializzazione"></label>
+      <label class="f">N. iscrizione Ordine<input class="in mono" name="iscrizione"></label>
+      <label class="f">Telefono<input class="in" name="telefono"></label>
+      {% endif %}
+      <label class="f spanall">Note<input class="in" name="note"></label>
+      <button class="btn btn-ink spanall">{{ icon('plus') }}Aggiungi</button>
+    </div></form>
+</div>
+{% endblock %}

@@ -6,13 +6,14 @@
   <div>
     <p class="eyebrow">N. {{ numero_txt(p) }} · {{ p.data_preparazione|data }} · {{ p.tipo|capitalize }}</p>
     <h1>{{ p.nome }}</h1>
-    <div class="row" style="margin-top:12px">{{ stato_tag(p.stato) }}<span class="tag">{{ p.forma_nome or 'Forma non indicata' }} · {{ p.quantita|num }} {{ p.unita or '' }}</span><span class="tag">rev. {{ etichette[0].revisione if etichette else 0 }}</span>{% if n_stampe %}<span class="tag">{{ n_stampe }} stamp{{ 'a' if n_stampe == 1 else 'e' }}</span>{% endif %}{% if p.origine.startswith('import') %}<span class="tag tag-amber">Importata ({{ p.origine[7:] }})</span>{% endif %}</div>
+    <div class="row" style="margin-top:12px">{{ stato_tag(p.stato) }}<span class="tag">{{ p.forma_nome or 'Forma non indicata' }} · {{ p.quantita|num }} {{ p.unita or '' }}</span><span class="tag">rev. {{ etichette[0].revisione if etichette else 0 }}</span>{% if p.id in doping_ids([p]) %}<span class="tag tag-red" title="Contiene sostanze dopanti (L. 376/2000)">{% include 'app/avvisi_doping_icon.html' %}Doping</span>{% endif %}{% if n_stampe %}<span class="tag">{{ n_stampe }} stamp{{ 'a' if n_stampe == 1 else 'e' }}</span>{% endif %}{% if p.origine.startswith('import') %}<span class="tag tag-amber">Importata ({{ p.origine[7:] }})</span>{% endif %}</div>
   </div>
   <div class="actions">
     <a class="btn" href="{{ url_for('nuova_preparazione', da=p.id) }}">{{ icon('copy') }}Duplica</a>
     <a class="btn" href="{{ url_for('foglio', pid=p.id) }}" target="_blank">{{ icon('doc') }}Foglio di lavorazione</a>
     <a class="btn" href="{{ url_for('modifica_preparazione', pid=p.id) }}">{{ icon('edit') }}Correggi dati</a>
     <a class="btn" href="{{ url_for('editor_etichetta', pid=p.id) }}">{{ icon('tag') }}Modifica etichetta</a>
+    {% if p.stato != 'annullata' %}<form method="post" action="{{ url_for('ritariffa', pid=p.id) }}" data-confirm="Ricalcolare il prezzo con la tariffa attuale? Verrà creata una nuova revisione dell'etichetta."><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn">{{ icon('euro') }}Ri-tariffa</button></form>{% endif %}
     <button class="btn btn-blue" type="button" id="btn-print">{{ icon('print') }}{{ 'Ristampa' if n_stampe else 'Stampa etichetta' }}</button>
   </div>
 </div>
@@ -45,7 +46,7 @@
 
     <section class="card"><div class="card-h"><h3>Stampe</h3><span class="r muted" style="font-size:12.5px">Ogni stampa e ristampa è registrata</span></div>
       {% if stampe %}<div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Cosa</th><th>Rev.</th><th>Copie</th><th>Motivo</th><th>Operatore</th></tr></thead><tbody>
-      {% for s in stampe %}<tr><td class="n">{{ s.created_at[:16]|replace('T',' ') }}</td><td>{{ s.tipo|capitalize }}</td><td class="n">{{ s.revisione or '—' }}</td><td class="n">{{ s.copie }}</td><td>{% if s.motivo == 'Prima stampa' %}<span class="tag tag-green">Prima stampa</span>{% else %}<span class="tag tag-amber">{{ s.motivo }}</span>{% endif %}</td><td class="muted">{{ s.operatore }}</td></tr>{% endfor %}
+      {% for s in stampe %}<tr><td class="n">{{ s.created_at[:16]|replace('T',' ') }}</td><td>{{ s.tipo|capitalize }}{% if s.modalita == 'a4' %} <span class="tag" title="Foglio A4">A4 · casell{{ 'a' if (s.posizioni|fromjson|length) == 1 else 'e' }} {{ (s.posizioni|fromjson)|join(', ') if s.posizioni else '' }}</span>{% endif %}</td><td class="n">{{ s.revisione or '—' }}</td><td class="n">{{ s.copie }}</td><td>{% if s.motivo == 'Prima stampa' %}<span class="tag tag-green">Prima stampa</span>{% else %}<span class="tag tag-amber">{{ s.motivo }}</span>{% endif %}</td><td class="muted">{{ s.operatore }}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<div class="empty" style="padding:24px">Non ancora stampata.</div>{% endif %}</section>
 
     <section class="card"><div class="card-h"><h3>Storico</h3></div><div class="list">
@@ -59,6 +60,7 @@
   </div>
 
   <aside class="stack sticky">
+    {% if p.stato != 'annullata' %}<section class="card" id="avvisi-live" hidden aria-live="polite"></section>{% endif %}
     <section class="card">
       <div class="card-h"><h3>Etichetta · rev. {{ etichette[0].revisione if etichette else '—' }}</h3><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello">{% for t in templates %}<option value="{{ t.id }}" {{ 'selected' if etichette and etichette[0].template_id == t.id }}>{{ t.nome }}</option>{% endfor %}</select></div>
       <div class="label-stage" style="border:0;border-radius:0;min-height:260px"><div id="lbl"></div></div>
@@ -69,18 +71,23 @@
   </aside>
 </div>
 
-<dialog class="dlg" id="dlg-print"><form method="dialog">
+<dialog class="dlg" id="dlg-print" style="max-width:640px;width:calc(100vw - 32px)"><form method="dialog">
   <h3 id="print-title">{{ 'Ristampa' if n_stampe else 'Stampa' }} etichetta</h3>
-  <p class="muted" style="margin:0 0 14px">{% if n_stampe %}Già stampata {{ n_stampe }} volt{{ 'a' if n_stampe == 1 else 'e' }}. Indica il motivo: resta nel registro delle stampe.{% else %}Si apre l'anteprima di stampa del browser con il formato del modello scelto.{% endif %}</p>
+  <div class="seg" role="radiogroup" aria-label="Dove stampare" style="margin:4px 0 14px">
+    <label><input type="radio" name="modo" value="rotolo" checked><span>Stampante etichette (rotolo)</span></label>
+    <label><input type="radio" name="modo" value="a4"><span>Foglio A4</span></label>
+  </div>
+  <p class="muted" style="margin:0 0 14px" id="print-help">{% if n_stampe %}Già stampata {{ n_stampe }} volt{{ 'a' if n_stampe == 1 else 'e' }}. Indica il motivo: resta nel registro delle stampe.{% else %}Si apre l'anteprima di stampa del browser con il formato del modello scelto.{% endif %}</p>
   <div class="fields f2">
-    <label class="f">Copie<input class="in num" type="number" min="1" max="50" value="1" id="copie"></label>
+    <label class="f" id="copie-box">Copie<input class="in num" type="number" min="1" max="50" value="1" id="copie"></label>
     <label class="f">Revisione<select class="in" id="rev">{% for e in etichette %}<option value="{{ e.revisione }}">rev. {{ e.revisione }}{{ ' (attuale)' if loop.first }}</option>{% endfor %}</select></label>
   </div>
+  <div id="a4-box" hidden style="margin-top:12px"></div>
   <div id="motivo-box" {{ 'hidden' if not n_stampe }} style="margin-top:14px">
     <div class="chips" style="margin-bottom:8px">{% for m in ['Inceppamento stampante','Etichetta rovinata','Copia per il paziente','Confezione aggiuntiva','Dopo correzione'] %}<button type="button" class="chip" data-m="{{ m }}">{{ m }}</button>{% endfor %}</div>
     <input class="in" id="motivo" placeholder="Motivo della ristampa">
   </div>
-  <div class="actions"><button class="btn" value="cancel">Annulla</button><button class="btn btn-blue" value="ok">{{ icon('print') }}Stampa</button></div>
+  <div class="actions"><button class="btn" value="cancel">Annulla</button><button class="btn btn-blue" value="ok" id="print-ok">{{ icon('print') }}Stampa</button></div>
 </form></dialog>
 
 <dialog class="dlg" id="dlg-annulla"><form method="post" action="{{ url_for('cambia_stato', pid=p.id) }}">
@@ -94,6 +101,8 @@
 <script>window.__D = {{ {'pid': p.id, 'revs': etichette|map(attribute='dati_json')|list, 'n_stampe': n_stampe}|tojson }};</script>
 <script>window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.larghezza_mm }}, "altezza_mm": {{ t.altezza_mm }}, "config": {{ t.config_json|fromjson|tojson }}}{{ ',' if not loop.last }}{% endfor %}];</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/foglio_a4.js') }}?v=1"></script>
 <script>
 (function(){
   const {toast, esc} = Forma; const D = window.__D; const $ = (id)=>document.getElementById(id);
@@ -108,18 +117,41 @@
     const keys=[...new Set([...Object.keys(a),...Object.keys(n)])].filter(k=>String(a[k]??'')!==String(n[k]??''));
     box.innerHTML = keys.length ? keys.map(k=>`<div><span class="mono faint">${esc(k)}</span> <del>${esc(a[k]??'∅')}</del> → <ins>${esc(n[k]??'∅')}</ins></div>`).join('') : '<span class="muted">Nessuna differenza nei testi (cambiato solo il modello).</span>';
     box.hidden=!box.hidden; }));
-  // stampa
-  const dlg=$('dlg-print');
-  function openPrint(rev){ if(rev) $('rev').value=rev; dlg.showModal(); }
-  $('btn-print').addEventListener('click',()=>openPrint());
-  document.querySelectorAll('[data-print]').forEach(b=>b.addEventListener('click',()=>openPrint(b.dataset.print)));
+  // controlli di compilazione sulla preparazione salvata (pannello laterale)
+  if(document.getElementById('avvisi-live')) GiulbeAvvisi.aggiorna({prep_id: D.pid}, null);
+  // stampa: rotolo (stampante etichette) o foglio A4 a griglia
+  const dlg=$('dlg-print'); let picker=null; let modo=localStorage.getItem('giulbe_modo_stampa')||'rotolo';
+  function setModo(m){ modo=m; dlg.querySelector(`input[name=modo][value="${m}"]`).checked=true; localStorage.setItem('giulbe_modo_stampa',m);
+    $('a4-box').hidden = m!=='a4'; $('copie-box').hidden = m==='a4';
+    $('print-help').textContent = m==='a4' ? 'Scegli il formato del foglio e la casella: le caselle già usate sul foglio in corso sono barrate. Clicca una casella per partire da lì.'
+      : (D.n_stampe ? `Già stampata ${D.n_stampe} volt${D.n_stampe===1?'a':'e'}. Indica il motivo: resta nel registro delle stampe.` : "Si apre l'anteprima di stampa del browser con il formato del modello scelto.");
+    if(m==='a4' && !picker) initA4(); else if(picker) picker.ridisegna(); }
+  async function initA4(){ $('a4-box').innerHTML='<div class="muted">Carico i formati…</div>';
+    try{ const r=await Forma.api('/api/fogli'); if(!r.formati.length){ $('a4-box').innerHTML='<div class="empty">Nessun formato di foglio: <a href="/app/fogli">configurali</a>.</div>'; return; }
+      const pred=(r.formati.find(f=>f.predefinito)||r.formati[0]).id; const last=+localStorage.getItem('giulbe_foglio')||0;
+      picker=GiulbeFoglio.picker($('a4-box'),{formati:r.formati, formatoId: r.formati.some(f=>f.id===last)?last:pred, larghezza:300, onFormato:(id)=>localStorage.setItem('giulbe_foglio',id)});
+      const cp = $('a4-box').querySelector('[data-fa="copie"]'); if(cp) cp.value = $('copie').value || 1;
+    }catch(e){ $('a4-box').innerHTML=`<div class="alert errore">${esc(e.message)}</div>`; } }
+  dlg.querySelectorAll('input[name=modo]').forEach(r=>r.addEventListener('change',()=>setModo(r.value)));
+  function openPrint(rev){ if(rev) $('rev').value=rev; setModo(modo); dlg.showModal(); if(picker) picker.ricarica(); }
+  async function verificaEApri(rev){ const ok = await GiulbeAvvisi.conferma({prep_id: D.pid, revisione: rev || $('rev').value}, {fase:'stampa', prep_id: D.pid}); if(ok) openPrint(rev); }
+  $('btn-print').addEventListener('click',()=>verificaEApri());
+  document.querySelectorAll('[data-print]').forEach(b=>b.addEventListener('click',()=>verificaEApri(b.dataset.print)));
   dlg.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{$('motivo').value=c.dataset.m;}));
+  window.addEventListener('storage',(e)=>{ if(e.key==='giulbe_foglio_agg' && picker) picker.ricarica(); });
   dlg.addEventListener('close',()=>{ if(dlg.returnValue!=='ok') return;
     const motivo = D.n_stampe ? $('motivo').value.trim() : 'Prima stampa';
     if(D.n_stampe && !motivo){ toast('Indica il motivo della ristampa','err'); setTimeout(()=>dlg.showModal(),50); return; }
-    const q=new URLSearchParams({rev:$('rev').value, template:$('tpl').value, copie:$('copie').value, motivo});
-    window.open(`/app/preparazioni/${D.pid}/stampa?${q}`,'_blank');
-    setTimeout(()=>location.reload(), 1200);
+    if(modo==='a4'){
+      const s = picker && picker.get();
+      if(!s || !s.selezione.length || !s.completo){ toast('Scegli sul foglio una casella libera per ogni copia','err'); setTimeout(()=>dlg.showModal(),50); return; }
+      const q=new URLSearchParams({p:`${D.pid}:${$('rev').value}:${s.selezione.join(',')}`, template:$('tpl').value, motivo});
+      window.open(`/app/fogli/${s.formatoId}/stampa?${q}`,'_blank');
+    } else {
+      const q=new URLSearchParams({rev:$('rev').value, template:$('tpl').value, copie:$('copie').value, motivo});
+      window.open(`/app/preparazioni/${D.pid}/stampa?${q}`,'_blank');
+    }
+    setTimeout(()=>location.reload(), 1500);
   });
   const sp=new URLSearchParams(location.search);
   if(sp.get('stampa')==='1'){ history.replaceState(null,'',location.pathname); openPrint(); }

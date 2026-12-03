@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="t">
+<title id="t">Mortaio in ceramica con pestello, flaconi in vetro ambrato e rametti di foglie su un piano di pietra</title>
+<defs>
+  <linearGradient id="amb" x1="0" x2="1">
+    <stop offset="0" stop-color="#3E1C07"/><stop offset=".16" stop-color="#7A3C10"/><stop offset=".38" stop-color="#C07A2E"/>
+    <stop offset=".55" stop-color="#9F5619"/><stop offset=".82" stop-color="#5E2B0A"/><stop offset="1" stop-color="#3A1906"/>
+  </linearGradient>
+  <linearGradient id="ambTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9A657" stop-opacity=".55"/><stop offset="1" stop-color="#E9A657" stop-opacity="0"/></linearGradient>
+  <linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#14110F"/><stop offset=".35" stop-color="#4A433D"/><stop offset=".6" stop-color="#26211E"/><stop offset="1" stop-color="#0E0C0B"/></linearGradient>
+  <linearGradient id="cer" x1="0" x2="1">
+    <stop offset="0" stop-color="#D9D1C1"/><stop offset=".22" stop-color="#F6F2EA"/><stop offset=".42" stop-color="#FFFFFF"/>
+    <stop offset=".7" stop-color="#EEE8DC"/><stop offset="1" stop-color="#C4BAA6"/>
+  </linearGradient>
+  <linearGradient id="cerV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#6B5E45" stop-opacity=".22"/></linearGradient>
+  <radialGradient id="hole" cx=".42" cy=".3" r=".8"><stop offset="0" stop-color="#EFE9DD"/><stop offset=".55" stop-color="#D8CFBE"/><stop offset="1" stop-color="#B2A790"/></radialGradient>
+  <linearGradient id="pes" x1="0" x2="1"><stop offset="0" stop-color="#CFC6B4"/><stop offset=".35" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#ECE6DA"/><stop offset="1" stop-color="#BDB29D"/></linearGradient>
+  <linearGradient id="slabTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE6D4"/><stop offset="1" stop-color="#E3D8C2"/></linearGradient>
+  <linearGradient id="slabFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D5C8AE"/><stop offset="1" stop-color="#C2B394"/></linearGradient>
+  <linearGradient id="lf1" x1="0" x2="1"><stop offset="0" stop-color="#1F5A3E"/><stop offset="1" stop-color="#3F7F58"/></linearGradient>
+  <linearGradient id="lf2" x1="0" x2="1"><stop offset="0" stop-color="#2F6E4B"/><stop offset="1" stop-color="#6FA27A"/></linearGradient>
+  <linearGradient id="lf3" x1="0" x2="1"><stop offset="0" stop-color="#4C8762"/><stop offset="1" stop-color="#9CC29C"/></linearGradient>
+  <radialGradient id="glow" cx=".62" cy=".42" r=".6"><stop offset="0" stop-color="#FFFBF1"/><stop offset="1" stop-color="#FFFBF1" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+  <filter id="softer" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+  <clipPath id="bowlClip"><path d="M300 250C302 312 352 342 386 346H454C488 342 538 312 540 250A120 26 0 0 1 300 250Z"/></clipPath>
+  <g id="leaf"><path d="M0 0C10-15 33-17 50 0 33 17 10 15 0 0Z"/><path d="M2 0C18-1 34-1 47 0" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/></g>
+</defs>
+
+<ellipse cx="400" cy="210" rx="300" ry="200" fill="url(#glow)"/>
+
+<!-- rametto dietro, sinistra -->
+<g>
+  <path d="M86 336C96 270 120 210 168 150" fill="none" stroke="#2D5E43" stroke-width="3" stroke-linecap="round"/>
+  <use href="#leaf" fill="url(#lf1)" transform="translate(98 280) rotate(-150) scale(1.15)"/>
+  <use href="#leaf" fill="url(#lf2)" transform="translate(102 262) rotate(-30) scale(1.05)"/>
+  <use href="#leaf" fill="url(#lf1)" transform="translate(118 224) rotate(-160) scale(1.05)"/>
+  <use href="#leaf" fill="url(#lf3)" transform="translate(126 206) rotate(-38)"/>
+  <use href="#leaf" fill="url(#lf2)" transform="translate(146 176) rotate(-140) scale(.9)"/>
+  <use href="#leaf" fill="url(#lf3)" transform="translate(152 168) rotate(-55) scale(.85)"/>
+  <use href="#leaf" fill="url(#lf2)" transform="translate(167 151) rotate(-80) scale(.8)"/>
+</g>
+
+<!-- rametto dietro, destra -->
+<g>
+  <path d="M590 330C584 262 560 206 520 160" fill="none" stroke="#2D5E43" stroke-width="2.6" stroke-linecap="round"/>
+  <use href="#leaf" fill="url(#lf1)" transform="translate(586 286) rotate(-28) scale(1.05)"/>
+  <use href="#leaf" fill="url(#lf2)" transform="translate(580 262) rotate(-150)"/>
+  <use href="#leaf" fill="url(#lf3)" transform="translate(566 226) rotate(-20) scale(.95)"/>
+  <use href="#leaf" fill="url(#lf1)" transform="translate(556 208) rotate(-145) scale(.95)"/>
+  <use href="#leaf" fill="url(#lf2)" transform="translate(536 178) rotate(-110) scale(.8)"/>
+</g>
+
+<!-- piano di pietra -->
+<path d="M40 336Q40 326 52 326H588Q600 326 600 336V342H40Z" fill="url(#slabTop)"/>
+<path d="M40 342H600V366Q600 378 588 378H52Q40 378 40 366Z" fill="url(#slabFront)"/>
+<path d="M40 342H600" stroke="#FFFFFF" stroke-opacity=".6"/>
+<g fill="#A8987A" opacity=".35"><circle cx="90" cy="356" r="1.2"/><circle cx="140" cy="364" r=".9"/><circle cx="230" cy="352" r="1.1"/><circle cx="310" cy="368" r=".8"/><circle cx="402" cy="358" r="1.3"/><circle cx="470" cy="366" r=".9"/><circle cx="548" cy="354" r="1.1"/><circle cx="572" cy="370" r=".8"/></g>
+
+<!-- ombre di contatto -->
+<ellipse cx="208" cy="334" rx="58" ry="7" fill="#3B2A12" opacity=".35" filter="url(#soft)"/>
+<ellipse cx="138" cy="336" rx="34" ry="5" fill="#3B2A12" opacity=".32" filter="url(#soft)"/>
+<ellipse cx="420" cy="330" rx="112" ry="9" fill="#3B2A12" opacity=".3" filter="url(#soft)"/>
+<ellipse cx="420" cy="333" rx="54" ry="4" fill="#3B2A12" opacity=".35" filter="url(#softer)"/>
+
+<!-- flacone ambrato grande -->
+<g>
+  <path d="M180 332Q170 332 170 320V198Q170 170 199 161L203 150H233L237 161Q266 170 266 198V320Q266 332 256 332Z" fill="url(#amb)"/>
+  <path d="M170 198Q170 170 199 161L203 150H233L237 161Q266 170 266 198" fill="url(#ambTop)"/>
+  <path d="M184 190Q186 176 200 170" fill="none" stroke="#FFE2B8" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+  <rect x="183" y="194" width="8" height="128" rx="4" fill="#FFE7C4" opacity=".28"/>
+  <rect x="244" y="200" width="4" height="116" rx="2" fill="#FFE7C4" opacity=".14"/>
+  <rect x="199" y="116" width="38" height="36" rx="5" fill="url(#cap)"/>
+  <g stroke="#000" stroke-opacity=".35"><path d="M205 120V148M211 120V148M217 120V148M223 120V148M229 120V148"/></g>
+  <rect x="199" y="116" width="38" height="5" rx="2.5" fill="#5A524B"/>
+  <!-- etichetta da farmacia antica -->
+  <rect x="180" y="214" width="76" height="72" rx="3" fill="#F6F0E1"/>
+  <rect x="184" y="218" width="68" height="64" rx="2" fill="none" stroke="#0F3B2C" stroke-width="1.2"/>
+  <rect x="186.5" y="220.5" width="63" height="59" rx="1.5" fill="none" stroke="#0F3B2C" stroke-width=".5"/>
+  <text x="218" y="236" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#0F3B2C">Tinct.</text>
+  <path d="M196 244H240" stroke="#0F3B2C" stroke-width=".6"/>
+  <rect x="196" y="251" width="44" height="3" rx="1.5" fill="#0F3B2C" opacity=".5"/>
+  <rect x="200" y="259" width="36" height="3" rx="1.5" fill="#0F3B2C" opacity=".3"/>
+  <text x="218" y="274" text-anchor="middle" font-family="ui-monospace,monospace" font-size="6.5" fill="#B5582E" letter-spacing=".8">Nº 014</text>
+</g>
+
+<!-- flacone contagocce piccolo -->
+<g>
+  <path d="M116 334Q108 334 108 326V262Q108 246 124 241L126 234H150L152 241Q168 246 168 262V326Q168 334 160 334Z" fill="url(#amb)"/>
+  <path d="M108 262Q108 246 124 241L126 234H150L152 241Q168 246 168 262" fill="url(#ambTop)"/>
+  <rect x="118" y="260" width="6" height="66" rx="3" fill="#FFE7C4" opacity=".3"/>
+  <rect x="124" y="222" width="28" height="14" rx="3" fill="url(#cap)"/>
+  <path d="M128 222V206Q128 188 138 188Q148 188 148 206V222Z" fill="url(#cap)"/>
+  <path d="M132 214V204Q132 194 137 193" fill="none" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="2" stroke-linecap="round"/>
+  <rect x="113" y="282" width="50" height="30" rx="2" fill="#F6F0E1"/>
+  <path d="M117 289H159M117 305H159" stroke="#0F3B2C" stroke-width=".7"/>
+  <rect x="122" y="295" width="32" height="2.6" rx="1.3" fill="#0F3B2C" opacity=".45"/>
+</g>
+
+<!-- mortaio -->
+<g transform="translate(0 -18)">
+  <ellipse cx="420" cy="250" rx="120" ry="26" fill="#F7F3EA"/>
+  <ellipse cx="420" cy="251.5" rx="107" ry="20.5" fill="url(#hole)"/>
+  <ellipse cx="420" cy="256" rx="80" ry="12" fill="#A99D85" opacity=".25" filter="url(#softer)"/>
+  <!-- pestello appoggiato sul bordo -->
+  <g transform="translate(438 266) rotate(38)">
+    <rect x="-11" y="-168" width="22" height="176" rx="11" fill="url(#pes)"/>
+    <ellipse cx="0" cy="4" rx="21" ry="24" fill="url(#pes)"/>
+    <rect x="-5" y="-160" width="4" height="150" rx="2" fill="#FFFFFF" opacity=".7"/>
+    <ellipse cx="0" cy="-160" rx="10" ry="6" fill="#FFFFFF" opacity=".5"/>
+  </g>
+  <ellipse cx="514" cy="246" rx="16" ry="5" fill="#8C7F66" opacity=".22" filter="url(#softer)"/>
+  <path d="M300 250C302 312 352 342 386 346H454C488 342 538 312 540 250A120 26 0 0 1 300 250Z" fill="url(#cer)"/>
+  <path d="M300 250C302 312 352 342 386 346H454C488 342 538 312 540 250A120 26 0 0 1 300 250Z" fill="url(#cerV)"/>
+  <g clip-path="url(#bowlClip)" fill="#9C8F74" opacity=".4">
+    <circle cx="340" cy="290" r="1"/><circle cx="372" cy="312" r="1.3"/><circle cx="398" cy="296" r=".8"/><circle cx="430" cy="322" r="1.1"/>
+    <circle cx="452" cy="300" r=".9"/><circle cx="488" cy="314" r="1.2"/><circle cx="510" cy="288" r=".9"/><circle cx="356" cy="328" r=".8"/>
+    <circle cx="470" cy="332" r="1"/><circle cx="414" cy="338" r=".8"/><circle cx="326" cy="270" r=".9"/><circle cx="528" cy="272" r="1"/>
+  </g>
+  <path d="M318 262C330 300 360 324 392 332" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity=".55" filter="url(#softer)"/>
+  <path d="M300 250A120 26 0 0 0 540 250" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+  <path d="M313 251A107 20.5 0 0 1 527 251" fill="none" stroke="#B8AD96" stroke-width="1" opacity=".6"/>
+  <!-- piede -->
+  <path d="M380 342H460L468 360Q420 367 372 360Z" fill="url(#cer)"/>
+  <path d="M372 360Q420 367 468 360" fill="none" stroke="#B3A78F" stroke-width="1"/>
+  <path d="M380 342H460" stroke="#9E927A" stroke-opacity=".45"/>
+</g>
+
+<!-- capsule sul piano -->
+<g transform="translate(520 344) rotate(-14)">
+  <rect x="-15" y="-6" width="30" height="12" rx="6" fill="#F4EEE0"/>
+  <path d="M0 -6H9A6 6 0 0 1 9 6H0Z" fill="#6E9C7A"/>
+  <rect x="-11" y="-4" width="18" height="2" rx="1" fill="#FFFFFF" opacity=".8"/>
+</g>
+<g transform="translate(552 350) rotate(22)">
+  <rect x="-14" y="-5.5" width="28" height="11" rx="5.5" fill="#F4EEE0"/>
+  <path d="M0 -5.5H8.5A5.5 5.5 0 0 1 8.5 5.5H0Z" fill="#C98B4E"/>
+  <rect x="-10" y="-3.6" width="16" height="1.8" rx=".9" fill="#FFFFFF" opacity=".8"/>
+</g>
+
+<!-- foglia caduta in primo piano -->
+<use href="#leaf" fill="url(#lf2)" transform="translate(270 350) rotate(8) scale(.9)"/>
+</svg>

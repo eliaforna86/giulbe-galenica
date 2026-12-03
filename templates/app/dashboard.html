@@ -1,13 +1,19 @@
 {% extends "base.html" %}{% from "_macros.html" import icon, stato_tag %}
 {% block title %}Oggi{% endblock %}
-{% block crumbs %}Oggi · {{ oggi.strftime('%d/%m/%Y') }}{% endblock %}
+{% block crumbs %}Oggi{% endblock %}
+{% block bell %}<a class="icon-btn bell" href="#scadenze" title="{{ scadenze|length }} lotti in scadenza · {{ scorte|length }} sotto scorta" aria-label="Scadenze e scorte">{{ icon('bell') }}{% if scadenze or scorte %}<span class="pip"></span>{% endif %}</a>{% endblock %}
 {% block content %}
+{% set giorni = ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'] %}
+{% set mesi = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'] %}
+{% set oggi_iso = oggi.isoformat() %}
+{% set scaduti = scadenze|selectattr('scadenza','lt',oggi_iso)|list %}
+
 {% if benvenuto or stats.anno == 0 %}
 <section class="welcome">
-  <div>
-    <p class="eyebrow" >Primi passi</p>
+  <div style="position:relative">
+    <p class="eyebrow">Primi passi</p>
     <h2>Il laboratorio è pronto.<br><em>Manca solo il tuo archivio.</em></h2>
-    <p style="opacity:.8;margin:0">Banca dati, tariffa e modelli di etichetta di partenza sono già caricati. Sono valori dimostrativi: verificali prima di consegnare.</p>
+    <p style="margin:0">Banca dati, tariffa e modelli di etichetta di partenza sono già caricati. Sono valori dimostrativi: verificali prima di consegnare.</p>
   </div>
   <ol>
     <li><a href="{{ url_for('impostazioni') }}">Completa i dati della farmacia per l'intestazione</a></li>
@@ -17,33 +23,100 @@
   </ol>
 </section>
 {% endif %}
+
 <div class="page-head">
-  <div><p class="eyebrow">{{ farmacia.nome }}</p><h1>Buongiorno, <em>{{ user.nome.split()[0] }}.</em></h1></div>
-  <div class="actions"><a class="btn" href="{{ url_for('formulario') }}">{{ icon('book') }}Dal formulario</a><a class="btn btn-blue" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Nuova preparazione</a></div>
-</div>
-<div class="grid g4" style="margin-bottom:18px">
-  <div class="card stat"><div class="k">Oggi</div><div class="v">{{ stats.oggi }}</div><div class="d">preparazioni allestite</div></div>
-  <div class="card stat"><div class="k">Nel {{ oggi.year }}</div><div class="v">{{ stats.anno }}</div><div class="d">nel registro</div></div>
-  <div class="card stat"><div class="k">Questo mese</div><div class="v">{{ stats.incasso|euro }}</div><div class="d">valore preparazioni</div></div>
-  <div class="card stat"><div class="k">Ristampe · 30 gg</div><div class="v">{{ stats.ristampe }}</div><div class="d">tutte tracciate con motivo</div></div>
-</div>
-<div class="split">
-  <div class="card">
-    <div class="card-h"><h2>Ultime preparazioni</h2><a class="r btn btn-sm btn-ghost" href="{{ url_for('preparazioni') }}">Registro completo →</a></div>
-    {% if recenti %}
-    <div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Preparazione</th><th>Paziente</th><th>Stato</th><th class="r">Prezzo</th></tr></thead><tbody>
-    {% for p in recenti %}<tr class="link" data-href="{{ url_for('dettaglio', pid=p.id) }}"><td class="n">{{ numero_txt(p) }}</td><td><b style="font-weight:600">{{ p.nome }}</b><div class="muted" style="font-size:12.5px">{{ p.forma_nome or '' }} · {{ p.quantita|num }} {{ p.unita or '' }} · {{ p.data_preparazione|data }}</div></td><td>{{ p.paziente or '—' }}</td><td>{{ stato_tag(p.stato) }}</td><td class="r num">{{ p.prezzo_totale|euro }}</td></tr>{% endfor %}
-    </tbody></table></div>
-    {% else %}<div class="empty"><span class="serif">Il registro è vuoto.</span>Allestisci la prima preparazione o importa l'archivio.</div>{% endif %}
+  <div>
+    <p class="eyebrow">{{ giorni[oggi.weekday()]|capitalize }} {{ oggi.day }} {{ mesi[oggi.month-1] }} · {{ farmacia.nome }}</p>
+    <h1><span id="saluto">Buongiorno</span>, <em>{{ user.nome.split()[0] }}.</em></h1>
+    <p class="sub">Il tuo laboratorio galenico, in ordine: cosa hai preparato, cosa scade, cosa manca.</p>
   </div>
+  <div class="actions dash-actions"><a class="btn" href="{{ url_for('formulario') }}">{{ icon('book') }}Dal formulario</a><a class="btn btn-blue" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Nuova preparazione</a></div>
+</div>
+
+<div class="kpis">
+  <a class="card stat ic" href="{{ url_for('preparazioni') }}"><span class="ico sage">{{ icon('mortar') }}</span><div class="k">Preparazioni oggi</div><div class="v">{{ stats.oggi }}</div><div class="d">allestite</div></a>
+  <a class="card stat ic" href="{{ url_for('preparazioni', anno=oggi.year) }}"><span class="ico sky">{{ icon('book') }}</span><div class="k">Nel registro {{ oggi.year }}</div><div class="v">{{ stats.anno }}</div><div class="d">numerate</div></a>
+  <div class="card stat ic"><span class="ico peach">{{ icon('euro') }}</span><div class="k">Valore del mese</div><div class="v">{{ stats.incasso|euro }}</div><div class="d">prezzi da tariffa</div></div>
+  <div class="card stat ic"><span class="ico mint">{{ icon('print') }}</span><div class="k">Ristampe · 30 gg</div><div class="v">{{ stats.ristampe }}</div><div class="d">tutte con motivo</div></div>
+  <a class="card stat ic" href="#scadenze"><span class="ico {{ 'red' if scaduti else 'amber' }}">{{ icon('calendar') }}</span><div class="k">Lotti in scadenza</div><div class="v">{{ scadenze|length }}{% if scadenze|length >= 6 %}+{% endif %}</div><div class="d">{% if scaduti %}{{ scaduti|length }} già scadut{{ 'o' if scaduti|length == 1 else 'i' }}{% else %}entro 60 giorni{% endif %}</div></a>
+</div>
+
+<div class="dash">
   <div class="stack">
-    <div class="card"><div class="card-h"><h3>Ultimi 14 giorni</h3><span class="r faint mono" style="font-size:12px">{{ settimana|sum(attribute='c') }} prep.</span></div>
-      <div class="card-b">{% set mx = settimana|map(attribute='c')|max %}<div class="spark" aria-label="Preparazioni per giorno">{% for d in settimana %}<i class="{{ 'zero' if d.c == 0 }}" style="height:{{ (d.c / (mx or 1) * 100)|round if d.c else 4 }}%" title="{{ d.d }}: {{ d.c }}"></i>{% endfor %}</div></div></div>
-    <div class="card"><div class="card-h"><h3>Lotti in scadenza · 60 gg</h3><a class="r btn btn-sm btn-ghost" href="{{ url_for('sostanze', filtro='scadenza') }}">Tutti</a></div>
-      <div class="list">{% for l in scadenze %}<a href="{{ url_for('sostanza', sid=l.sostanza_id) }}"><span>{{ l.nome }}<div class="faint mono" style="font-size:12px">Lotto {{ l.lotto }}</div></span><span class="r">{% if l.scadenza < oggi.isoformat() %}<span class="tag tag-red">Scaduto</span>{% else %}<span class="tag tag-amber">{{ l.scadenza|data }}</span>{% endif %}</span></a>{% else %}<div class="li muted">Nessun lotto in scadenza.</div>{% endfor %}</div></div>
-    <div class="card"><div class="card-h"><h3>Sotto scorta minima</h3><a class="r btn btn-sm btn-ghost" href="{{ url_for('sostanze', filtro='scorta') }}">Tutte</a></div>
-      <div class="list">{% for s in scorte %}<a href="{{ url_for('sostanza', sid=s.id) }}"><span>{{ s.nome }}</span><span class="r num" style="font-size:13px">{{ s.giacenza|num }} / {{ s.scorta_minima|num }} {{ s.unita }}</span></a>{% else %}<div class="li muted">Scorte in ordine.</div>{% endfor %}</div></div>
-    {% if formule %}<div class="card"><div class="card-h"><h3>Formule più usate</h3></div><div class="list">{% for fr in formule %}<a href="{{ url_for('nuova_preparazione', formula=fr.id) }}"><span>{{ fr.nome }}</span><span class="r muted" style="font-size:12.5px">Usa →</span></a>{% endfor %}</div></div>{% endif %}
+    <section class="card">
+      <div class="card-h"><h2>Preparazioni recenti</h2><a class="r btn btn-sm btn-ghost" href="{{ url_for('preparazioni') }}">Vedi registro {{ icon('arrow') }}</a></div>
+      {% if recenti %}
+      <div class="list">{% for p in recenti %}
+        <a class="prep-row" href="{{ url_for('dettaglio', pid=p.id) }}">
+          <span class="pi">{{ icon('capsule' if (p.unita or '') in ('cps','n') else ('bottle' if (p.unita or '') == 'ml' else 'jar')) }}</span>
+          <span class="nm"><b>{{ p.nome }}</b><small><span class="mono">Nº {{ numero_txt(p) }}</span> · {{ 'Paziente: ' ~ p.paziente if p.paziente else (p.forma_nome or '') ~ ' · ' ~ (p.quantita|num) ~ ' ' ~ (p.unita or '') }}</small></span>
+          <span class="r">{{ stato_tag(p.stato) }}<span class="num">{{ p.prezzo_totale|euro }}</span></span>
+        </a>{% endfor %}
+      </div>
+      {% else %}<div class="empty"><span class="serif">Il registro è vuoto.</span>Allestisci la prima preparazione o importa l'archivio.</div>{% endif %}
+    </section>
+
+    <section class="card" id="scadenze">
+      <div class="card-h">{{ icon('calendar') }}<h2>Scadenze materie prime</h2><a class="r btn btn-sm btn-ghost" href="{{ url_for('sostanze', filtro='scadenza') }}">Vedi tutte {{ icon('arrow') }}</a></div>
+      <div class="list">{% for l in scadenze %}
+        <a class="lot-row" href="{{ url_for('sostanza', sid=l.sostanza_id) }}">{{ icon('box') }}<span class="nm"><b>{{ l.nome }}</b><small>Lotto {{ l.lotto }}</small></span>
+          <span class="r">{% if l.scadenza < oggi_iso %}<span class="date-pill late" title="Scaduto">Scaduto {{ l.scadenza|data }}</span>{% else %}<span class="date-pill">{{ l.scadenza|data }}</span>{% endif %}</span></a>
+      {% else %}<div class="li muted">{{ icon('check') }} Nessun lotto in scadenza nei prossimi 60 giorni.</div>{% endfor %}</div>
+    </section>
+
+    <section class="card"><div class="card-h"><h3>Ultimi 14 giorni</h3><span class="r faint mono" style="font-size:12px">{{ settimana|sum(attribute='c') }} prep.</span></div>
+        <div class="card-b">{% set mx = settimana|map(attribute='c')|max %}
+          <div class="spark" role="img" aria-label="Preparazioni per giorno negli ultimi 14 giorni, totale {{ settimana|sum(attribute='c') }}">{% for d in settimana %}<i class="{{ 'zero' if d.c == 0 }}" style="height:{{ (d.c / (mx or 1) * 100)|round if d.c else 4 }}%" data-tip="{{ d.d|data }} · {{ d.c }} prep."></i>{% endfor %}</div>
+          <div class="spark-axis"><span>{{ settimana[0].d|data }}</span><span>oggi</span></div>
+        </div></section>
+    <section class="card">
+      <div class="card-h">{{ icon('scale') }}<h2>Sotto scorta minima</h2><a class="r btn btn-sm btn-ghost" href="{{ url_for('sostanze', filtro='scorta') }}">Tutte {{ icon('arrow') }}</a></div>
+      <div class="list">{% for s in scorte %}<a class="lot-row" href="{{ url_for('sostanza', sid=s.id) }}">{{ icon('jar') }}<span class="nm"><b>{{ s.nome }}</b><small>scorta minima {{ s.scorta_minima|num }} {{ s.unita }}</small></span><span class="r num" style="font-size:13px;color:var(--amber-ink)">{{ s.giacenza|num }} {{ s.unita }}</span></a>{% else %}<div class="li muted">Scorte in ordine.</div>{% endfor %}</div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card hero-np">
+      <div class="txt">
+        <h2>Nuova <em>preparazione</em></h2>
+        <p>Prezzo da tariffa, etichetta e numero di registro si compongono mentre scrivi la ricetta.</p>
+        <div class="row"><a class="btn btn-blue btn-lg" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Crea preparazione</a><a class="btn btn-ghost" href="{{ url_for('formulario') }}">Dal formulario</a></div>
+      </div>
+      <div class="art" aria-hidden="true"><img src="{{ url_for('static', filename='img/officina.svg') }}" alt="" width="640" height="420"></div>
+    </section>
+
+    {% if recenti %}{% set p = recenti[0] %}
+    {% set fatti = 5 if p.stato == 'consegnata' else (4 if p.stato == 'allestita' else (1 if p.stato == 'bozza' else 0)) %}
+    <section class="card flow">
+      <div class="flow-h">{{ icon('flask') }}<h3>Ultima preparazione</h3><span class="r">{{ stato_tag(p.stato) }}</span></div>
+      <ol class="stepper" style="--n:5" aria-label="Avanzamento">
+        {% for s in ['Formula','Prezzo da tariffa','Etichetta','Registro','Consegna'] %}
+        <li class="{{ 'off' if p.stato == 'annullata' else ('done' if loop.index <= fatti else ('cur' if loop.index == fatti + 1 else '')) }}">{{ s }}</li>
+        {% endfor %}
+      </ol>
+      <div class="flow-card">
+        <span class="thumb" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="jg" x1="0" x2="1"><stop offset="0" stop-color="#D9D1C1"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#CFC6B3"/></linearGradient><linearGradient id="jc" x1="0" x2="1"><stop offset="0" stop-color="#16503B"/><stop offset=".4" stop-color="#2C7457"/><stop offset="1" stop-color="#0F3B2C"/></linearGradient></defs><ellipse cx="32" cy="54" rx="20" ry="3" fill="#3B2A12" opacity=".18"/><rect x="13" y="26" width="38" height="28" rx="6" fill="url(#jg)"/><rect x="11" y="17" width="42" height="11" rx="3" fill="url(#jc)"/><rect x="19" y="34" width="26" height="12" rx="1.5" fill="#F6F0E1" stroke="#0F3B2C" stroke-width=".7"/><path d="M23 39h18M25 42.5h14" stroke="#0F3B2C" stroke-width=".9" opacity=".5"/></svg></span>
+        <div style="min-width:0"><b>{{ p.nome }}</b>
+          <div class="meta"><span class="mono" style="color:var(--terra)">Nº {{ numero_txt(p) }}</span> <span>{{ 'Magistrale' if p.tipo == 'magistrale' else 'Officinale' }}</span>{% if p.paziente %} <span>Paziente {{ p.paziente }}</span>{% endif %}{% if p.ricetta %} <span>Ricetta {{ p.ricetta }}</span>{% endif %}</div>
+          <div class="prog"><span class="track"><i style="width:{{ fatti * 20 }}%"></i></span><span class="pc">{{ fatti * 20 }}%</span></div>
+        </div>
+        <a class="btn" href="{{ url_for('dettaglio', pid=p.id) }}">{% if p.stato == 'allestita' %}{{ icon('check') }}Consegna{% else %}{{ icon('arrow') }}Apri{% endif %}</a>
+      </div>
+    </section>
+    {% endif %}
+
+    <nav class="tiles" aria-label="Accessi rapidi">
+      <a class="tile" href="{{ url_for('formulario') }}">{{ icon('book') }}<span>Formulario<small>e ricette</small></span></a>
+      <a class="tile" href="{{ url_for('sostanze') }}">{{ icon('layers') }}<span>Materie prime<small>giacenze e lotti</small></span></a>
+      <a class="tile" href="/app/tracciabilita">{{ icon('barcode') }}<span>Tracciabilità<small>per lotto</small></span></a>
+      <a class="tile" href="/app/fogli">{{ icon('print') }}<span>Fogli A4<small>etichette</small></span></a>
+      <a class="tile" href="/app/anagrafiche">{{ icon('users') }}<span>Pazienti<small>e medici</small></span></a>
+      <a class="tile" href="/app/resoconto">{{ icon('report') }}<span>Resoconto<small>e statistiche</small></span></a>
+    </nav>
+
+    <section class="card"><div class="card-h"><h3>Formule più usate</h3><a class="r btn btn-sm btn-ghost" href="{{ url_for('formulario') }}">Tutte</a></div>
+        <div class="list">{% for fr in formule %}<a class="formula-row" href="{{ url_for('nuova_preparazione', formula=fr.id) }}"><span class="fi">{{ icon('bottle') }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ fr.nome }}</span><span class="r muted" style="font-size:12.5px;white-space:nowrap">Usa {{ icon('arrow') }}</span></a>{% else %}<div class="li muted">Salva una ricetta nel formulario per ritrovarla qui.</div>{% endfor %}</div></section>
   </div>
 </div>
+<script>(function(){var h=new Date().getHours(),s=document.getElementById('saluto');if(s)s.textContent=h<13?'Buongiorno':(h<18?'Buon pomeriggio':'Buonasera');})();</script>
 {% endblock %}

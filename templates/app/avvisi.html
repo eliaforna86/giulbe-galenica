@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Avvisi di compilazione{% endblock %}
+{% block crumbs %}Impostazioni / Avvisi{% endblock %}
+{% set tit = user.ruolo == 'titolare' %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Controlli su etichetta e preparazione</p><h1>Avvisi di <em>compilazione</em></h1>
+    <p class="sub">Mentre compili, l'editor segnala cosa manca o non torna. Gli avvisi chiedono conferma; solo quelli impostati come bloccanti impediscono salvataggio e stampa, anche lato server.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('fogli_view') }}">{{ icon('print') }}Fogli A4</a></div>
+</div>
+{% if not tit %}<div class="alert attenzione" style="margin-bottom:14px">Puoi consultare le regole; solo il titolare può modificarle.</div>{% endif %}
+
+<section class="card" id="regole">
+  <div class="card-h"><h2>Regole</h2><span class="r muted" style="font-size:12.5px">Consigliato: avvisa con conferma, blocca solo i gravi</span></div>
+  <form method="post" action="{{ url_for('avvisi_salva_regole') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="table-wrap"><table class="t"><thead><tr><th>Controllo</th><th style="width:90px">Attivo</th><th style="width:150px">Livello</th><th style="width:90px">Blocca</th></tr></thead><tbody>
+    {% for r in regole %}<tr>
+      <td><b style="font-weight:600">{{ r.titolo }}</b><div class="muted" style="font-size:12.5px">{{ r.descrizione }}{% if r.livello != r.default %} · predefinito: {{ r.default }}{% endif %}</div></td>
+      <td><label class="check"><input type="checkbox" name="{{ r.codice }}_attiva" value="1" {{ 'checked' if r.attiva }} {{ 'disabled' if not tit }} aria-label="Attiva {{ r.titolo }}"></label></td>
+      <td><select class="in" name="{{ r.codice }}_livello" {{ 'disabled' if not tit }} style="padding:5px 8px" aria-label="Livello {{ r.titolo }}">
+        {% for l, t in [('info','Promemoria'),('attenzione','Attenzione'),('grave','Grave')] %}<option value="{{ l }}" {{ 'selected' if r.livello == l }}>{{ t }}</option>{% endfor %}</select></td>
+      <td><label class="check"><input type="checkbox" name="{{ r.codice }}_bloccante" value="1" {{ 'checked' if r.bloccante }} {{ 'disabled' if not tit }} aria-label="Blocca {{ r.titolo }}"></label>{% if r.bloccante %} <span class="tag tag-red" style="padding:1px 6px">blocca</span>{% endif %}</td>
+    </tr>{% endfor %}
+    </tbody></table></div>
+    {% if tit %}<div class="card-b row" style="justify-content:flex-end"><button class="btn btn-blue">{{ icon('check') }}Salva regole</button></div>{% endif %}
+  </form>
+  {% if tit %}<form method="post" action="{{ url_for('avvisi_regole_default') }}" data-confirm="Ripristinare le impostazioni consigliate per tutte le regole?" class="card-b" style="padding-top:0">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-sm btn-ghost">{{ icon('refresh') }}Ripristina le impostazioni consigliate</button></form>{% endif %}
+</section>
+
+<section class="card" id="frasi" style="margin-top:16px">
+  <div class="card-h"><h2>Frasi di avvertenza</h2><span class="r tag tag-amber">testi da verificare</span></div>
+  <form method="post" action="{{ url_for('avvisi_salva_frasi') }}" class="card-b fields f2">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <label class="f">Frase doping <span class="hint">proposta in avvertenze quando c'è una sostanza dopante (L. 376/2000)</span>
+      <textarea class="in" name="frase_doping" rows="3" {{ 'disabled' if not tit }}>{{ frasi.doping }}</textarea></label>
+    <label class="f">Frase per sostanze pericolose <span class="hint">proposta se mancano le avvertenze</span>
+      <textarea class="in" name="frase_pericolose" rows="3" {{ 'disabled' if not tit }}>{{ frasi.pericolose }}</textarea></label>
+    <p class="muted spanall" style="font-size:12.5px;margin:0">Il testo di default riprende la formula d'uso per i medicinali contenenti sostanze dopanti: verifica la formulazione e il pittogramma richiesti dalla normativa vigente prima dell'uso. Lascia vuoto per tornare al testo di default.</p>
+    {% if tit %}<div class="spanall row" style="justify-content:flex-end"><button class="btn btn-blue">{{ icon('check') }}Salva frasi</button></div>{% endif %}
+  </form>
+</section>
+
+<section class="card" id="dopanti" style="margin-top:16px">
+  <div class="card-h"><h2>Sostanze dopanti <span class="muted" style="font-weight:400">· {{ dopanti|length }}</span></h2><span class="r tag tag-amber">da verificare sulla lista ministeriale vigente</span></div>
+  <div class="card-b" style="padding-top:4px">
+    <p class="muted" style="margin:0 0 12px;font-size:13px">Le preparazioni che contengono queste sostanze hanno il simbolo {% include 'app/avvisi_doping_icon.html' %} nel registro e richiedono la frase doping in etichetta. «Solo uso sistemico» (es. corticosteroidi): l'avviso scatta solo per uso interno o rettale.</p>
+    {% if tit %}<div class="grid g2" style="gap:12px">
+      <form method="post" action="{{ url_for('avvisi_dopante') }}" class="row" style="gap:8px;align-items:flex-end">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="aggiungi">
+        <label class="f" style="flex:1;min-width:180px">Aggiungi dalla banca dati<select class="in" name="sostanza_id" required><option value="">— Scegli la sostanza —</option>{% for s in altre %}<option value="{{ s.id }}">{{ s.nome }}{% if s.cas %} · {{ s.cas }}{% endif %}</option>{% endfor %}</select></label>
+        <label class="f" style="width:170px">Quando<select class="in" name="condizione"><option value="">Sempre</option><option value="sistemico">Solo uso sistemico</option></select></label>
+        <button class="btn btn-ink">{{ icon('plus') }}Aggiungi</button>
+      </form>
+      <form method="post" action="{{ url_for('avvisi_dopanti_csv') }}" enctype="multipart/form-data" class="row" style="gap:8px;align-items:flex-end">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <label class="f" style="flex:1;min-width:180px">Importa da CSV <span class="hint">nome; CAS (; «sistemico» facoltativo)</span><input class="in" type="file" name="file" accept=".csv,text/csv,text/plain" required></label>
+        <button class="btn btn-ink">{{ icon('import') }}Importa</button>
+      </form>
+    </div>{% endif %}
+  </div>
+  {% if dopanti %}<div class="table-wrap"><table class="t"><thead><tr><th>Sostanza</th><th>CAS</th><th>Quando</th><th>Fonte</th><th class="r">Usata in</th>{% if tit %}<th></th>{% endif %}</tr></thead><tbody>
+  {% for s in dopanti %}<tr>
+    <td><a href="{{ url_for('sostanza', sid=s.id) }}"><b style="font-weight:600">{{ s.nome }}</b></a></td><td class="mono" style="font-size:12.5px">{{ s.cas or '—' }}</td>
+    <td>{% if s.dopante_condizione == 'sistemico' %}<span class="tag tag-amber">solo uso sistemico</span>{% else %}<span class="tag tag-red">sempre</span>{% endif %}</td>
+    <td class="muted" style="font-size:12.5px">{{ s.dopante_fonte or 'manuale' }}</td><td class="r num">{{ s.usi }}</td>
+    {% if tit %}<td class="r" style="white-space:nowrap">
+      <form method="post" action="{{ url_for('avvisi_dopante') }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="sostanza_id" value="{{ s.id }}"><input type="hidden" name="azione" value="condizione"><input type="hidden" name="condizione" value="{{ '' if s.dopante_condizione == 'sistemico' else 'sistemico' }}"><button class="btn btn-sm btn-ghost" title="Cambia quando scatta l'avviso">{{ 'Rendi «sempre»' if s.dopante_condizione == 'sistemico' else 'Solo sistemico' }}</button></form>
+      <form method="post" action="{{ url_for('avvisi_dopante') }}" style="display:inline" data-confirm="Togliere {{ s.nome }} dalle sostanze dopanti?"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="sostanza_id" value="{{ s.id }}"><input type="hidden" name="azione" value="togli"><button class="btn btn-sm btn-ghost btn-danger">{{ icon('x') }}Togli</button></form>
+    </td>{% endif %}</tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty" style="padding:24px">Nessuna sostanza dopante in banca dati.</div>{% endif %}
+  <div class="card-b">
+    <details><summary class="muted" style="cursor:pointer;font-size:13px">Lista base Giulbe ({{ lista_base|length }} principi attivi) — {{ fonte_base }}</summary>
+      <p style="font-size:13px;line-height:1.6;margin:10px 0">{% for n, c in lista_base %}{{ n|capitalize }}{% if c %} <span class="muted">(sistemico)</span>{% endif %}{{ ', ' if not loop.last }}{% endfor %}.</p>
+      <p class="muted" style="font-size:12.5px">Si applica solo alle sostanze già presenti in banca dati, per nome. Non sostituisce la lista ministeriale: classi (stimolanti, ormoni, beta-2 agonisti…) e sostanze cambiano con gli aggiornamenti periodici.</p>
+      {% if tit %}<form method="post" action="{{ url_for('avvisi_lista_base') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-sm">{{ icon('refresh') }}Applica di nuovo la lista base</button></form>{% endif %}
+    </details>
+  </div>
+</section>
+{% endblock %}

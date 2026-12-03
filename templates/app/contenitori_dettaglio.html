@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}{{ c.nome }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('contenitori') }}">Contenitori</a> / {{ c.nome }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">{{ TIPI_CONT.get(c.tipo, c.tipo) }}{% if c.codice %} · {{ c.codice }}{% endif %}</p><h1>{{ c.nome }}</h1>
+  <p class="sub">Giacenza <b class="num">{{ c.giacenza|num or '0' }}</b> · prezzo {{ ('€ %.3f'|format(c.prezzo))|replace('.',',') }} cad.</p></div></div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 400px">
+  <div class="stack">
+    <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="card-h"><h2>Scheda</h2></div>
+      <div class="card-b fields f3">
+        <label class="f span2">Nome<input class="in" name="nome" value="{{ c.nome }}" required></label>
+        <label class="f">Codice<input class="in mono" name="codice" value="{{ c.codice or '' }}"></label>
+        <label class="f">Tipo<select class="in" name="tipo">{% for k,v in TIPI_CONT.items() %}<option value="{{ k }}" {{ 'selected' if c.tipo==k }}>{{ v }}</option>{% endfor %}</select></label>
+        <label class="f">Capacità<input class="in num" name="capacita" value="{{ c.capacita|numin }}"></label>
+        <label class="f">Unità<select class="in" name="unita_capacita">{% for u in ['ml','g','pz'] %}<option {{ 'selected' if c.unita_capacita==u }}>{{ u }}</option>{% endfor %}</select></label>
+        <label class="f">Prezzo unitario (€)<input class="in num" name="prezzo" value="{{ c.prezzo|numin }}"></label>
+        <label class="f">Giacenza <span class="hint">rettifica inventario</span><input class="in num" name="giacenza" value="{{ c.giacenza|numin or '0' }}"></label>
+        <label class="f">Scorta minima<input class="in num" name="scorta_minima" value="{{ c.scorta_minima|numin }}"></label>
+        <label class="f">Posizione<input class="in" name="posizione" value="{{ c.posizione or '' }}"></label>
+        <label class="f span2">Note<input class="in" name="note" value="{{ c.note or '' }}"></label>
+        <label class="check"><input type="checkbox" name="attivo" {{ 'checked' if c.attivo }}> Attivo (selezionabile nell'editor)</label>
+      </div>
+      <div class="card-b" style="border-top:1px solid var(--line);display:flex;justify-content:flex-end"><button class="btn btn-ink">Salva</button></div>
+    </form>
+    <section class="card"><div class="card-h"><h3>Ultimi utilizzi</h3></div><div class="list">
+      {% for u in usi %}<a href="{{ url_for('dettaglio', pid=u.preparazione_id) }}"><span class="mono faint" style="font-size:12px;width:90px">{{ '%04d'|format(u.numero) }}/{{ u.anno }}</span><span>{{ u.nome }}<div class="faint" style="font-size:12px">{{ u.data_preparazione|data }}{% set ll = u.lotti_json|fromjson %}{% if ll %} · lotti {{ ll|map(attribute='lotto')|join(', ') }}{% endif %}</div></span><span class="r num">{{ u.quantita|num }}</span></a>{% else %}<div class="li muted">Mai usato in una preparazione.</div>{% endfor %}
+    </div></section>
+  </div>
+  <aside class="stack">
+    <section class="card"><div class="card-h"><h3>Lotti</h3></div><div class="list">
+      {% for l in lotti %}<div class="li"><span><b class="mono" style="font-size:13px">{{ l.lotto }}</b><div class="faint" style="font-size:12px">{{ l.fornitore or '—' }} · arrivo {{ l.data_arrivo|data }}{% if l.n_bolla %} · bolla {{ l.n_bolla }}{% endif %}</div></span><span class="r num">{{ l.quantita_residua|num or '0' }} / {{ l.quantita_iniziale|num }}{% if l.scadenza %}<div class="faint" style="font-size:12px">scade {{ l.scadenza|data }}</div>{% endif %}</span></div>{% else %}<div class="li muted">Nessun lotto: la giacenza è gestita a numero.</div>{% endfor %}
+    </div></section>
+    <form class="card" method="post" action="{{ url_for('contenitore_lotto', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="card-h"><h3>Carica un lotto</h3></div>
+      <div class="card-b fields f2">
+        <label class="f">Lotto<input class="in mono" name="lotto" required></label><label class="f">Quantità (pezzi)<input class="in num" name="quantita" required inputmode="decimal"></label>
+        <label class="f">Fornitore<input class="in" name="fornitore"></label><label class="f">N. bolla<input class="in mono" name="n_bolla"></label>
+        <label class="f">Data arrivo<input class="in" type="date" name="data_arrivo" value="{{ oggi.isoformat() }}"></label><label class="f">Scadenza<input class="in" type="date" name="scadenza"></label>
+        <label class="f">Prezzo unitario (€)<input class="in num" name="prezzo_unitario" inputmode="decimal"></label>
+        <label class="check" style="align-self:end"><input type="checkbox" name="aggiorna_prezzo"> Aggiorna prezzo</label>
+        <button class="btn btn-ink spanall">Carica lotto</button>
+      </div></form>
+  </aside>
+</div>
+{% endblock %}

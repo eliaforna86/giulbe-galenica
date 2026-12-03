@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, stato_tag %}
+{% block title %}{{ a.nome }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('anagrafiche', tipo=tipo) }}">Anagrafiche</a> / {{ a.nome }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">{{ 'Paziente' if tipo == 'pazienti' else 'Medico prescrittore' }} · {{ storico|length }} preparazioni</p><h1>{{ a.nome }}</h1>
+  {% if tipo == 'pazienti' and a.allergie %}<p class="sub"><span class="tag tag-amber">Allergie: {{ a.allergie }}</span></p>{% endif %}</div>
+  <div class="actions"><a class="btn btn-blue" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Nuova preparazione</a></div></div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+  <section class="card"><div class="card-h"><h2>Storico preparazioni</h2></div>
+    {% if storico %}<div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Data</th><th>Preparazione</th><th>{{ 'Medico' if tipo == 'pazienti' else 'Paziente' }}</th><th>Stato</th><th class="r">Prezzo</th></tr></thead><tbody>
+    {% for p in storico %}<tr class="link" data-href="{{ url_for('dettaglio', pid=p.id) }}"><td class="n">{{ numero_txt(p) }}</td><td class="n">{{ p.data_preparazione|data }}</td>
+      <td><b style="font-weight:600">{{ p.nome }}</b><div class="muted" style="font-size:12.5px">{{ p.forma_nome or '—' }} · {{ p.quantita|num }} {{ p.unita or '' }}</div></td>
+      <td class="muted">{{ (p.medico if tipo == 'pazienti' else p.paziente) or '—' }}</td><td>{{ stato_tag(p.stato) }}</td><td class="r num">{{ p.prezzo_totale|euro }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty">Nessuna preparazione collegata.</div>{% endif %}
+  </section>
+  <aside class="stack">
+    <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="card-h"><h3>Dati</h3></div>
+      <div class="card-b fields f2">
+        {% if tipo == 'pazienti' %}
+        <label class="f spanall">Nome o iniziali<input class="in" name="nome" value="{{ a.nome }}" required></label>
+        <label class="f">Data di nascita<input class="in" type="date" name="data_nascita" value="{{ a.data_nascita or '' }}"></label>
+        <label class="f">Telefono<input class="in" name="telefono" value="{{ a.telefono or '' }}"></label>
+        <label class="f spanall">Allergie / intolleranze<input class="in" name="allergie" value="{{ a.allergie or '' }}"></label>
+        {% else %}
+        <label class="f spanall">Nome<input class="in" name="nome" value="{{ a.nome }}" required></label>
+        <label class="f">Specializzazione<input class="in" name="specializzazione" value="{{ a.specializzazione or '' }}"></label>
+        <label class="f">N. iscrizione<input class="in mono" name="iscrizione" value="{{ a.iscrizione or '' }}"></label>
+        <label class="f">Telefono<input class="in" name="telefono" value="{{ a.telefono or '' }}"></label>
+        {% endif %}
+        <label class="f spanall">Note<input class="in" name="note" value="{{ a.note or '' }}"></label>
+        <button class="btn btn-ink spanall">Salva</button>
+      </div></form>
+    {% if user.ruolo in ('titolare','farmacista') %}<form method="post" data-confirm="Eliminare questa anagrafica? Le preparazioni restano nel registro con il nome scritto."><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="elimina"><button class="btn btn-ghost btn-sm">{{ icon('trash') }}Elimina anagrafica</button></form>{% endif %}
+    {% if tipo == 'pazienti' %}<p class="hint">Dati minimi per la tracciabilità. Il paziente può chiedere la cancellazione: le preparazioni restano nel registro obbligatorio.</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

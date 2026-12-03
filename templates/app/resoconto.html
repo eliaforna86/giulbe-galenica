@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% from "app/_magazzino.html" import tabs_magazzino %}
+{% block title %}Resoconto{% endblock %}
+{% block crumbs %}Registro / Resoconto{% endblock %}
+{% block content %}
+{% set t = d.tot %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ da|data }} – {{ al|data }}</p><h1>Resoconto <em>{{ txt|lower if tipo == 'mese' else txt }}</em></h1>
+    <p class="sub">Preparazioni non annullate nel periodo: numeri, incasso, forme, operatori, sostanze e consumi di magazzino.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('resoconto', formato='csv', **args.to_dict()) }}">{{ icon('download') }}Esporta CSV</a></div>
+</div>
+{{ tabs_magazzino('resoconto') }}
+<form class="card card-b row" method="get" style="margin-bottom:14px;align-items:flex-end;gap:12px">
+  <div class="seg" role="radiogroup" aria-label="Periodo">{% for k,l in [('mese','Mese'),('anno','Anno'),('intervallo','Intervallo')] %}<label><input type="radio" name="periodo" value="{{ k }}" {{ 'checked' if tipo==k }}><span>{{ l }}</span></label>{% endfor %}</div>
+  <label class="f">Mese<input class="in" type="month" name="mese" value="{{ args.get('mese') or da[:7] }}"></label>
+  <label class="f">Anno<select class="in" name="anno">{% for a in anni %}<option {{ 'selected' if (args.get('anno') or da[:4])|string == a|string }}>{{ a }}</option>{% endfor %}</select></label>
+  <label class="f">Dal<input class="in" type="date" name="da" value="{{ args.get('da') or da }}"></label>
+  <label class="f">Al<input class="in" type="date" name="al" value="{{ args.get('al') or al }}"></label>
+  <button class="btn btn-ink">Aggiorna</button>
+</form>
+<div class="grid g4" style="margin-bottom:14px">
+  <div class="card stat"><div class="card-b"><span class="muted" style="font-size:13px">Preparazioni</span><div class="num" style="font-size:30px;font-weight:700" id="r-n">{{ t.n }}</div><span class="faint" style="font-size:12px">{{ t.mag or 0 }} magistrali · {{ t.off or 0 }} officinali</span></div></div>
+  <div class="card stat"><div class="card-b"><span class="muted" style="font-size:13px">Incasso</span><div class="num" style="font-size:30px;font-weight:700">{{ t.incasso|euro }}</div><span class="faint" style="font-size:12px">media {{ (t.incasso / t.n if t.n else 0)|euro }}</span></div></div>
+  <div class="card stat"><div class="card-b"><span class="muted" style="font-size:13px">Con sostanze dopanti</span><div class="num" style="font-size:30px;font-weight:700">{{ d.doping|length }}</div><span class="faint" style="font-size:12px">da riportare nella trasmissione dati (da verificare)</span></div></div>
+  <div class="card stat"><div class="card-b"><span class="muted" style="font-size:13px">Annullate</span><div class="num" style="font-size:30px;font-weight:700">{{ d.annullate }}</div><span class="faint" style="font-size:12px">escluse dai totali</span></div></div>
+</div>
+{% macro barre(rows, label, val='n', fmt='n') -%}
+{%- set mx = rows|map(attribute=val)|max if rows else 1 -%}
+<div class="table-wrap"><table class="t"><thead><tr><th>{{ label }}</th><th style="width:40%"></th><th class="r">N.</th><th class="r">Incasso</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.forma or r.operatore }}</td><td><div style="height:8px;border-radius:4px;background:var(--blue);width:{{ (r[val] / (mx or 1) * 100)|round(1) }}%"></div></td><td class="r num">{{ r.n }}</td><td class="r num">{{ r.incasso|euro }}</td></tr>
+{% else %}<tr><td colspan="4"><div class="empty">Nessun dato.</div></td></tr>{% endfor %}</tbody></table></div>
+{%- endmacro %}
+<div class="grid g2" style="margin-bottom:14px">
+  <section class="card"><div class="card-h"><h3>Per forma farmaceutica</h3></div>{{ barre(d.forme, 'Forma') }}</section>
+  <section class="card"><div class="card-h"><h3>Per operatore</h3></div>{{ barre(d.operatori, 'Operatore') }}</section>
+</div>
+{% if tipo != 'mese' and d.mesi|length > 1 %}<section class="card" style="margin-bottom:14px"><div class="card-h"><h3>Per mese</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Mese</th><th class="r">Preparazioni</th><th class="r">Incasso</th></tr></thead><tbody>{% for m in d.mesi %}<tr><td class="n">{{ m.mese }}</td><td class="r num">{{ m.n }}</td><td class="r num">{{ m.incasso|euro }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<div class="grid g2" style="margin-bottom:14px">
+  <section class="card"><div class="card-h"><h3>Sostanze più usate</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Sostanza</th><th class="r">Preparazioni</th></tr></thead><tbody>
+    {% for r in d.usate %}<tr><td>{{ r.nome }}</td><td class="r num">{{ r.n }}</td></tr>{% else %}<tr><td colspan="2"><div class="empty">Nessun dato.</div></td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="card"><div class="card-h"><h3>Contenitori usati</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Contenitore</th><th class="r">Quantità</th></tr></thead><tbody>
+    {% for r in d.contenitori %}<tr><td>{{ r.nome }}</td><td class="r num">{{ r.qta|num }}</td></tr>{% else %}<tr><td colspan="2"><div class="empty">Nessun contenitore scaricato.</div></td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+<section class="card" style="margin-bottom:14px"><div class="card-h"><h3>Consumi per sostanza (scarichi dai lotti)</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Sostanza</th><th class="r">Quantità scaricata</th><th class="r">Preparazioni</th><th class="r">Valore al costo</th></tr></thead><tbody>
+  {% for r in d.consumi %}<tr class="link" data-href="{{ url_for('sostanza', sid=r.id) }}"><td>{{ r.nome }}</td><td class="r num">{{ r.qta|num }} {{ r.unita }}</td><td class="r num">{{ r.n }}</td><td class="r num">{{ r.valore|euro }}</td></tr>{% else %}<tr><td colspan="4"><div class="empty">Nessuno scarico nel periodo.</div></td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card"><div class="card-h"><h3>Preparazioni con sostanze dopanti</h3><span class="r hint">sostanze segnate «dopante» in banca dati</span></div><div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Data</th><th>Preparazione</th><th>Sostanze</th><th>Paziente</th><th>Medico</th></tr></thead><tbody>
+  {% for r in d.doping %}<tr class="link" data-href="{{ url_for('dettaglio', pid=r.pid) }}"><td class="n">{{ '%04d'|format(r.numero) }}/{{ r.anno }}</td><td class="n">{{ r.data_preparazione|data }}</td><td>{{ r.nome }}</td><td>{{ r.sostanze }}</td><td>{{ r.paziente or '—' }}</td><td class="muted">{{ r.medico or '—' }}</td></tr>{% else %}<tr><td colspan="6"><div class="empty">Nessuna nel periodo.</div></td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

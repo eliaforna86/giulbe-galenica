@@ -10,6 +10,12 @@
   let validitaTouched = false;
   let scadenzaTouched = false;
   let dirty = false;
+  // magazzino (contenitori, operazioni tecnologiche, anagrafiche): /api/magazzino/bootstrap
+  let M = { contenitori: [], operazioni: [], pazienti: [], medici: [], giacenze: {}, quarantena: {}, pericolosita: {}, ghs: {} };
+  let conts = [];          // [{contenitore_id, quantita}]
+  let ops = [];            // id operazioni tecnologiche
+  let pazienteId = null;
+  let medicoId = null;
 
   const UNITS = ['g', 'mg', 'mcg', 'ml', '%', 'gtt', 'UI'];
 
@@ -17,7 +23,7 @@
 
   // ---------------------------------------------------------- componenti
   function addRow(c = {}, focus = false) {
-    rows.push({ nome: c.nome || '', sostanza_id: c.sostanza_id || null, quantita: c.quantita ?? '', unita: c.unita || defaultUnit(), qb: !!c.qb, lotto: c.lotto || '' });
+    rows.push({ nome: c.nome || '', sostanza_id: c.sostanza_id || null, quantita: c.quantita ?? '', unita: c.unita || defaultUnit(), qb: !!c.qb, lotto: c.lotto || '', perdita: c.perdita ? String(c.perdita) : '' });
     drawRows();
     if (focus) document.querySelector(`#comps tr:last-child .c-nome`)?.focus();
   }
@@ -30,6 +36,7 @@
         <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div></td>
         <td><input class="in num c-q" value="${r.qb ? '' : esc(r.quantita === null ? '' : String(r.quantita).replace('.', ','))}" ${r.qb ? 'disabled placeholder="q.b."' : 'placeholder="0"'} inputmode="decimal" aria-label="Quantità"></td>
         <td><select class="in c-u" aria-label="Unità">${UNITS.map((u) => `<option ${u === r.unita ? 'selected' : ''}>${u}</option>`).join('')}</select></td>
+        <td><input class="in num c-p" value="${esc(String(r.perdita || '').replace('.', ','))}" placeholder="0" inputmode="decimal" aria-label="Perdita % ${i + 1}" title="Eccesso di lavorazione: si pesa teorica × (1 + perdita%)"></td>
         <td style="text-align:center"><input type="checkbox" class="c-qb" ${r.qb ? 'checked' : ''} aria-label="Quanto basta" style="width:17px;height:17px;accent-color:var(--blue)"></td>
         <td class="r num c-cost" style="font-size:13px;color:var(--muted)">—</td>
         <td><button class="icon-btn c-del" type="button" aria-label="Rimuovi"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td>
@@ -44,6 +51,7 @@
       const r = rows[+tr.dataset.i];
       if (e.target.classList.contains('c-nome')) { r.nome = e.target.value; r.sostanza_id = null; showAc(e.target, tr); }
       if (e.target.classList.contains('c-q')) r.quantita = e.target.value.replace(',', '.');
+      if (e.target.classList.contains('c-p')) r.perdita = e.target.value.replace(',', '.');
       change();
     });
     tb.addEventListener('change', (e) => {
@@ -86,7 +94,9 @@
       const i = norm(s.nome).indexOf(qv);
       const name = i >= 0 ? esc(s.nome.slice(0, i)) + '<mark>' + esc(s.nome.slice(i, i + qv.length)) + '</mark>' + esc(s.nome.slice(i + qv.length)) : esc(s.nome);
       const flags = (s.pericolosa ? ' <span class="tag tag-amber" style="padding:0 5px">P</span>' : '') + (s.stupefacente ? ' <span class="tag tag-red" style="padding:0 5px">S</span>' : '');
-      return `<div class="ac-item ${k === 0 ? 'on' : ''}" data-id="${s.id}">${name}${flags}<small>${euro(s.prezzo_grammo).replace('€ ', '€')}/${s.unita} · ${num(s.giacenza)} ${s.unita}</small></div>`;
+      const giac = M.giacenze[s.id] !== undefined ? M.giacenze[s.id] : (Object.keys(M.giacenze).length ? 0 : s.giacenza);
+      const qn = M.quarantena[s.id] ? ` · ${num(M.quarantena[s.id])} in quarantena` : '';
+      return `<div class="ac-item ${k === 0 ? 'on' : ''}" data-id="${s.id}">${name}${flags}<small>${euro(s.prezzo_grammo).replace('€ ', '€')}/${s.unita} · ${num(giac)} ${s.unita}${qn}</small></div>`;
     }).join('');
     list.hidden = false;
   }
@@ -113,7 +123,7 @@
       const c = (lastPrice.componenti || []).find((x) => x.nome === r.nome.trim());
       const cell = tr.querySelector('.c-cost');
       if (cell) cell.textContent = c && r.nome ? euro(c.costo) : '—';
-      if (r.qb && c && cell) cell.title = `q.b. = ${num(c.quantita)} ${c.unita}`;
+      if (cell) cell.title = c ? [r.qb ? `q.b. = ${num(c.quantita)} ${c.unita}` : '', c.quantita_pesata ? `da pesare ${num(c.quantita_pesata)} ${c.unita} (perdita ${num(c.perdita)}%)` : ''].filter(Boolean).join(' · ') : '';
     });
     const tot = +($('quantita').value || '0').replace(',', '.');
     const u = $('unita').value;
@@ -138,6 +148,10 @@
       paziente: v('paziente'), medico: v('medico'), ricetta: v('ricetta'), controllore: v('controllore'), note: v('note'),
       componenti: rows.filter((r) => r.nome.trim()).map((r) => ({ ...r, nome: r.nome.trim() })),
       supplementi_manuali: suppManuali, template_id: v('tpl') || null,
+      paziente_id: pazienteId, medico_id: medicoId, data_ricetta: v('data_ricetta'), data_consegna: v('data_consegna'),
+      n_confezioni: v('n_confezioni') || 1, q_confezione: v('q_confezione').replace(',', '.'),
+      contenitori: conts.filter((c) => c.contenitore_id && +c.quantita > 0).map((c) => ({ contenitore_id: +c.contenitore_id, quantita: +c.quantita })),
+      operazioni: ops.slice(),
       formula_id: (new URLSearchParams(location.search)).get('formula'),
     };
   }
@@ -149,10 +163,12 @@
       const tot = $('tot');
       const txt = euro(res.totale);
       if (tot.textContent !== txt) { tot.textContent = txt; tot.classList.remove('flashnum'); void tot.offsetWidth; tot.classList.add('flashnum'); }
-      const parts = [res.materie, res.onorario, res.supplementi, res.recipiente];
+      const onorTot = (res.onorario || 0) + (res.operazioni || 0);
+      const parts = [res.materie, onorTot, res.supplementi, res.recipiente];
       const sum = parts.reduce((a, b) => a + b, 0) || 1;
       [...$('bar').children].forEach((el, i) => { el.style.width = (parts[i] / sum * 100) + '%'; });
-      $('l-mat').textContent = euro(res.materie); $('l-on').textContent = euro(res.onorario);
+      $('l-mat').textContent = euro(res.materie); $('l-on').textContent = euro(onorTot);
+      drawRiepilogo(res);
       $('l-sup').textContent = euro(res.supplementi); $('l-rec').textContent = euro(res.recipiente);
       $('lines').innerHTML = res.righe.map((r) => `<div class="pl"><span>${esc(r.voce)}</span><small>${esc(r.dettaglio)}</small><span class="a">${euro(r.importo)}</span></div>`).join('')
         + `<div class="pl"><span><b>Totale</b></span><small>imponibile ${euro(res.imponibile)} · IVA ${euro(res.iva)}</small><span class="a"><b>${euro(res.totale)}</b></span></div>`;
@@ -163,7 +179,84 @@
     } catch (e) { $('alerts').innerHTML = `<div class="alert errore">${esc(e.message)}</div>`; }
   }, 180);
 
-  function change() { dirty = true; refreshPrice(); drawLabel(); }
+  function change() { dirty = true; refreshPrice(); drawLabel(); drawGhs(); }
+
+  // ---------------------------------------------------------- riepilogo prezzo (come Magistra)
+  function drawRiepilogo(res) {
+    const iva = B.parametri.iva_inclusa === '1' ? `IVA ${B.parametri.iva}% (inclusa)` : `IVA ${B.parametri.iva}%`;
+    const r = [['Sostanze', res.materie], ['Contenitore', res.recipiente], [res.operazioni ? 'Onorario + operazioni' : 'Onorario', (res.onorario || 0) + (res.operazioni || 0)],
+      ['Supplementi', res.supplementi], [iva, res.iva]];
+    $('riepilogo').innerHTML = r.map(([k, v]) => `<dt style="letter-spacing:0;text-transform:none;font-size:13px">${esc(k)}</dt><dd class="num" style="text-align:right">${euro(v)}</dd>`).join('')
+      + `<dt style="letter-spacing:0;text-transform:none;font-size:13px;color:var(--ink);font-weight:700">Totale${res.n_confezioni > 1 ? ` · ${res.n_confezioni} conf.` : ''}</dt><dd class="num" style="text-align:right;font-weight:700">${euro(res.totale)}</dd>`;
+  }
+
+  // ---------------------------------------------------------- pericolosità dei componenti (pittogrammi GHS)
+  function drawGhs() {
+    const box = $('ghs-comp'); if (!box) return;
+    const codici = new Set(); const frasi = [];
+    rows.forEach((r) => { const id = r.sostanza_id || (B.sostanze.find((x) => norm(x.nome) === norm(r.nome)) || {}).id; const p = id && M.pericolosita[id];
+      if (p) { p.pittogrammi.forEach((c) => codici.add(c)); if (p.frasi_h) frasi.push(p.frasi_h); } });
+    box.hidden = !codici.size && !frasi.length;
+    box.innerHTML = `<span class="muted" style="font-size:12.5px">Pericolosità dei componenti</span>` + [...codici].sort().map((c) => `<img src="/app/ghs/${c}.svg" width="30" height="30" alt="${c}" title="${c} · ${esc(M.ghs[c] || '')}">`).join('')
+      + (frasi.length ? `<span class="mono muted" style="font-size:12px">${esc([...new Set(frasi.join(' ').split(/\s+/))].join(' '))}</span>` : '');
+  }
+
+  // ---------------------------------------------------------- contenitori e operazioni
+  function drawConts() {
+    const opts = (sel) => '<option value="">— Scegli contenitore —</option>' + M.contenitori.map((c) => `<option value="${c.id}" ${String(c.id) === String(sel) ? 'selected' : ''}>${esc(c.nome)} · ${euro(c.prezzo)} · giac. ${num(c.giacenza)}</option>`).join('');
+    $('conts').innerHTML = conts.map((c, i) => `<div class="row cont-row" data-i="${i}" style="gap:8px;flex-wrap:nowrap">
+        <select class="in ct-id" aria-label="Contenitore ${i + 1}" style="flex:1">${opts(c.contenitore_id)}</select>
+        <input class="in num ct-q" value="${esc(String(c.quantita).replace('.', ','))}" inputmode="decimal" aria-label="Quantità contenitore ${i + 1}" style="width:90px">
+        <button class="icon-btn ct-del" type="button" aria-label="Rimuovi contenitore"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
+      || '<div class="muted" style="font-size:13px">Nessun contenitore scelto: si usa il recipiente fisso della forma farmaceutica.</div>';
+  }
+  function suggerisciContenitore() {
+    // proposta in base a forma e quantità per confezione (vasetto/flacone della capacità giusta)
+    const f = B.forme.find((x) => String(x.id) === $('forma').value);
+    const q = +($('q_confezione').value || $('quantita').value || '0').replace(',', '.');
+    const tipi = !f ? [] : /capsul/i.test(f.nome) ? ['barattolo'] : /lozione|soluzione|sospensione|sciroppo|colliro/i.test(f.nome) ? ['flacone'] : ['vasetto', 'tubetto'];
+    const cand = M.contenitori.filter((c) => tipi.includes(c.tipo) && (!q || !c.capacita || c.capacita >= q)).sort((a, b) => (a.capacita || 0) - (b.capacita || 0));
+    return cand[0] || M.contenitori[0];
+  }
+  function drawOps() {
+    $('ops').innerHTML = M.operazioni.map((o) => `<button type="button" class="chip ${ops.includes(o.id) ? 'on' : ''}" data-op="${o.id}" aria-pressed="${ops.includes(o.id)}">${esc(o.nome)}${o.onorario ? ` · +${euro(o.onorario)}` : ''}</button>`).join('')
+      || '<span class="muted" style="font-size:13px">Nessuna operazione configurata (Contenitori e lavorazioni).</span>';
+  }
+  function syncMultiflacone() {
+    if (!$('multiflacone').checked) return;
+    const n = +$('n_confezioni').value || 1; const q = +($('q_confezione').value || '').replace(',', '.');
+    if (q > 0) { $('quantita').value = num(n * q).replace(/\./g, ''); drawRows(); }
+  }
+
+  // ---------------------------------------------------------- paziente / medico da anagrafica
+  function anagAc(inputId, listId, elenco, onPick, sub) {
+    const inp = $(inputId), list = $(listId);
+    const show = () => {
+      const qv = norm(inp.value.trim());
+      const hits = (qv ? elenco().filter((a) => norm(a.nome).includes(qv)) : elenco()).slice(0, 8);
+      const nuovo = inp.value.trim() && !elenco().some((a) => norm(a.nome) === qv);
+      list.innerHTML = hits.map((a, k) => `<div class="ac-item ${k === 0 ? 'on' : ''}" data-id="${a.id}">${esc(a.nome)}<small>${esc(sub(a))}</small></div>`).join('')
+        + (nuovo ? `<div class="ac-item" style="cursor:default;color:var(--muted)">Nuovo: «${esc(inp.value.trim())}» sarà aggiunto all'anagrafica</div>` : '');
+      list.hidden = !list.innerHTML || document.activeElement !== inp;
+    };
+    inp.addEventListener('input', () => { onPick(null, true); show(); });
+    inp.addEventListener('focus', show);
+    inp.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 160));
+    inp.addEventListener('keydown', (e) => {
+      const items = [...list.querySelectorAll('.ac-item[data-id]')]; let on = items.findIndex((x) => x.classList.contains('on'));
+      if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); items[on]?.classList.remove('on'); items[(on + 1) % items.length].classList.add('on'); }
+      else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); items[on]?.classList.remove('on'); items[(on - 1 + items.length) % items.length].classList.add('on'); }
+      else if (e.key === 'Enter' && !list.hidden && items.length) { e.preventDefault(); const it = items[on >= 0 ? on : 0]; pickIt(+it.dataset.id); }
+      else if (e.key === 'Escape') list.hidden = true;
+    });
+    const pickIt = (id) => { const a = elenco().find((x) => x.id === id); if (!a) return; inp.value = a.nome; onPick(a); list.hidden = true; change(); };
+    list.addEventListener('mousedown', (e) => { const it = e.target.closest('.ac-item[data-id]'); if (it) { e.preventDefault(); pickIt(+it.dataset.id); } });
+  }
+  function avvisoPaziente(a) {
+    const box = $('paz-alert');
+    if (a && a.allergie) { box.hidden = false; box.innerHTML = `<div class="alert attenzione">Allergie / intolleranze di ${esc(a.nome)}: <b>${esc(a.allergie)}</b>. Verifica i componenti.</div>`; }
+    else { box.hidden = true; box.innerHTML = ''; }
+  }
 
   // ---------------------------------------------------------- etichetta (anteprima)
   function fmtDate(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
@@ -315,7 +408,8 @@
 
   // ---------------------------------------------------------- init
   async function init() {
-    B = await api('/api/bootstrap');
+    const [b, m] = await Promise.all([api('/api/bootstrap'), api('/api/magazzino/bootstrap').catch(() => null)]);
+    B = b; if (m) M = m;
     $('forma').innerHTML = '<option value="">— Scegli —</option>' + B.forme.map((f) => `<option value="${f.id}">${esc(f.nome)}</option>`).join('');
     $('tpl').innerHTML = B.templates.map((t) => `<option value="${t.id}">${esc(t.nome)}${t.utente_id ? ' · mio' : ''}</option>`).join('');
     $('supp').innerHTML = B.supplementi.filter((s) => s.condizione === 'manuale').map((s) => `<button type="button" class="chip" data-c="${esc(s.codice)}">${esc(s.descrizione)} · ${euro(s.importo)}</button>`).join('')
@@ -334,6 +428,38 @@
     document.querySelectorAll('#supp .chip[data-c]').forEach((c) => c.classList.toggle('on', suppManuali.includes(c.dataset.c)));
     (I.componenti && I.componenti.length ? I.componenti : [{}]).forEach((c) => addRow(c));
     rowEvents();
+    // confezionamento, contenitori, operazioni, anagrafiche
+    const pj = (x, d) => { try { return x ? JSON.parse(x) : d; } catch (_) { return d; } };
+    if (I.n_confezioni) $('n_confezioni').value = I.n_confezioni;
+    if (I.q_confezione) { $('q_confezione').value = String(I.q_confezione).replace('.', ','); }
+    ['data_ricetta', 'data_consegna'].forEach((k) => { if (I[k]) $(k).value = String(I[k]).slice(0, 10); });
+    conts = pj(I.contenitori_json, []).filter((c) => M.contenitori.some((x) => x.id === +c.contenitore_id));
+    ops = pj(I.operazioni_json, []).map(Number).filter((id) => M.operazioni.some((o) => o.id === id));
+    pazienteId = I.paziente_id || null; medicoId = I.medico_id || null;
+    drawConts(); drawOps();
+    anagAc('paziente', 'paziente-ac', () => M.pazienti, (a, typed) => { pazienteId = a ? a.id : null; avvisoPaziente(a || (typed ? M.pazienti.find((x) => norm(x.nome) === norm($('paziente').value.trim())) : null)); },
+      (a) => [a.data_nascita ? fmtDate(a.data_nascita) : '', a.allergie ? 'allergie: ' + a.allergie : ''].filter(Boolean).join(' · '));
+    anagAc('medico', 'medico-ac', () => M.medici, (a) => { medicoId = a ? a.id : null; }, (a) => a.specializzazione || '');
+    if (pazienteId) avvisoPaziente(M.pazienti.find((x) => x.id === pazienteId));
+    $('add-cont').addEventListener('click', () => {
+      const sug = suggerisciContenitore();
+      conts.push({ contenitore_id: sug ? sug.id : '', quantita: +$('n_confezioni').value || 1 }); drawConts(); change();
+    });
+    $('conts').addEventListener('change', (e) => { const row = e.target.closest('.cont-row'); if (!row) return; const c = conts[+row.dataset.i];
+      if (e.target.classList.contains('ct-id')) c.contenitore_id = e.target.value; });
+    $('conts').addEventListener('input', (e) => { const row = e.target.closest('.cont-row'); if (!row) return;
+      if (e.target.classList.contains('ct-q')) conts[+row.dataset.i].quantita = e.target.value.replace(',', '.'); });
+    $('conts').addEventListener('click', (e) => { const d = e.target.closest('.ct-del'); if (!d) return; conts.splice(+d.closest('.cont-row').dataset.i, 1); drawConts(); change(); });
+    $('ops').addEventListener('click', (e) => { const c = e.target.closest('.chip[data-op]'); if (!c) return; const id = +c.dataset.op;
+      ops = ops.includes(id) ? ops.filter((x) => x !== id) : [...ops, id]; c.classList.toggle('on'); c.setAttribute('aria-pressed', ops.includes(id)); change(); });
+    let nPrec = +$('n_confezioni').value || 1;
+    $('n_confezioni').addEventListener('input', () => {
+      const n = +$('n_confezioni').value || 1;
+      conts.forEach((c) => { if (+c.quantita === nPrec) c.quantita = n; }); nPrec = n; drawConts(); syncMultiflacone();
+    });
+    $('q_confezione').addEventListener('input', syncMultiflacone);
+    $('multiflacone').addEventListener('change', syncMultiflacone);
+    if (I.q_confezione && I.n_confezioni > 1) $('multiflacone').checked = true;
 
     const ed = $('editor');
     ed.addEventListener('input', (e) => { if (!e.target.closest('#comps')) change(); });
@@ -362,6 +488,7 @@
     window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
     window.addEventListener('resize', debounce(drawLabel, 100));
     if (!I.nome) $('nome').focus();
+    drawGhs();
     refreshPrice();
     dirty = false;
   }

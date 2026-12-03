@@ -7,7 +7,7 @@ OUT = os.path.join(os.path.dirname(__file__), "screens")
 errors = []
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--explicitly-allowed-ports=5061,5071,5072,5073,5080"])
     ctx = b.new_context(viewport={"width": 1440, "height": 900})
     pg = ctx.new_page()
     pg.on("console", lambda m: errors.append(f"console {m.type}: {m.text}") if m.type == "error" and "fonts.g" not in m.text else None)
@@ -99,7 +99,12 @@ with sync_playwright() as p:
     # duplica dal formulario
     pg.goto(BASE + "/app/formulario"); pg.screenshot(path=f"{OUT}/10_formulario.png", full_page=True)
     pg.click("text=Prepara →"); pg.wait_for_function("document.getElementById('tot').textContent !== '€ 0,00'")
-    pg.click("#btn-save"); pg.wait_for_url("**salvato=1*")
+    pg.click("#btn-save")
+    try:
+        pg.wait_for_selector("#av-ok", timeout=4000); pg.click("#av-ok")  # avvisi: paziente/medico mancanti → procedi
+    except Exception:
+        pass
+    pg.wait_for_url("**salvato=1*")
 
     # import Magistra-like
     pg.goto(BASE + "/app/import")

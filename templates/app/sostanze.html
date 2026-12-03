@@ -1,24 +1,26 @@
-{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% from "app/_magazzino.html" import tabs_magazzino, pittogrammi %}
 {% block title %}Materie prime{% endblock %}
 {% block crumbs %}Banca dati / Materie prime{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><p class="eyebrow">{{ rows|length }} sostanze</p><h1>Materie <em>prime</em></h1><p class="sub">Prezzi al grammo o al millilitro, lotti, scadenze e giacenze. Lo scarico avviene in automatico a ogni preparazione, dal lotto che scade prima.</p></div>
+  <div><p class="eyebrow">{{ rows|length }} sostanze</p><h1>Materie <em>prime</em></h1><p class="sub">Prezzi al grammo o al millilitro, lotti, scadenze e giacenze. Lo scarico avviene in automatico a ogni preparazione, solo dai lotti attivi e accettati, dal più vicino alla scadenza.</p></div>
   <div class="actions"><a class="btn" href="{{ url_for('aggiornamenti') }}">{{ icon('refresh') }}Aggiorna da listino</a><a class="btn btn-blue" href="{{ url_for('nuova_sostanza') }}">{{ icon('plus') }}Nuova sostanza</a></div>
 </div>
+{{ tabs_magazzino('sostanze') }}
 <form class="card card-b row" style="margin-bottom:14px">
   <input class="in" name="q" value="{{ qtxt }}" placeholder="Nome o CAS" style="flex:1;min-width:220px" aria-label="Cerca">
   <div class="seg">{% for k,l in [('','Tutte'),('scorta','Sotto scorta'),('scadenza','In scadenza'),('pericolose','Pericolose / stup.')] %}<label><input type="radio" name="filtro" value="{{ k }}" {{ 'checked' if filtro==k }} onchange="this.form.submit()"><span>{{ l }}</span></label>{% endfor %}</div>
   <button class="btn btn-ink">Cerca</button>
 </form>
-<div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Sostanza</th><th>CAS</th><th class="r">Prezzo</th><th class="r">Giacenza valida</th><th>Prossima scadenza</th><th>Note</th><th>Fonte</th></tr></thead><tbody>
+<div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Codice</th><th>Sostanza</th><th>CAS</th><th class="r">Prezzo</th><th class="r">Giacenza valida</th><th>Prossima scadenza</th><th>Note</th><th>Fonte</th></tr></thead><tbody>
 {% for s in rows %}<tr class="link" data-href="{{ url_for('sostanza', sid=s.id) }}">
-  <td><b style="font-weight:600">{{ s.nome }}</b>{% if s.ruolo_tipico == 'eccipiente' %} <span class="faint" style="font-size:12px">eccipiente</span>{% endif %}</td>
+  <td class="mono muted" style="font-size:12.5px">{{ s.codice_interno or '—' }}</td>
+  <td><b style="font-weight:600">{{ s.nome }}</b>{% if s.ruolo_tipico == 'eccipiente' %} <span class="faint" style="font-size:12px">eccipiente</span>{% endif %}{% if s.posizione %}<div class="faint" style="font-size:12px">{{ s.posizione }}</div>{% endif %}</td>
   <td class="n muted">{{ s.cas or '—' }}</td><td class="r num">{{ s.prezzo_grammo|euro if s.prezzo_grammo >= 0.01 else '€ ' ~ ('%.4f'|format(s.prezzo_grammo))|replace('.',',') }}/{{ s.unita }}</td>
   <td class="r num {{ 'muted' if not s.giacenza }}" {% if s.giacenza < (s.scorta_minima or 0) and s.giacenza > 0 %}style="color:var(--amber-ink)"{% endif %}>{{ s.giacenza|num or '0' }} {{ s.unita }}</td>
   <td>{% if s.prossima_scadenza %}{% if s.prossima_scadenza < oggi.isoformat() %}<span class="tag tag-red">Scaduto {{ s.prossima_scadenza|data }}</span>{% elif s.prossima_scadenza <= lim %}<span class="tag tag-amber">{{ s.prossima_scadenza|data }}</span>{% else %}<span class="muted num" style="font-size:13px">{{ s.prossima_scadenza|data }}</span>{% endif %}{% else %}<span class="faint">—</span>{% endif %}</td>
-  <td>{% if s.pericolosa %}<span class="tag tag-amber">Pericolosa</span> {% endif %}{% if s.stupefacente %}<span class="tag tag-red">{{ s.stupefacente }}</span>{% endif %}{% if s.dopante %}<span class="tag">Dopante</span>{% endif %}</td>
+  <td>{% if s.pericolosa %}<span class="tag tag-amber">Pericolosa</span> {% endif %}{% if s.stupefacente %}<span class="tag tag-red">{{ s.stupefacente }}</span>{% endif %}{% if s.dopante %}<span class="tag">Dopante</span>{% endif %}{% if s.pittogrammi %}<span style="display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px">{{ pittogrammi(s.pittogrammi, 20) }}</span>{% endif %}</td>
   <td class="muted" style="font-size:12.5px">{{ s.fonte }}</td></tr>
-{% else %}<tr><td colspan="7"><div class="empty">Nessuna sostanza trovata.</div></td></tr>{% endfor %}
+{% else %}<tr><td colspan="8"><div class="empty">Nessuna sostanza trovata.</div></td></tr>{% endfor %}
 </tbody></table></div></div>
 {% endblock %}

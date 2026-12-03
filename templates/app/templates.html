@@ -15,11 +15,11 @@
     <div class="card-h"><h3>{{ 'Nuovo modello' if nuovo else 'Impostazioni' }}</h3></div>
     <div class="card-b fields f2">
       <label class="f spanall">Nome<input class="in" name="nome" value="{{ 'Nuovo modello' if nuovo else sel.nome }}"></label>
-      <label class="f">Larghezza mm<input class="in num" name="larghezza_mm" value="{{ sel.larghezza_mm|num }}"></label>
-      <label class="f">Altezza mm<input class="in num" name="altezza_mm" value="{{ sel.altezza_mm|num }}"></label>
-      <label class="f">Testo pt<input class="in num" name="font_pt" value="{{ c.font_pt|num }}"></label>
-      <label class="f">Titolo pt<input class="in num" name="titolo_pt" value="{{ c.titolo_pt|num }}"></label>
-      <label class="f">Margine mm<input class="in num" name="margine_mm" value="{{ c.margine_mm|num }}"></label>
+      <label class="f">Larghezza mm<input class="in num" name="larghezza_mm" value="{{ sel.larghezza_mm|numin }}"></label>
+      <label class="f">Altezza mm<input class="in num" name="altezza_mm" value="{{ sel.altezza_mm|numin }}"></label>
+      <label class="f">Testo pt<input class="in num" name="font_pt" value="{{ c.font_pt|numin }}"></label>
+      <label class="f">Titolo pt<input class="in num" name="titolo_pt" value="{{ c.titolo_pt|numin }}"></label>
+      <label class="f">Margine mm<input class="in num" name="margine_mm" value="{{ c.margine_mm|numin }}"></label>
       <label class="f">Colonne<select class="in" name="colonne"><option value="1" {{ 'selected' if c.colonne == 1 }}>1</option><option value="2" {{ 'selected' if c.colonne == 2 }}>2</option></select></label>
       <label class="f">Colore testo<input class="in" type="color" name="accento" value="{{ c.accento }}" style="height:40px;padding:4px"></label>
       <label class="check" style="align-self:end"><input type="checkbox" name="bordo" {{ 'checked' if c.bordo }}> Bordo</label>

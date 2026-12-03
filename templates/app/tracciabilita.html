@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, stato_tag %}{% from "app/_magazzino.html" import stato_lotto, tabs_magazzino %}
+{% block title %}Tracciabilità per lotto{% endblock %}
+{% block crumbs %}Magazzino / Tracciabilità{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Richiami e verifiche</p><h1>Tracciabilità <em>per lotto</em></h1>
+    <p class="sub">Cerca un lotto di materia prima (anno + numero interno, oppure lotto del produttore o del distributore) e trova tutte le preparazioni che l'hanno usato, con paziente e medico.</p></div>
+  {% if lotti is not none and (prep or cont) %}<div class="actions"><a class="btn" href="{{ url_for('tracciabilita', anno=fl.anno, numero=fl.numero, lotto=fl.lotto, formato='csv') }}">{{ icon('download') }}Esporta CSV</a></div>{% endif %}
+</div>
+{{ tabs_magazzino('tracciabilita') }}
+<form class="card card-b" method="get" style="margin-bottom:14px">
+  <div class="fields f4">
+    <label class="f">Anno<input class="in num" name="anno" value="{{ fl.anno }}" inputmode="numeric" placeholder="{{ oggi.year }}"></label>
+    <label class="f">N. lotto interno<input class="in num" name="numero" value="{{ fl.numero }}" inputmode="numeric" placeholder="643"></label>
+    <label class="f">oppure lotto produttore / distributore<input class="in mono" name="lotto" value="{{ fl.lotto }}" placeholder="es. W2603773"></label>
+    <div class="f" style="display:flex;flex-direction:row;align-items:flex-end;gap:8px"><button class="btn btn-blue">{{ icon('search') }}Ricerca lotto</button></div>
+  </div>
+</form>
+{% if lotti is none %}
+<div class="card"><div class="empty"><span class="serif">Inserisci un lotto.</span>Per esempio anno {{ oggi.year }} e numero interno, oppure il codice stampato sul flacone del fornitore.</div></div>
+{% else %}
+  {% if lotti %}<section class="card" style="margin-bottom:14px"><div class="card-h"><h3>Lotti trovati · {{ lotti|length }}</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Anno/N.</th><th>Sostanza</th><th>Lotto prod.</th><th>Lotto distr.</th><th>Fornitore</th><th>Arrivo</th><th class="r">Disp.</th><th>Stato</th></tr></thead><tbody>
+  {% for l in lotti %}<tr class="link" data-href="{{ url_for('lotto_scheda', lid=l.id) }}"><td class="n">{{ l.anno }}/{{ '%06d'|format(l.numero_interno or 0) }}</td><td><b style="font-weight:600">{{ l.sostanza }}</b></td><td class="mono">{{ l.lotto }}</td><td class="mono muted">{{ l.lotto_distributore or '—' }}</td><td class="muted">{{ l.fornitore or l.distributore or '—' }}</td><td class="n">{{ l.data_arrivo|data }}</td><td class="r num">{{ l.quantita_residua|num or '0' }} {{ l.unita }}</td><td>{{ stato_lotto(l) }}</td></tr>{% endfor %}
+  </tbody></table></div></section>{% endif %}
+  <section class="card"><div class="card-h"><h2>Preparazioni coinvolte · {{ n_prep }}</h2><span class="r muted" style="font-size:13px">{{ n_pazienti }} pazienti distinti</span></div>
+  {% if prep or cont %}<div class="table-wrap"><table class="t" id="t-tracc"><thead><tr><th>N.</th><th>Data</th><th>Preparazione</th><th>Componente</th><th>Lotti</th><th class="r">Dal lotto</th><th>Paziente</th><th>Medico</th><th>Consegna</th><th>Stato</th></tr></thead><tbody>
+  {% for r in prep %}<tr class="link" data-href="{{ url_for('dettaglio', pid=r.pid) }}"><td class="n">{{ '%04d'|format(r.numero) }}/{{ r.anno }}</td><td class="n">{{ r.data_preparazione|data }}</td><td><b style="font-weight:600">{{ r.nome }}</b></td><td>{{ r.componente }}</td><td class="mono" style="font-size:12.5px">{{ r.lotto_txt or '—' }}</td><td class="r num">{{ r.q_lotto|num if r.q_lotto is not none else '—' }}</td><td>{{ r.paziente or '—' }}</td><td class="muted">{{ r.medico or '—' }}</td><td class="n">{{ r.data_consegna|data or '—' }}</td><td>{{ stato_tag(r.stato) }}</td></tr>{% endfor %}
+  {% for r in cont %}<tr class="link" data-href="{{ url_for('dettaglio', pid=r.pid) }}"><td class="n">{{ '%04d'|format(r.numero) }}/{{ r.anno }}</td><td class="n">{{ r.data_preparazione|data }}</td><td><b style="font-weight:600">{{ r.nome }}</b></td><td>{{ r.contenitore }} <span class="tag">contenitore</span></td><td class="mono" style="font-size:12.5px">{{ (r.lotti_json|fromjson)|map(attribute='lotto')|join(', ') }}</td><td class="r num">{{ r.quantita|num }}</td><td>{{ r.paziente or '—' }}</td><td class="muted">{{ r.medico or '—' }}</td><td>—</td><td>{{ stato_tag(r.stato) }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty">Nessuna preparazione ha usato {{ 'questi lotti' if lotti else 'un lotto con questo codice' }}.</div>{% endif %}
+  </section>
+{% endif %}
+{% endblock %}

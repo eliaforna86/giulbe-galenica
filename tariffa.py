@@ -35,6 +35,9 @@ class Risultato:
     iva: float = 0.0
     avvisi: list[str] = field(default_factory=list)
     componenti: list[dict] = field(default_factory=list)
+    operazioni: float = 0.0          # onorari aggiuntivi delle operazioni tecnologiche
+    contenitori: list[dict] = field(default_factory=list)
+    n_confezioni: int = 1
 
     def to_dict(self) -> dict:
         return {
@@ -43,6 +46,7 @@ class Risultato:
             "supplementi": self.supplementi, "recipiente": self.recipiente,
             "totale": self.totale, "imponibile": self.imponibile, "iva": self.iva,
             "avvisi": self.avvisi, "componenti": self.componenti,
+            "operazioni": self.operazioni, "contenitori": self.contenitori, "n_confezioni": self.n_confezioni,
         }
 
 
@@ -107,9 +111,22 @@ def quantita_in_unita_sostanza(quantita: float, unita: str, sostanza: dict, tota
 
 
 def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict], forma: dict | None,
-            supplementi: list[dict], parametri: dict, supplementi_manuali: list[str] | None = None) -> Risultato:
-    """Calcola il prezzo. `sostanze` è indicizzato per id e per nome minuscolo."""
+            supplementi: list[dict], parametri: dict, supplementi_manuali: list[str] | None = None,
+            contenitori: list[dict] | None = None, operazioni: list[dict] | None = None) -> Risultato:
+    """Calcola il prezzo. `sostanze` è indicizzato per id e per nome minuscolo.
+
+    Aggiunte retrocompatibili (tutte facoltative):
+      - componente["perdita"]: % di eccesso di lavorazione: si pesa (e si paga) teorica × (1 + perdita/100);
+      - prep["n_confezioni"]: numero di confezioni (multiflacone): il recipiente fisso della forma si conta per confezione;
+      - contenitori: [{"nome", "prezzo", "quantita"}] scelti dall'anagrafica: sostituiscono il recipiente fisso della forma;
+      - operazioni: [{"nome", "onorario"}] operazioni tecnologiche con eventuale onorario aggiuntivo.
+    """
     r = Risultato()
+    try:
+        n_conf = max(int(_f(prep.get("n_confezioni"), 1) or 1), 1)
+    except (TypeError, ValueError, OverflowError):
+        n_conf = 1
+    r.n_confezioni = n_conf
     passo = _f(parametri.get("arrotondamento"), 0.01)
     ricarico = _f(parametri.get("ricarico_sostanze"), 1.0) or 1.0
     totale_q = _f(prep.get("quantita"))
@@ -143,8 +160,13 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
                 qta = max(totale_q - noti, 0)
             elif not qta:
                 r.avvisi.append(f"{nome}: q.b. senza quantità totale nella stessa unità, costo non calcolato")
+        perdita = min(max(_f(c.get("perdita")), 0.0), 100.0)
         info = {"nome": nome, "quantita": round(qta, 4), "unita": unita, "qb": bool(c.get("qb")), "costo": 0.0,
                 "sostanza_id": s["id"] if s else None}
+        if perdita:
+            info["perdita"] = perdita
+            info["quantita_pesata"] = round(qta * (1 + perdita / 100.0), 4)
+            qta = qta * (1 + perdita / 100.0)
         if s is None:
             r.avvisi.append(f"{nome}: sostanza non in banca dati, costo 0 (aggiungila o correggi il nome)")
             r.componenti.append(info)
@@ -160,7 +182,8 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             ha_pericolose = True
         if s.get("stupefacente"):
             ha_stupefacenti = True
-        r.righe.append(Riga(nome, f"{_fmt(q_conv)} {s.get('unita','g')} × {_euro(_f(s.get('prezzo_grammo')))}/{s.get('unita','g')}",
+        r.righe.append(Riga(nome, f"{_fmt(q_conv)} {s.get('unita','g')} × {_euro(_f(s.get('prezzo_grammo')))}/{s.get('unita','g')}"
+                            + (f" (incl. perdita {_fmt(perdita)}%)" if perdita else ""),
                             round(costo, 4), "materia"))
 
     if forma:
@@ -177,11 +200,26 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         r.onorario = onor
         r.righe.append(Riga("Onorario professionale", dettaglio, round(onor, 2), "onorario"))
         rec = _f(forma.get("recipiente"))
-        if rec:
-            r.recipiente = rec
-            r.righe.append(Riga("Recipiente", "Contenitore e chiusura", round(rec, 2), "recipiente"))
+        if rec and not contenitori:
+            r.recipiente = rec * n_conf
+            r.righe.append(Riga("Recipiente", "Contenitore e chiusura" + (f" × {n_conf} confezioni" if n_conf > 1 else ""),
+                                round(rec * n_conf, 2), "recipiente"))
     else:
         r.avvisi.append("Forma farmaceutica non selezionata: onorario non calcolato")
+
+    for ct in contenitori or []:
+        q = _f(ct.get("quantita"), 1)
+        imp = _f(ct.get("prezzo")) * q
+        r.recipiente += imp
+        r.contenitori.append({"id": ct.get("id"), "nome": ct.get("nome"), "quantita": q, "prezzo": _f(ct.get("prezzo")),
+                              "importo": round(imp, 4)})
+        r.righe.append(Riga("Contenitore", f"{ct.get('nome', '')} · {_fmt(q)} × {_euro(_f(ct.get('prezzo')))}", round(imp, 2), "recipiente"))
+
+    for op in operazioni or []:
+        imp = _f(op.get("onorario"))
+        if imp:
+            r.operazioni += imp
+            r.righe.append(Riga("Operazione tecnologica", op.get("nome", ""), round(imp, 2), "operazione"))
 
     for s in supplementi:
         cond = s.get("condizione")
@@ -191,7 +229,7 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             r.supplementi += _f(s.get("importo"))
             r.righe.append(Riga("Supplemento", s.get("descrizione", ""), round(_f(s.get("importo")), 2), "supplemento"))
 
-    lordo = r.materie + r.onorario + r.supplementi + r.recipiente
+    lordo = r.materie + r.onorario + r.operazioni + r.supplementi + r.recipiente
     iva_pct = _f(parametri.get("iva"), 10)
     if str(parametri.get("iva_inclusa", "1")) == "1":
         r.totale = arrotonda(lordo, passo)
@@ -203,6 +241,7 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
     r.onorario = round(r.onorario, 2)
     r.supplementi = round(r.supplementi, 2)
     r.recipiente = round(r.recipiente, 2)
+    r.operazioni = round(r.operazioni, 2)
     return r
 
 

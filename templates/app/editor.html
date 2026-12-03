@@ -35,9 +35,23 @@
     <section class="card">
       <div class="card-h"><h2>Composizione</h2><span class="r muted" style="font-size:12.5px">Scrivi per cercare · <span class="kbd">↵</span> per scegliere · spunta q.b. per «quanto basta a»</span></div>
       <div class="card-b" style="padding-top:12px">
-        <div class="comp-scroll"><table class="comp-table"><thead><tr><th style="width:46%">Sostanza</th><th style="width:16%">Quantità</th><th style="width:12%">Unità</th><th style="width:9%">q.b.</th><th style="width:11%" class="r">Costo</th><th></th></tr></thead>
+        <div class="comp-scroll"><table class="comp-table"><thead><tr><th style="width:40%">Sostanza</th><th style="width:14%">Quantità</th><th style="width:11%">Unità</th><th style="width:10%" title="Perdita di lavorazione: si pesa teorica × (1 + perdita%)">Perdita %</th><th style="width:7%">q.b.</th><th style="width:11%" class="r">Costo</th><th></th></tr></thead>
         <tbody id="comps"></tbody></table></div>
         <div class="row" style="margin-top:10px"><button class="btn btn-sm" type="button" id="add-comp">{{ icon('plus') }}Aggiungi componente</button><span class="muted" style="font-size:12.5px" id="somma"></span></div>
+        <div class="row" id="ghs-comp" hidden style="margin-top:12px;gap:8px;align-items:center;border-top:1px dashed var(--line-2);padding-top:10px"></div>
+      </div>
+    </section>
+
+    <section class="card" id="sez-confezionamento">
+      <div class="card-h"><h2>Confezionamento e lavorazione</h2><span class="r muted" style="font-size:12.5px">Contenitori dal magazzino · operazioni nel foglio di lavorazione</span></div>
+      <div class="card-b fields f4">
+        <label class="f">N. confezioni<input class="in num" id="n_confezioni" inputmode="numeric" value="1"></label>
+        <label class="f">Q.tà per confezione<input class="in num" id="q_confezione" inputmode="decimal" placeholder="—"></label>
+        <label class="check span2" style="align-self:end"><input type="checkbox" id="multiflacone"> Multiflacone: quantità totale = confezioni × q.tà per confezione</label>
+        <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Contenitori <span class="hint">sostituiscono il recipiente fisso della forma</span></div>
+          <div class="stack" id="conts" style="gap:8px"></div>
+          <button class="btn btn-sm" type="button" id="add-cont" style="margin-top:8px">{{ icon('plus') }}Aggiungi contenitore</button></div>
+        <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Operazioni tecnologiche</div><div class="chips" id="ops"></div></div>
       </div>
     </section>
 
@@ -56,9 +70,12 @@
     <section class="card">
       <div class="card-h"><h2>Ricetta e consegna</h2></div>
       <div class="card-b fields f3">
-        <label class="f">Paziente <span class="hint">bastano le iniziali</span><input class="in" id="paziente" autocomplete="off"></label>
-        <label class="f">Medico prescrittore<input class="in" id="medico" autocomplete="off"></label>
-        <label class="f">Rif. ricetta<input class="in" id="ricetta" placeholder="n. o data"></label>
+        <label class="f ac">Paziente <span class="hint">bastano le iniziali · da anagrafica</span><input class="in" id="paziente" autocomplete="off" role="combobox" aria-autocomplete="list"><div class="ac-list" id="paziente-ac" hidden></div></label>
+        <label class="f ac">Medico prescrittore<input class="in" id="medico" autocomplete="off" role="combobox" aria-autocomplete="list"><div class="ac-list" id="medico-ac" hidden></div></label>
+        <label class="f">Rif. ricetta<input class="in" id="ricetta" placeholder="n. ricetta"></label>
+        <div class="spanall" id="paz-alert" hidden></div>
+        <label class="f">Data ricetta<input class="in" type="date" id="data_ricetta"></label>
+        <label class="f">Data di consegna<input class="in" type="date" id="data_consegna"></label>
         <label class="f">Controllo eseguito da<input class="in" id="controllore"></label>
         <label class="f span2">Note interne<input class="in" id="note"></label>
         <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Supplementi da applicare a mano</div><div class="chips" id="supp"></div></div>
@@ -72,6 +89,7 @@
       <div class="tot"><span class="v num" id="tot">€ 0,00</span></div>
       <div class="bar" id="bar"><i style="background:var(--ink)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Materie <b class="num" id="l-mat"></b></span><span><i style="background:var(--blue)"></i>Onorario <b class="num" id="l-on"></b></span><span><i style="background:var(--amber)"></i>Suppl. <b class="num" id="l-sup"></b></span><span><i style="background:var(--green)"></i>Recip. <b class="num" id="l-rec"></b></span></div>
+      <dl class="kv" id="riepilogo" style="grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:13.5px"></dl>
       <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
       <div class="alerts" id="alerts"></div>
     </section>
@@ -109,5 +127,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=4"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=5"></script>
 {% endblock %}

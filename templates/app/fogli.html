@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Fogli A4 per etichette{% endblock %}
+{% block crumbs %}Impostazioni / Fogli A4{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Stampa su stampante normale</p><h1>Fogli <em>A4</em> per etichette</h1>
+    <p class="sub">Formati di fogli adesivi a griglia. Per ogni formato l'app ricorda il foglio in corso: le caselle già usate restano segnate e alla stampa successiva propone la prima libera.</p></div>
+  {% if user.ruolo in ('titolare','farmacista') %}<div class="actions"><a class="btn btn-blue" href="{{ url_for('foglio_nuovo') }}">{{ icon('plus') }}Formato personalizzato</a></div>{% endif %}
+</div>
+<div class="grid g2" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))">
+{% for f in formati %}{% set s = stati[f.id] %}
+  <section class="card">
+    <div class="card-h"><h3>{{ f.nome }}</h3>{% if f.predefinito %}<span class="r tag tag-green">predefinito</span>{% elif not f.sistema %}<span class="r tag tag-blue">personalizzato</span>{% endif %}</div>
+    <div class="card-b" style="display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:start">
+      <div class="fa4-mini" data-id="{{ f.id }}"></div>
+      <div>
+        <dl class="fa4-kv">
+          <dt>Griglia</dt><dd>{{ f.colonne }} × {{ f.righe }} = {{ f.totale }}</dd>
+          <dt>Casella</dt><dd>{{ f.larghezza|num }} × {{ f.altezza|num }} mm</dd>
+          <dt>Margini</dt><dd>{{ f.margine_sup|num }} / {{ f.margine_dx|num }} / {{ f.margine_inf|num }} / {{ f.margine_sx|num }} mm</dd>
+          <dt>Calibrazione</dt><dd>X {{ f.offset_x|num or '0' }} · Y {{ f.offset_y|num or '0' }} mm</dd>
+          <dt>Foglio in corso</dt><dd><b class="num" data-libere="{{ f.id }}">{{ s.libere }}</b> libere su {{ f.totale }}</dd>
+        </dl>
+        <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">
+          {% if user.ruolo in ('titolare','farmacista') %}<a class="btn btn-sm" href="{{ url_for('foglio_modifica', formato_id=f.id) }}">{{ icon('edit') }}{{ 'Calibra' if f.sistema else 'Modifica' }}</a>{% endif %}
+          <a class="btn btn-sm" href="{{ url_for('foglio_prova', formato_id=f.id) }}" target="_blank">{{ icon('print') }}Foglio di prova</a>
+          <button class="btn btn-sm btn-ghost" type="button" data-nuovo="{{ f.id }}" {{ 'disabled' if s.libere == f.totale }}>Nuovo foglio</button>
+          {% if not f.predefinito and user.ruolo in ('titolare','farmacista') %}<form method="post" action="{{ url_for('foglio_predefinito', formato_id=f.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-sm btn-ghost">Rendi predefinito</button></form>{% endif %}
+          {% if not f.sistema and user.ruolo == 'titolare' %}<form method="post" action="{{ url_for('foglio_elimina', formato_id=f.id) }}" data-confirm="Eliminare il formato «{{ f.nome }}»?"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-sm btn-ghost btn-danger">{{ icon('trash') }}Elimina</button></form>{% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+{% endfor %}
+</div>
+<p class="muted" style="font-size:12.5px;margin-top:14px">Misure dei formati predefiniti: valori tipici dei fogli più diffusi, da verificare sulla confezione. Se la stampa risulta spostata, stampa il foglio di prova e correggi la calibrazione (offset in mm, positivi verso destra e verso il basso).</p>
+{% endblock %}
+{% block scripts %}
+<style>.fa4-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:13px;margin:0}.fa4-kv dt{color:var(--muted)}.fa4-kv dd{margin:0;white-space:nowrap}</style>
+<script src="{{ url_for('static', filename='js/foglio_a4.js') }}?v=1"></script>
+<script>
+(function(){
+  const S = {{ stati|tojson }};
+  function draw(id){ const s=S[id]; const el=document.querySelector(`.fa4-mini[data-id="${id}"]`); if(!el||!s) return;
+    GiulbeFoglio.disegna(el, s.formato, {occupate: s.occupate, larghezza: 128}); }
+  Object.keys(S).forEach(draw);
+  document.querySelectorAll('[data-nuovo]').forEach(b=>b.addEventListener('click', async()=>{
+    const id=b.dataset.nuovo; const n=(S[id].occupate||[]).length;
+    if(!confirm(`Iniziare un nuovo foglio? Le ${n} caselle usate torneranno libere.`)) return;
+    try{ S[id]=await Forma.api(`/api/fogli/${id}/nuovo`,{method:'POST',json:{}}); draw(id);
+      document.querySelector(`[data-libere="${id}"]`).textContent=S[id].libere; b.disabled=true; Forma.toast('Nuovo foglio iniziato.'); }
+    catch(e){ Forma.toast(e.message,'err'); } }));
+})();
+</script>
+{% endblock %}

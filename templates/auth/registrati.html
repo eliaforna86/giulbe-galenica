@@ -24,5 +24,5 @@
 {% block scripts %}<script>
 const pw=document.getElementById('pw'),m=document.getElementById('pwm');
 pw.addEventListener('input',()=>{const v=pw.value;let s=0;if(v.length>=10)s++;if(/\d/.test(v)&&/[a-z]/i.test(v))s++;if(/[^a-z0-9]/i.test(v)||v.length>=14)s++;
-m.style.width=[8,40,72,100][s]+'%';m.style.background=['#FF5F72','#FF5F72','#FFC65C','#3EE6A8'][s];});
+m.style.width=[8,40,72,100][s]+'%';m.style.background=['#B4433A','#B4433A','#B7701F','#2F7D55'][s];});
 </script>{% endblock %}

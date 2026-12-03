@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% set sis = f and f.sistema %}
+{% set v = (f if sis else form) if form else (f or {}) %}
+{% block title %}{{ 'Formato ' ~ f.nome if f else 'Nuovo formato di foglio' }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('fogli_view') }}">Fogli A4</a> / {{ f.nome if f else 'Nuovo' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ 'Formato predefinito · si regola solo la calibrazione' if sis else 'Formato personalizzato' }}</p>
+    <h1>{% if f %}{{ 'Calibra' if sis else 'Modifica' }} <em>formato</em>{% else %}Nuovo <em>formato</em>{% endif %}</h1>
+    <p class="sub">Misura il foglio con un righello: margini dal bordo del foglio al bordo delle etichette, spaziature tra un'etichetta e l'altra. La dimensione della casella si calcola da sola.</p></div>
+</div>
+<div class="split">
+  <form class="stack" method="post" id="ff">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <section class="card"><div class="card-h"><h2>Griglia</h2></div>
+      <div class="card-b fields f4">
+        <label class="f span2">Nome<input class="in" name="nome" value="{{ v.nome or '' }}" required placeholder="es. 18 etichette 3×6"></label>
+        <label class="f">Colonne<input class="in num" name="colonne" type="number" min="1" max="8" value="{{ v.colonne or 2 }}" {{ 'disabled' if sis }}></label>
+        <label class="f">Righe<input class="in num" name="righe" type="number" min="1" max="20" value="{{ v.righe or 4 }}" {{ 'disabled' if sis }}></label>
+      </div></section>
+    <section class="card"><div class="card-h"><h2>Margini e spaziature <span class="muted" style="font-weight:400">· mm</span></h2></div>
+      <div class="card-b fields f4">
+        {% for k, l in [('margine_sup','Margine superiore'),('margine_inf','Margine inferiore'),('margine_sx','Margine sinistro'),('margine_dx','Margine destro'),('spaziatura_h','Spaziatura orizzontale'),('spaziatura_v','Spaziatura verticale')] %}
+        <label class="f">{{ l }}<input class="in num" name="{{ k }}" inputmode="decimal" value="{{ (v[k] if v[k] is not none else 0)|string|replace('.', ',') if v else '0' }}" {{ 'disabled' if sis }}></label>{% endfor %}
+        <div class="f span2"><span class="muted" style="font-size:13px">Casella risultante</span><b class="num" id="dim" style="font-size:20px">—</b></div>
+      </div></section>
+    <section class="card"><div class="card-h"><h2>Calibrazione della stampante</h2></div>
+      <div class="card-b fields f4">
+        <label class="f">Offset X <span class="hint">+ verso destra</span><input class="in num" name="offset_x" inputmode="decimal" value="{{ (v.offset_x or 0)|string|replace('.', ',') }}"></label>
+        <label class="f">Offset Y <span class="hint">+ verso il basso</span><input class="in num" name="offset_y" inputmode="decimal" value="{{ (v.offset_y or 0)|string|replace('.', ',') }}"></label>
+        <p class="muted span2" style="font-size:12.5px;margin:0">Stampa il foglio di prova su carta normale, sovrapponilo al foglio di etichette e misura di quanto è spostato.{% if f %} <a href="{{ url_for('foglio_prova', formato_id=f.id) }}" target="_blank">Apri il foglio di prova</a>{% endif %}</p>
+      </div></section>
+    <div class="row" style="justify-content:flex-end;gap:10px">
+      <label class="check" style="margin-right:auto"><input type="checkbox" name="predefinito" value="1" {{ 'checked' if v.predefinito }}> Formato predefinito della farmacia</label>
+      <a class="btn" href="{{ url_for('fogli_view') }}">Annulla</a><button class="btn btn-blue">{{ icon('check') }}Salva formato</button>
+    </div>
+  </form>
+  <aside class="stack sticky"><section class="card"><div class="card-h"><h3>Anteprima del foglio</h3><span class="r muted" style="font-size:12.5px">A4 · 210 × 297 mm</span></div>
+    <div class="card-b" id="prev"></div></section></aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/foglio_a4.js') }}?v=1"></script>
+<script>
+(function(){
+  const form=document.getElementById('ff');
+  const n=(k)=>{ const el=form.elements[k]; return el ? (parseFloat(String(el.value).replace(',','.'))||0) : 0; };
+  function draw(){
+    const g={nome:form.elements.nome.value, righe:Math.max(1,Math.round(n('righe'))), colonne:Math.max(1,Math.round(n('colonne'))), pagina_l:210, pagina_h:297};
+    ['margine_sup','margine_inf','margine_sx','margine_dx','spaziatura_h','spaziatura_v'].forEach(k=>g[k]=n(k));
+    g.larghezza=(210-g.margine_sx-g.margine_dx-(g.colonne-1)*g.spaziatura_h)/g.colonne;
+    g.altezza=(297-g.margine_sup-g.margine_inf-(g.righe-1)*g.spaziatura_v)/g.righe;
+    g.totale=g.righe*g.colonne; g.celle=[];
+    for(let i=0;i<g.totale;i++){ const r=Math.floor(i/g.colonne), c=i%g.colonne; g.celle.push({n:i+1, x:g.margine_sx+c*(g.larghezza+g.spaziatura_h)+n('offset_x'), y:g.margine_sup+r*(g.altezza+g.spaziatura_v)+n('offset_y')}); }
+    const ok=g.larghezza>=15&&g.altezza>=10;
+    document.getElementById('dim').textContent = ok ? `${g.larghezza.toFixed(1).replace('.',',')} × ${g.altezza.toFixed(1).replace('.',',')} mm · ${g.totale} etichette` : 'troppo piccola: controlla le misure';
+    document.getElementById('dim').style.color = ok ? '' : 'var(--red)';
+    if(ok) GiulbeFoglio.disegna(document.getElementById('prev'), g, {larghezza: Math.min(320, document.getElementById('prev').clientWidth-10)});
+  }
+  form.addEventListener('input', draw); window.addEventListener('resize', draw); draw();
+})();
+</script>
+{% endblock %}

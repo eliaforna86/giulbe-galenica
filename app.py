@@ -222,8 +222,21 @@ def calcola_prezzo(payload: dict):
         f = db.q("SELECT * FROM forme WHERE id=? AND farmacia_id=?", (parse_int(payload["forma_id"]), fid()), one=True)
         forma = dict(f) if f else None
     supp = [dict(r) for r in db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))]
+    mag = _magazzino()
+    contenitori, operazioni = mag.extra_prezzo(payload, fid()) if mag else (None, None)
     return tariffa.calcola(payload, payload.get("componenti", []), sostanze_index(), forma, supp, parametri(),
-                           payload.get("supplementi_manuali") or []), forma
+                           payload.get("supplementi_manuali") or [], contenitori=contenitori, operazioni=operazioni), forma
+
+
+def _magazzino():
+    """Modulo magazzino (contenitori, operazioni, anagrafiche) se presente."""
+    try:
+        import magazzino
+        return magazzino
+    except ModuleNotFoundError as e:
+        if e.name != "magazzino":
+            raise
+        return None
 
 
 USO_TXT = {"esterno": "Uso esterno", "interno": "Uso interno (orale)", "rettale": "Uso rettale",
@@ -276,28 +289,39 @@ def scarica_lotti(conn, sostanza: dict, quantita: float, unita: str, totale, uni
     if q_conv <= 0:
         return [], "", None
     oggi = date.today().isoformat()
+    # solo lotti Attivi e accettati conformi (non in quarantena, non esauriti, non scaduti)
     lotti = conn.execute(
-        "SELECT * FROM lotti WHERE farmacia_id=? AND sostanza_id=? AND quantita_residua>0 AND (scadenza IS NULL OR scadenza>=?) "
-        "ORDER BY scadenza IS NULL, scadenza, id", (sostanza["farmacia_id"], sostanza["id"], oggi)).fetchall()
+        "SELECT * FROM lotti WHERE farmacia_id=? AND sostanza_id=? AND quantita_residua>0 "
+        "AND IFNULL(stato,'A')='A' AND IFNULL(esito,'conforme')='conforme' "
+        "AND (IFNULL(non_scade,0)=1 OR scadenza IS NULL OR scadenza='' OR scadenza>=?) "
+        "ORDER BY (IFNULL(non_scade,0)=1 OR scadenza IS NULL OR scadenza=''), scadenza, id",
+        (sostanza["farmacia_id"], sostanza["id"], oggi)).fetchall()
     rimanente = q_conv
     scarichi = []
     for l in lotti:
         if rimanente <= 1e-9:
             break
         preso = min(l["quantita_residua"], rimanente)
-        conn.execute("UPDATE lotti SET quantita_residua = quantita_residua - ? WHERE id=?", (preso, l["id"]))
+        conn.execute("UPDATE lotti SET quantita_residua = quantita_residua - ?, primo_utilizzo = COALESCE(primo_utilizzo, ?), "
+                     "ultimo_utilizzo = ?, stato = CASE WHEN quantita_residua - ? <= 0.000001 THEN 'E' ELSE stato END WHERE id=?",
+                     (preso, oggi, oggi, preso, l["id"]))
         scarichi.append({"lotto_id": l["id"], "lotto": l["lotto"], "q": round(preso, 4)})
         rimanente -= preso
     avviso = None
     if rimanente > 1e-6:
-        avviso = f"{sostanza['nome']}: giacenza insufficiente nei lotti validi (mancano {fmt_num(rimanente)} {sostanza['unita']})"
+        avviso = (f"{sostanza['nome']}: giacenza insufficiente nei lotti attivi e accettati "
+                  f"(mancano {fmt_num(rimanente)} {sostanza['unita']})")
     return scarichi, ", ".join(s["lotto"] for s in scarichi), avviso
 
 
 def ripristina_scarichi(conn, pid: int) -> None:
     for c in conn.execute("SELECT scarichi_json FROM componenti WHERE preparazione_id=?", (pid,)).fetchall():
         for s in json.loads(c["scarichi_json"] or "[]"):
-            conn.execute("UPDATE lotti SET quantita_residua = quantita_residua + ? WHERE id=?", (s["q"], s["lotto_id"]))
+            conn.execute("UPDATE lotti SET quantita_residua = quantita_residua + ?, "
+                         "stato = CASE WHEN stato='E' THEN 'A' ELSE stato END WHERE id=?", (s["q"], s["lotto_id"]))
+    mag = _magazzino()
+    if mag:
+        mag.ripristina_contenitori(conn, pid)
 
 
 def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) -> list[str]:
@@ -319,16 +343,23 @@ def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) ->
                                                         payload.get("unita") or "g") or 0
                        for x in payload["componenti"] if not x.get("qb") and (x.get("nome") or "").strip())
             q_eff = max(tot - noti, 0)
+        # perdita di lavorazione: si pesa (e si scarica) teorica × (1 + perdita%)
+        perdita = min(max(parse_float(c.get("perdita"), 0) or 0, 0), 100)
+        q_pesata = q_eff * (1 + perdita / 100) if q_eff else q_eff
         scarichi, lotti_txt, avv = [], (c.get("lotto") or ""), None
-        if scarico and s and q_eff:
-            scarichi, auto_txt, avv = scarica_lotti(conn, s, q_eff, c.get("unita") or "g", parse_float(payload.get("quantita"), 0),
+        if scarico and s and q_pesata:
+            scarichi, auto_txt, avv = scarica_lotti(conn, s, q_pesata, c.get("unita") or "g", parse_float(payload.get("quantita"), 0),
                                                     payload.get("unita") or "g")
             lotti_txt = lotti_txt or auto_txt
         if avv:
             avvisi.append(avv)
-        conn.execute("INSERT INTO componenti (preparazione_id, sostanza_id, nome, quantita, unita, qb, lotto_txt, scarichi_json, ordine) "
-                     "VALUES (?,?,?,?,?,?,?,?,?)",
-                     (pid, s["id"] if s else None, nome, qta, c.get("unita") or "g", qb, lotti_txt, json.dumps(scarichi), i))
+        conn.execute("INSERT INTO componenti (preparazione_id, sostanza_id, nome, quantita, unita, qb, lotto_txt, scarichi_json, ordine, "
+                     "perdita, quantita_pesata) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                     (pid, s["id"] if s else None, nome, qta, c.get("unita") or "g", qb, lotti_txt, json.dumps(scarichi), i,
+                      perdita, round(q_pesata, 4) if perdita and q_pesata else None))
+    mag = _magazzino()
+    if mag:
+        avvisi += mag.salva_extra(conn, pid, payload, scarico)
     return avvisi
 
 
@@ -555,7 +586,7 @@ def register(app: Flask) -> None:
         scadenze = db.q("SELECT l.*, s.nome FROM lotti l JOIN sostanze s ON s.id=l.sostanza_id WHERE l.farmacia_id=? "
                         "AND l.quantita_residua>0 AND l.scadenza <= date('now','+60 day') ORDER BY l.scadenza LIMIT 6", (fid(),))
         scorte = db.q("SELECT s.id, s.nome, s.unita, s.scorta_minima, COALESCE(SUM(l.quantita_residua),0) AS giacenza FROM sostanze s "
-                      "LEFT JOIN lotti l ON l.sostanza_id=s.id AND (l.scadenza IS NULL OR l.scadenza>=date('now')) "
+                      "LEFT JOIN lotti l ON l.sostanza_id=s.id AND COALESCE(l.stato,'A')='A' AND (l.scadenza IS NULL OR l.scadenza>=date('now')) "
                       "WHERE s.farmacia_id=? AND s.attiva=1 GROUP BY s.id HAVING giacenza>0 AND giacenza < s.scorta_minima "
                       "ORDER BY s.nome LIMIT 6", (fid(),))
         settimana = []
@@ -588,14 +619,42 @@ def register(app: Flask) -> None:
         if stato:
             where.append("p.stato=?")
             args.append(stato)
+        # filtri avanzati come nel registro di Magistra (medico, paziente, forma, uso, sostanza, date)
+        filtri = {k: (request.args.get(k) or "").strip() for k in
+                  ("medico", "paziente", "forma_id", "uso", "sostanza", "tipo", "ins_da", "ins_a", "entro_da", "entro_a")}
+        if filtri["medico"]:
+            where.append("p.medico LIKE ?")
+            args.append(f"%{filtri['medico']}%")
+        if filtri["paziente"]:
+            where.append("p.paziente LIKE ?")
+            args.append(f"%{filtri['paziente']}%")
+        if parse_int(filtri["forma_id"]):
+            where.append("p.forma_id=?")
+            args.append(parse_int(filtri["forma_id"]))
+        if filtri["uso"]:
+            where.append("p.uso=?")
+            args.append(filtri["uso"])
+        if filtri["tipo"] in ("magistrale", "officinale"):
+            where.append("p.tipo=?")
+            args.append(filtri["tipo"])
+        if filtri["sostanza"]:
+            where.append("EXISTS (SELECT 1 FROM componenti c2 WHERE c2.preparazione_id=p.id AND c2.nome LIKE ?)")
+            args.append(f"%{filtri['sostanza']}%")
+        for k, col, op in (("ins_da", "date(p.data_preparazione)", ">="), ("ins_a", "date(p.data_preparazione)", "<="),
+                           ("entro_da", "p.scadenza", ">="), ("entro_a", "p.scadenza", "<=")):
+            if parse_iso_date(filtri[k]):
+                where.append(f"{col}{op}?")
+                args.append(parse_iso_date(filtri[k]))
         w = " AND ".join(where)
         tot = db.q(f"SELECT COUNT(*) c FROM preparazioni p WHERE {w}", args, one=True)["c"]
         rows = db.q(f"SELECT p.*, u.nome AS operatore, (SELECT COUNT(*) FROM etichette e WHERE e.preparazione_id=p.id) AS revisioni "
                     f"FROM preparazioni p LEFT JOIN utenti u ON u.id=p.operatore_id WHERE {w} "
                     f"ORDER BY p.anno DESC, p.numero DESC LIMIT 40 OFFSET ?", args + [(page - 1) * 40])
         anni = [r["anno"] for r in db.q("SELECT DISTINCT anno FROM preparazioni WHERE farmacia_id=? ORDER BY anno DESC", (fid(),))]
+        forme_f = db.q("SELECT id, nome FROM forme WHERE farmacia_id=? ORDER BY nome", (fid(),))
         return render_template("app/preparazioni.html", rows=rows, tot=tot, page=page, pages=max(math.ceil(tot / 40), 1),
-                               qtxt=qtxt, anno=anno, stato=stato, anni=anni)
+                               qtxt=qtxt, anno=anno, stato=stato, anni=anni, filtri=filtri, forme_f=forme_f,
+                               filtri_attivi=any(filtri.values()))
 
     @app.get("/app/preparazioni.csv")
     @login_required
@@ -624,9 +683,10 @@ def register(app: Flask) -> None:
             p = get_prep(da)
             iniziale = dict(p)
             iniziale["componenti"] = [{"nome": c["nome"], "sostanza_id": c["sostanza_id"], "quantita": c["quantita"],
-                                       "unita": c["unita"], "qb": c["qb"]} for c in comps_of(p["id"])]
+                                       "unita": c["unita"], "qb": c["qb"], "perdita": c.get("perdita") or 0} for c in comps_of(p["id"])]
             iniziale["supplementi_manuali"] = json.loads(p["supplementi_manuali"] or "[]")
-            for k in ("id", "numero", "data_preparazione", "scadenza", "stato", "created_at", "updated_at", "prezzo_json"):
+            for k in ("id", "numero", "data_preparazione", "scadenza", "stato", "created_at", "updated_at", "prezzo_json",
+                      "data_ricetta", "data_consegna"):
                 iniziale.pop(k, None)
             iniziale["origine_txt"] = f"Duplicata da n. {numero_txt(p)}"
         elif formula:
@@ -645,7 +705,8 @@ def register(app: Flask) -> None:
         p = get_prep(pid)
         iniziale = dict(p)
         iniziale["componenti"] = [{"nome": c["nome"], "sostanza_id": c["sostanza_id"], "quantita": c["quantita"],
-                                   "unita": c["unita"], "qb": c["qb"], "lotto": c["lotto_txt"]} for c in comps_of(pid)]
+                                   "unita": c["unita"], "qb": c["qb"], "lotto": c["lotto_txt"], "perdita": c.get("perdita") or 0}
+                                  for c in comps_of(pid)]
         iniziale["supplementi_manuali"] = json.loads(p["supplementi_manuali"] or "[]")
         return render_template("app/editor.html", iniziale=iniziale, prep=p, prossimo=numero_txt(p))
 
@@ -733,7 +794,7 @@ def register(app: Flask) -> None:
         sost = [dict(r) for r in db.q("SELECT id, nome, cas, prezzo_grammo, unita, pericolosa, stupefacente, dopante, ruolo_tipico "
                                        "FROM sostanze WHERE farmacia_id=? AND attiva=1 ORDER BY nome", (fid(),))]
         giac = {r["sostanza_id"]: r["g"] for r in db.q(
-            "SELECT sostanza_id, SUM(quantita_residua) g FROM lotti WHERE farmacia_id=? AND (scadenza IS NULL OR scadenza>=date('now')) "
+            "SELECT sostanza_id, SUM(quantita_residua) g FROM lotti WHERE farmacia_id=? AND COALESCE(stato,'A')='A' AND (scadenza IS NULL OR scadenza>=date('now')) "
             "GROUP BY sostanza_id", (fid(),))}
         for s in sost:
             s["giacenza"] = giac.get(s["id"], 0)
@@ -827,7 +888,12 @@ def register(app: Flask) -> None:
         err = valida_payload(payload)
         if err:
             return jsonify({"errore": " ".join(err), "errori": err}), 422
+        import avvisi_stampa  # avvisi gravi bloccanti: verificati anche lato server, non si aggirano dal browser
+        bl = avvisi_stampa.blocchi(payload, "salvataggio")
+        if bl:
+            return avvisi_stampa.risposta_blocco(bl)
         pid, avvisi = crea_preparazione(payload)
+        avvisi_stampa.audit_conferma(pid, "salvataggio", payload.get("avvisi_confermati"))
         return jsonify({"id": pid, "numero": numero_txt(get_prep(pid)), "avvisi": avvisi,
                         "url": url_for("dettaglio", pid=pid)})
 
@@ -844,6 +910,11 @@ def register(app: Flask) -> None:
         err = valida_payload(payload)
         if err:
             return jsonify({"errore": " ".join(err), "errori": err}), 422
+        import avvisi_stampa  # avvisi gravi bloccanti anche lato server
+        bl = avvisi_stampa.blocchi(payload, "salvataggio", pid)
+        if bl:
+            return avvisi_stampa.risposta_blocco(bl)
+        avvisi_stampa.audit_conferma(pid, "correzione", payload.get("avvisi_confermati"))
         res, forma = calcola_prezzo(payload)
         prima = {"nome": p["nome"], "quantita": p["quantita"], "prezzo": p["prezzo_totale"],
                  "componenti": [f"{c['nome']} {c['quantita']}" for c in comps_of(pid)]}
@@ -929,6 +1000,11 @@ def register(app: Flask) -> None:
         tipo = payload.get("tipo") if payload.get("tipo") in ("etichetta", "foglio") else "etichetta"
         rev = payload.get("revisione")
         e = db.q("SELECT id, revisione FROM etichette WHERE preparazione_id=? AND revisione=?", (pid, rev), one=True) if rev else None
+        if tipo == "etichetta":
+            import avvisi_stampa  # niente stampa dell'etichetta con avvisi gravi bloccanti (es. frase doping mancante)
+            bl = avvisi_stampa.blocchi_stampa(pid, rev)
+            if bl:
+                return avvisi_stampa.risposta_blocco(bl)
         if tipo == "etichetta" and motivo == "Prima stampa" and db.q(
                 "SELECT 1 FROM stampe WHERE preparazione_id=? AND tipo='etichetta'", (pid,), one=True):
             motivo = "Ristampa"
@@ -1008,7 +1084,7 @@ def register(app: Flask) -> None:
         qtxt = (request.args.get("q") or "").strip()
         filtro = request.args.get("filtro") or ""
         rows = db.q(
-            "SELECT s.*, COALESCE(SUM(CASE WHEN l.scadenza IS NULL OR l.scadenza>=date('now') THEN l.quantita_residua END),0) giacenza, "
+            "SELECT s.*, COALESCE(SUM(CASE WHEN COALESCE(l.stato,'A')='A' AND (l.scadenza IS NULL OR l.scadenza>=date('now')) THEN l.quantita_residua END),0) giacenza, "
             "MIN(CASE WHEN l.quantita_residua>0 THEN l.scadenza END) prossima_scadenza, COUNT(l.id) n_lotti "
             "FROM sostanze s LEFT JOIN lotti l ON l.sostanza_id=s.id WHERE s.farmacia_id=? AND (s.nome LIKE ? OR IFNULL(s.cas,'') LIKE ?) "
             "GROUP BY s.id ORDER BY s.nome", (fid(), f"%{qtxt}%", f"%{qtxt}%"))

@@ -1,0 +1,87 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<title>{% if prova %}Foglio di prova · {{ f.nome }}{% else %}Stampa su foglio A4 · {{ f.nome }}{% endif %}</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  html,body{background:#ECE9E3!important;color:#111;color-scheme:light;margin:0}
+  .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:#15171C;color:#F5F2FB;font-size:14px;z-index:5;color-scheme:dark}
+  .bar-top .grow{flex:1}
+  .bar-top .st-err{color:#FF9EAA}
+  .wrap{padding:24px;display:flex;justify-content:center}
+  .foglio{position:relative;width:{{ f.pagina_l }}mm;height:{{ f.pagina_h }}mm;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 24px 60px -24px rgba(0,0,0,.45);overflow:hidden}
+  .casella{position:absolute;width:{{ f.larghezza }}mm;height:{{ f.altezza }}mm}
+  .casella .lbl{box-shadow:none!important;transform:none!important}
+  .casella .lbl .lb-overflow{display:none}
+  .guida{outline:.2mm dashed #b8b2c4;outline-offset:-.1mm}
+  .guida .gn{position:absolute;left:1.5mm;top:1mm;font:600 7pt var(--mono, monospace);color:#9c96aa}
+  .prova .casella{outline:.25mm solid #111}
+  .prova .casella::before,.prova .casella::after{content:"";position:absolute;left:50%;top:50%;background:#111}
+  .prova .casella::before{width:6mm;height:.2mm;margin:-.1mm 0 0 -3mm}
+  .prova .casella::after{width:.2mm;height:6mm;margin:-3mm 0 0 -.1mm}
+  .prova .casella .gn{position:absolute;left:2mm;top:1.5mm;font:700 9pt var(--mono, monospace)}
+  .foglio.bloccato .casella:not(.guida){filter:grayscale(1) opacity(.25)}
+  .nota{text-align:center;color:#6b6f78;font-size:12px;margin:0 0 24px}
+  @media print{
+    html,body{background:#fff!important}
+    body *{visibility:visible!important}
+    .bar-top,.nota{display:none!important}
+    .wrap{padding:0;display:block}
+    .foglio{box-shadow:none;margin:0}
+    .guida{outline:none}
+    .guida .gn{display:none}
+    .foglio.bloccato{display:none}
+  }
+</style></head>
+<body>
+<div class="bar-top">
+  {% if prova %}<b>Foglio di prova</b> · {{ f.nome }} · offset X {{ f.offset_x|num or 0 }} mm, Y {{ f.offset_y|num or 0 }} mm
+  {% else %}<b>Foglio A4</b> · {{ f.nome }} · {% for it in items %}N. {{ it.numero }} → {{ it.posizioni|join(', ') }}{{ ' · ' if not loop.last }}{% endfor %}{% endif %}
+  <span class="grow"></span><span id="st" class="mono" style="font-size:12px;opacity:.75">{% if prova %}non registrato{% else %}registro stampa…{% endif %}</span>
+  <button class="btn btn-sm" id="again" onclick="window.print()" {{ 'disabled' if not prova }}>Stampa {{ 'di nuovo' if not prova else '' }}</button><button class="btn btn-sm" onclick="window.close()">Chiudi</button>
+</div>
+<div class="wrap"><div class="foglio print-area {{ 'prova' if prova }}" id="foglio"></div></div>
+<p class="nota">Nel dialogo di stampa: carta A4, margini «Nessuno», scala 100% (non «Adatta alla pagina»). {% if prova %}Stampa su carta normale, sovrapponi al foglio di etichette controluce e correggi la calibrazione in Fogli A4.{% else %}Le caselle tratteggiate non si stampano.{% endif %}</p>
+<script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script>
+(function(){
+  const F = {{ f|tojson }};
+  const ITEMS = {{ items|tojson }};
+  const PROVA = {{ 'true' if prova else 'false' }};
+  const MOTIVO = {{ (motivo or '')|tojson }};
+  const foglio = document.getElementById('foglio');
+  const st = document.getElementById('st');
+  const usate = {};
+  ITEMS.forEach((it) => it.posizioni.forEach((p) => { usate[p] = it; }));
+  F.celle.forEach((c) => {
+    const box = document.createElement('div');
+    box.className = 'casella';
+    box.style.left = (c.x + (F.offset_x || 0)) + 'mm';
+    box.style.top = (c.y + (F.offset_y || 0)) + 'mm';
+    const it = usate[c.n];
+    if (it) {
+      const l = document.createElement('div'); box.appendChild(l);
+      FormaLabel.render(l, it.dati, { larghezza_mm: F.larghezza, altezza_mm: F.altezza, config: it.config }, { print: true, codice: it.codice });
+    } else {
+      box.classList.add('guida');
+      box.innerHTML = `<span class="gn">${c.n}</span>`;
+    }
+    foglio.appendChild(box);
+  });
+  if (PROVA) return;
+  foglio.classList.add('bloccato');
+  const items = ITEMS.map((it) => ({ preparazione_id: it.preparazione_id, revisione: it.revisione, posizioni: it.posizioni, motivo: MOTIVO }));
+  Forma.api(`/api/fogli/${F.id}/stampa`, { method: 'POST', json: { items } })
+    .then((r) => {
+      foglio.classList.remove('bloccato');
+      document.getElementById('again').disabled = false;
+      st.textContent = 'Registrata: ' + r.stampe.map((s) => s.motivo + ' (caselle ' + s.posizioni.join(', ') + ')').join(' · ');
+      try { localStorage.setItem('giulbe_foglio_agg', String(Date.now())); } catch (_) { }
+      setTimeout(() => window.print(), 350);
+    })
+    .catch((err) => { st.textContent = 'Stampa non registrata: ' + err.message; st.classList.add('st-err'); });
+})();
+</script>
+</body></html>

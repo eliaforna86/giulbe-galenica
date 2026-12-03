@@ -1,0 +1,23 @@
+{# Macro del modulo magazzino (Agente B) #}
+{% macro stato_lotto(l) -%}
+{%- set st = l.stato or 'A' -%}
+{%- if st == 'A' -%}<span class="tag tag-green" title="Attivo: scaricabile">A · attivo</span>
+{%- elif st == 'Q' -%}<span class="tag tag-amber" title="{{ 'Non conforme: bloccato' if l.esito == 'non_conforme' else 'In quarantena: da accettare, non scaricabile' }}">Q · {{ 'non conforme' if l.esito == 'non_conforme' else 'da accettare' }}</span>
+{%- elif st == 'E' -%}<span class="tag" title="Esaurito">E · esaurito</span>
+{%- elif st == 'S' -%}<span class="tag tag-red" title="Scaduto">S · scaduto</span>
+{%- else -%}<span class="tag">{{ st }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro num_lotto(l) -%}<span class="mono">{{ l.anno or '—' }}/{{ '%06d'|format(l.numero_interno or 0) }}</span>{%- endmacro %}
+
+{% macro pittogrammi(codici, size=28) -%}
+{%- for c in ghs_list(codici) %}{{ ghs_svg(c, size) }}{% endfor -%}
+{%- endmacro %}
+
+{% macro tabs_magazzino(on) -%}
+<nav class="chips" aria-label="Magazzino" style="margin-bottom:14px">
+  {%- for k, ep, l in [('sostanze','sostanze','Sostanze'),('lotti','lotti_lista','Lotti'),('contenitori','contenitori','Contenitori e lavorazioni'),('tracciabilita','tracciabilita','Tracciabilità'),('resoconto','resoconto','Resoconto')] %}
+  <a class="chip {{ 'on' if on==k }}" href="{{ url_for(ep) }}" style="text-decoration:none" {{ 'aria-current=page' if on==k }}>{{ l }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro %}

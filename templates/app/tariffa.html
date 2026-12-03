@@ -13,9 +13,9 @@
 {% for f in forme %}<tr>
   <td><input class="in" name="f{{ f.id }}_nome" value="{{ f.nome }}" style="min-width:200px"></td>
   <td><select class="in" name="f{{ f.id }}_unita" style="width:76px">{% for u in ['g','ml','cps','n'] %}<option {{ 'selected' if f.unita==u }}>{{ u }}</option>{% endfor %}</select></td>
-  <td><input class="in num" name="f{{ f.id }}_qb" value="{{ f.quantita_base|num }}" style="width:80px"></td>
+  <td><input class="in num" name="f{{ f.id }}_qb" value="{{ f.quantita_base|numin }}" style="width:80px"></td>
   <td><input class="in num" name="f{{ f.id }}_ob" value="{{ '%.2f'|format(f.onorario_base)|replace('.',',') }}" style="width:96px"></td>
-  <td><input class="in num" name="f{{ f.id }}_qi" value="{{ f.quantita_incremento|num }}" style="width:80px"></td>
+  <td><input class="in num" name="f{{ f.id }}_qi" value="{{ f.quantita_incremento|numin }}" style="width:80px"></td>
   <td><input class="in num" name="f{{ f.id }}_inc" value="{{ '%.2f'|format(f.incremento)|replace('.',',') }}" style="width:90px"></td>
   <td><input class="in num" name="f{{ f.id }}_rec" value="{{ '%.2f'|format(f.recipiente)|replace('.',',') }}" style="width:90px"></td>
   <td><input class="in num" name="f{{ f.id }}_val" value="{{ f.validita_giorni }}" style="width:70px"></td></tr>{% endfor %}

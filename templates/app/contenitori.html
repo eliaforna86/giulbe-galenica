@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% from "app/_magazzino.html" import tabs_magazzino %}
+{% block title %}Contenitori e lavorazioni{% endblock %}
+{% block crumbs %}Magazzino / Contenitori{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ rows|length }} contenitori · {{ ops|selectattr('attiva')|list|length }} operazioni attive</p><h1>Contenitori e <em>lavorazioni</em></h1>
+    <p class="sub">Vasetti, flaconi, tubetti e capsule vuote con prezzo e giacenza: nell'editor scegli il contenitore e la quantità, il costo entra nel prezzo e la giacenza si scarica. Qui configuri anche le operazioni tecnologiche e il materiale di consumo.</p></div>
+</div>
+{{ tabs_magazzino('contenitori') }}
+<div class="chips" style="margin-bottom:14px" role="tablist">
+  {% for k,l in [('contenitori','Contenitori'),('operazioni','Operazioni tecnologiche'),('materiali','Materiale di consumo')] %}<a class="chip {{ 'on' if tab==k }}" href="{{ url_for('contenitori', tab=k) }}" style="text-decoration:none" role="tab" aria-selected="{{ 'true' if tab==k else 'false' }}">{{ l }}</a>{% endfor %}
+</div>
+
+{% if tab == 'contenitori' %}
+<div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+  <div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Codice</th><th>Contenitore</th><th>Tipo</th><th class="r">Capacità</th><th class="r">Prezzo</th><th class="r">Giacenza</th><th>Lotti</th></tr></thead><tbody>
+  {% for c in rows %}<tr class="link" data-href="{{ url_for('contenitore', cid=c.id) }}" {% if not c.attivo %}style="opacity:.55"{% endif %}>
+    <td class="mono muted">{{ c.codice or '—' }}</td><td><b style="font-weight:600">{{ c.nome }}</b>{% if not c.attivo %} <span class="tag">non attivo</span>{% endif %}{% if c.posizione %}<div class="faint" style="font-size:12px">{{ c.posizione }}</div>{% endif %}</td>
+    <td class="muted">{{ TIPI_CONT.get(c.tipo, c.tipo) }}</td><td class="r num">{{ c.capacita|num }} {{ c.unita_capacita or '' }}</td>
+    <td class="r num">{{ ('€ %.3f'|format(c.prezzo))|replace('.',',') if c.prezzo < 0.1 else c.prezzo|euro }}</td>
+    <td class="r num">{% if c.giacenza < (c.scorta_minima or 0) %}<span class="tag tag-amber">{{ c.giacenza|num or '0' }}</span>{% else %}{{ c.giacenza|num or '0' }}{% endif %}</td>
+    <td class="muted">{{ c.n_lotti or '—' }}</td></tr>
+  {% else %}<tr><td colspan="7"><div class="empty">Nessun contenitore: aggiungine uno.</div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+  <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="card-h"><h3>Nuovo contenitore</h3></div>
+    <div class="card-b fields f2">
+      <label class="f spanall">Nome<input class="in" name="nome" required placeholder="es. Flacone ambrato 100 ml"></label>
+      <label class="f">Codice<input class="in mono" name="codice"></label>
+      <label class="f">Tipo<select class="in" name="tipo">{% for k,v in TIPI_CONT.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="f">Capacità<input class="in num" name="capacita" inputmode="decimal"></label>
+      <label class="f">Unità<select class="in" name="unita_capacita"><option>ml</option><option>g</option><option>pz</option></select></label>
+      <label class="f">Prezzo unitario (€)<input class="in num" name="prezzo" inputmode="decimal" required></label>
+      <label class="f">Giacenza iniziale<input class="in num" name="giacenza" inputmode="decimal" value="0"></label>
+      <label class="f">Scorta minima<input class="in num" name="scorta_minima" inputmode="decimal"></label>
+      <label class="f">Posizione<input class="in" name="posizione"></label>
+      <button class="btn btn-ink spanall">{{ icon('plus') }}Aggiungi contenitore</button>
+    </div></form>
+</div>
+
+{% elif tab == 'operazioni' %}
+<form class="card" method="post" action="{{ url_for('operazioni_salva') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="card-h"><h2>Operazioni tecnologiche</h2><span class="r hint">Onorario aggiuntivo per farmacia · 0 = solo riportata nel foglio di lavorazione · importi da verificare sulla tariffa vigente</span></div>
+  <div class="table-wrap"><table class="t"><thead><tr><th style="width:55%">Operazione</th><th class="r">Onorario aggiuntivo (€)</th><th>Attiva</th><th>Elimina</th></tr></thead><tbody>
+  {% for o in ops %}<tr {% if not o.attiva %}style="opacity:.6"{% endif %}><td><input class="in" name="nome_{{ o.id }}" value="{{ o.nome }}" aria-label="Nome operazione" {{ 'disabled' if user.ruolo != 'titolare' }}></td>
+    <td class="r"><input class="in num" style="max-width:120px;margin-left:auto" name="onorario_{{ o.id }}" value="{{ o.onorario|numin or '0' }}" inputmode="decimal" aria-label="Onorario {{ o.nome }}" {{ 'disabled' if user.ruolo != 'titolare' }}></td>
+    <td><input type="checkbox" name="attiva_{{ o.id }}" {{ 'checked' if o.attiva }} aria-label="Attiva" {{ 'disabled' if user.ruolo != 'titolare' }}></td>
+    <td><input type="checkbox" name="elimina_{{ o.id }}" aria-label="Elimina" {{ 'disabled' if user.ruolo != 'titolare' }}></td></tr>{% endfor %}
+  <tr><td><input class="in" name="nuova_nome" placeholder="Nuova operazione, es. Liofilizzazione" {{ 'disabled' if user.ruolo != 'titolare' }}></td><td class="r"><input class="in num" style="max-width:120px;margin-left:auto" name="nuova_onorario" placeholder="0" {{ 'disabled' if user.ruolo != 'titolare' }}></td><td colspan="2"></td></tr>
+  </tbody></table></div>
+  <div class="card-b" style="border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;align-items:center">{% if user.ruolo != 'titolare' %}<span class="muted" style="font-size:13px">Solo il titolare modifica gli onorari.</span>{% else %}<button class="btn btn-ink">Salva operazioni</button>{% endif %}</div>
+</form>
+
+{% else %}
+<form class="card" method="post" action="{{ url_for('materiali_salva') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="card-h"><h2>Materiale di consumo</h2><span class="r hint">guanti, cartine, spatole, etichette… con soglia di riordino</span></div>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Materiale</th><th>Fornitore</th><th class="r">Giacenza</th><th class="r">Soglia</th><th>Stato</th><th>Elimina</th></tr></thead><tbody>
+  {% for m in mat %}<tr><td><b style="font-weight:600">{{ m.nome }}</b> <span class="faint">{{ m.unita }}</span></td><td class="muted">{{ m.fornitore or '—' }}</td>
+    <td class="r"><input class="in num" style="max-width:110px;margin-left:auto" name="giacenza_{{ m.id }}" value="{{ m.giacenza|numin or '0' }}" aria-label="Giacenza {{ m.nome }}"></td>
+    <td class="r"><input class="in num" style="max-width:110px;margin-left:auto" name="soglia_{{ m.id }}" value="{{ m.soglia|numin or '0' }}" aria-label="Soglia {{ m.nome }}"></td>
+    <td>{% if m.giacenza <= (m.soglia or 0) %}<span class="tag tag-amber">Da riordinare</span>{% else %}<span class="tag tag-green">OK</span>{% endif %}</td>
+    <td><input type="checkbox" name="elimina_{{ m.id }}" aria-label="Elimina {{ m.nome }}"></td></tr>
+  {% else %}<tr><td colspan="6"><div class="empty">Nessun materiale registrato.</div></td></tr>{% endfor %}
+  <tr><td><input class="in" name="nuovo_nome" placeholder="Nuovo materiale"></td><td><input class="in" name="nuovo_fornitore" placeholder="Fornitore"></td><td class="r"><input class="in num" style="max-width:110px;margin-left:auto" name="nuovo_giacenza" placeholder="0"></td><td class="r"><input class="in num" style="max-width:110px;margin-left:auto" name="nuovo_soglia" placeholder="0"></td><td><input class="in" style="max-width:70px" name="nuovo_unita" placeholder="pz"></td><td></td></tr>
+  </tbody></table></div>
+  <div class="card-b" style="border-top:1px solid var(--line);display:flex;justify-content:flex-end"><button class="btn btn-ink">Salva materiale</button></div>
+</form>
+{% endif %}
+{% endblock %}

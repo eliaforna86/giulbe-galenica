@@ -16,6 +16,7 @@
     <div class="card card-b row" style="gap:16px"><span class="muted" style="font-size:13px">Il formato e i campi visibili dipendono dal modello.</span><a class="btn btn-sm" href="{{ url_for('templates_view') }}">{{ icon('settings') }}Gestisci modelli</a><span id="ovf" class="tag tag-red" hidden>Il testo non entra nemmeno a 5,5 pt: scegli un formato più grande</span><span id="fit" class="tag tag-amber" hidden></span></div>
   </div>
   <aside class="stack">
+    <section class="card" id="avvisi-live" hidden aria-live="polite"></section>
     <div class="card"><div class="card-h"><h3>Campi</h3><button class="r btn btn-sm btn-ghost" id="reset">Ripristina rev. {{ etichette[0].revisione }}</button></div>
       <div class="card-b fields" id="fields" style="max-height:52vh;overflow:auto"></div></div>
     <div class="card card-b"><label class="f">Motivo della modifica <span class="hint">obbligatorio, resta nello storico</span><input class="in" id="motivo" placeholder="es. Corretto refuso nel nome"></label>
@@ -30,6 +31,7 @@
 <script>window.__E = {{ {'pid': p.id, 'revs': etichette|map(attribute='dati_json')|list}|tojson }};
 window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.larghezza_mm }}, "altezza_mm": {{ t.altezza_mm }}, "config": {{ t.config_json|fromjson|tojson }}}{{ ',' if not loop.last }}{% endfor %}];</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1"></script>
 <script>
 (function(){
   const {api, toast, esc} = Forma; const $=(id)=>document.getElementById(id);
@@ -47,7 +49,12 @@ window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.
     const st=$('lbl').parentElement; const z=+$('zoom').value; const fit=Math.min(z,(st.clientWidth-40)/(t.larghezza_mm*3.78));
     FormaLabel.render($('lbl'), dati, t, {editable:true, scale:fit, onOverflow:(o,size)=>{ $('ovf').hidden=!o; $('fit').hidden=o||size>=t.config.font_pt; $('fit').textContent='Testo adattato a '+String(size).replace('.',',')+' pt per entrare nel formato'; },
       onEdit:(k,v)=>{ if(LOCKED.includes(k)){ toast('Numero e prezzo si cambiano da «Correggi dati», così restano coerenti col registro','err'); draw(); return;} FormaLabel.setPath(dati,k,v); changed=true; const inp=document.querySelector(`[data-k="${CSS.escape(k)}"]`); if(inp) inp.value=v; }});
-    st.style.minHeight=(t.altezza_mm*3.78*fit+60)+'px'; }
+    st.style.minHeight=(t.altezza_mm*3.78*fit+60)+'px';
+    if(window.GiulbeAvvisi) GiulbeAvvisi.aggiorna({prep_id: window.__E.pid, etichetta: dati}, null); }
+  // azione rapida (es. «Aggiungi frase doping»): in questa pagina modifica la bozza dell'etichetta
+  if(window.GiulbeAvvisi) GiulbeAvvisi.azione = async (a)=>{ const az=a.azione; if(!az||az.tipo!=='aggiungi_testo') return;
+    const v=String(FormaLabel.getPath(dati,az.campo)||'').trim(); if(!v.toLowerCase().includes(az.testo.toLowerCase())) FormaLabel.setPath(dati,az.campo, v?`${v} ${az.testo}`:az.testo);
+    changed=true; fields(); draw(); if(!$('motivo').value.trim()) $('motivo').value='Avvertenza aggiunta'; toast('Frase aggiunta alle avvertenze: salva la revisione.'); };
   $('fields').addEventListener('input',e=>{ const k=e.target.dataset.k; if(!k) return; FormaLabel.setPath(dati,k,e.target.value); changed=true; draw(); });
   $('tpl').addEventListener('change',()=>{changed=true;draw();}); $('zoom').addEventListener('input',draw); window.addEventListener('resize',draw);
   $('reset').addEventListener('click',()=>{ dati=structuredClone(revs[0]); changed=false; fields(); draw(); });
@@ -55,6 +62,7 @@ window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.
   document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{$('motivo').value=c.dataset.m;}));
   $('save').addEventListener('click',async()=>{ const motivo=$('motivo').value.trim();
     if(!motivo){ toast('Scrivi il motivo della modifica','err'); $('motivo').focus(); return; }
+    if(window.GiulbeAvvisi && !(await GiulbeAvvisi.conferma({prep_id: window.__E.pid, etichetta: dati}, {fase:'etichetta', prep_id: window.__E.pid, bloccaGravi:false}))) return;
     try{ const r=await api(`/api/preparazioni/${window.__E.pid}/etichetta`,{method:'POST',json:{dati,motivo,template_id:+$('tpl').value}});
       changed=false; location.href=`/app/preparazioni/${window.__E.pid}?salvato=etichetta`; }catch(e){ toast(e.message,'err'); } });
   window.addEventListener('beforeunload',e=>{ if(changed){ e.preventDefault(); e.returnValue=''; } });

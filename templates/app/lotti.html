@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% from "app/_magazzino.html" import stato_lotto, tabs_magazzino %}
+{% block title %}Lotti{% endblock %}
+{% block crumbs %}<a href="{{ url_for('sostanze') }}">Materie prime</a> / Lotti{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ rows|length }} lotti{% if rows|length == 500 %} (primi 500){% endif %}</p><h1>Registro <em>lotti</em></h1>
+    <p class="sub">Tutti i lotti di materie prime con numero interno, accettazione e stato. Lo scarico usa solo i lotti <b>Attivi e conformi</b>, dal più vicino alla scadenza.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('lotti_csv') }}{{ '?' ~ qs if qs }}">{{ icon('download') }}Esporta CSV</a></div>
+</div>
+{{ tabs_magazzino('lotti') }}
+<div class="row" style="gap:8px;margin-bottom:12px">
+  {% for k, lbl in STATI_LOTTO.items() %}<a class="tag {{ {'A':'tag-green','Q':'tag-amber','S':'tag-red'}.get(k,'') }}" href="{{ url_for('lotti_lista', stato=k) }}" style="text-decoration:none">{{ k }} · {{ lbl }}: {{ conteggi.get(k, 0) }}</a>{% endfor %}
+</div>
+<form class="card card-b" method="get" style="margin-bottom:14px">
+  <div class="fields f4">
+    <label class="f">Anno da<input class="in num" name="anno_da" value="{{ fl.anno_da }}" inputmode="numeric"></label>
+    <label class="f">Anno a<input class="in num" name="anno_a" value="{{ fl.anno_a }}" inputmode="numeric"></label>
+    <label class="f">N. lotto da<input class="in num" name="num_da" value="{{ fl.num_da }}" inputmode="numeric"></label>
+    <label class="f">N. lotto a<input class="in num" name="num_a" value="{{ fl.num_a }}" inputmode="numeric"></label>
+    <label class="f">Stato<select class="in" name="stato"><option value="">Tutti</option>{% for k, lbl in STATI_LOTTO.items() %}<option value="{{ k }}" {{ 'selected' if fl.stato == k }}>{{ k }} · {{ lbl }}</option>{% endfor %}</select></label>
+    <label class="f">Sostanza<input class="in" name="sostanza" value="{{ fl.sostanza }}" placeholder="nome, codice o CAS"></label>
+    <label class="f span2">Fornitore / distributore / produttore<input class="in" name="fornitore" value="{{ fl.fornitore }}"></label>
+    <label class="f">Arrivo dal<input class="in" type="date" name="arrivo_da" value="{{ fl.arrivo_da }}"></label>
+    <label class="f">al<input class="in" type="date" name="arrivo_a" value="{{ fl.arrivo_a }}"></label>
+    <label class="f">Rititolazione dal<input class="in" type="date" name="ritit_da" value="{{ fl.ritit_da }}"></label>
+    <label class="f">al<input class="in" type="date" name="ritit_a" value="{{ fl.ritit_a }}"></label>
+    <label class="f">Ultimo utilizzo dal<input class="in" type="date" name="uso_da" value="{{ fl.uso_da }}"></label>
+    <label class="f">al<input class="in" type="date" name="uso_a" value="{{ fl.uso_a }}"></label>
+    <div class="f span2" style="display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:8px"><button class="btn btn-ink">Filtra</button>{% if filtri_attivi %}<a class="btn btn-ghost" href="{{ url_for('lotti_lista') }}">Azzera filtri</a>{% endif %}</div>
+  </div>
+</form>
+<div class="card"><div class="table-wrap"><table class="t" id="t-lotti"><thead><tr><th>Anno</th><th>Numero</th><th>Arrivo</th><th>Codice</th><th>Sostanza</th><th>Lotto prod.</th><th>Fornitore</th><th>Stato</th><th class="r">Q.tà disp.</th><th>Rititolazione</th><th>No scad.</th><th class="r">Costo</th><th></th></tr></thead><tbody>
+{% for l in rows %}<tr class="link" data-href="{{ url_for('lotto_scheda', lid=l.id) }}">
+  <td class="n">{{ l.anno }}</td><td class="n">{{ '%06d'|format(l.numero_interno or 0) }}</td><td class="n">{{ l.data_arrivo|data }}</td>
+  <td class="mono muted">{{ l.codice_interno or '—' }}</td><td><b style="font-weight:600">{{ l.sostanza }}</b>{% if l.posizione %}<div class="faint" style="font-size:12px">{{ l.posizione }}</div>{% endif %}</td>
+  <td class="mono">{{ l.lotto }}</td><td class="muted">{{ l.fornitore or l.distributore or '—' }}</td><td>{{ stato_lotto(l) }}</td>
+  <td class="r num">{{ l.quantita_residua|num or '0' }} {{ l.unita }}</td><td class="n">{{ l.scadenza|data or '—' }}</td><td>{{ '✓' if l.non_scade else '' }}</td>
+  <td class="r num">{{ ('%.5f'|format(l.costo_unitario))|replace('.',',') if l.costo_unitario is not none else '—' }}</td>
+  <td class="r">{% if l.stato == 'Q' and l.esito != 'non_conforme' and user.ruolo in ('titolare','farmacista') %}<form method="post" action="{{ url_for('lotto_accetta', lid=l.id) }}" data-confirm="Accettare il lotto {{ l.anno }}/{{ '%06d'|format(l.numero_interno or 0) }} come CONFORME? Diventa scaricabile."><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="esito" value="conforme"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn btn-sm">{{ icon('check') }}Accetta</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="13"><div class="empty">Nessun lotto con questi filtri.</div></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

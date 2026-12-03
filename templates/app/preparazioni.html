@@ -4,27 +4,54 @@
 {% block content %}
 <div class="page-head">
   <div><p class="eyebrow">{{ tot }} preparazioni</p><h1>Registro <em>preparazioni</em></h1></div>
-  <div class="actions"><a class="btn" href="{{ url_for('preparazioni_csv') }}">{{ icon('download') }}Esporta CSV</a><a class="btn btn-blue" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Nuova</a></div>
+  <div class="actions"><a class="btn" href="{{ url_for('preparazioni_csv') }}">{{ icon('download') }}Esporta CSV</a><button class="btn" type="button" id="btn-a4" disabled title="Seleziona le preparazioni nel registro">{{ icon('print') }}Stampa su foglio A4<span id="n-sel"></span></button><a class="btn btn-blue" href="{{ url_for('nuova_preparazione') }}">{{ icon('plus') }}Nuova</a></div>
 </div>
 <form class="card card-b row" style="margin-bottom:14px" method="get">
   <input class="in" name="q" value="{{ qtxt }}" placeholder="Numero (es. 142/2026), nome, paziente, medico o sostanza" style="flex:1;min-width:240px" aria-label="Cerca">
   <select class="in" name="anno" style="width:auto" aria-label="Anno"><option value="">Tutti gli anni</option>{% for a in anni %}<option {{ 'selected' if anno|string == a|string }}>{{ a }}</option>{% endfor %}</select>
   <select class="in" name="stato" style="width:auto" aria-label="Stato"><option value="">Tutti gli stati</option>{% for s,l in [('allestita','Allestita'),('consegnata','Consegnata'),('annullata','Annullata')] %}<option value="{{ s }}" {{ 'selected' if stato==s }}>{{ l }}</option>{% endfor %}</select>
-  <button class="btn btn-ink">Filtra</button>{% if qtxt or anno or stato %}<a class="btn btn-ghost" href="{{ url_for('preparazioni') }}">Azzera</a>{% endif %}
+  {% if solo_doping %}<input type="hidden" name="doping" value="1">{% endif %}<a class="chip {{ 'on' if solo_doping }}" href="{{ url_for('preparazioni', q=qtxt or None, anno=anno or None, stato=stato or None, doping=None if solo_doping else '1') }}" title="Solo preparazioni con sostanze dopanti">{% include 'app/avvisi_doping_icon.html' %}Solo doping</a>
+  <button class="btn btn-ink">Filtra</button>{% if qtxt or anno or stato or filtri_attivi %}<a class="btn btn-ghost" href="{{ url_for('preparazioni') }}">Azzera</a>{% endif %}
+  {% if filtri is defined %}<details class="spanall" style="flex-basis:100%" {{ 'open' if filtri_attivi }}><summary class="muted" style="cursor:pointer;font-size:13px">Filtri avanzati · medico, paziente, forma, uso, sostanza, date</summary>
+    <div class="fields f4" style="margin-top:10px">
+      <label class="f">Medico<input class="in" name="medico" value="{{ filtri.medico }}"></label>
+      <label class="f">Paziente<input class="in" name="paziente" value="{{ filtri.paziente }}"></label>
+      <label class="f">Forma farmaceutica<select class="in" name="forma_id"><option value="">Tutte</option>{% for f in forme_f %}<option value="{{ f.id }}" {{ 'selected' if filtri.forma_id == f.id|string }}>{{ f.nome }}</option>{% endfor %}</select></label>
+      <label class="f">Uso<select class="in" name="uso"><option value="">Tutti</option>{% for k,v in USO_TXT.items() %}<option value="{{ k }}" {{ 'selected' if filtri.uso == k }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="f">Sostanza utilizzata<input class="in" name="sostanza" value="{{ filtri.sostanza }}" placeholder="es. minoxidil"></label>
+      <label class="f">Tipo<select class="in" name="tipo"><option value="">Tutti</option><option value="magistrale" {{ 'selected' if filtri.tipo=='magistrale' }}>Magistrale</option><option value="officinale" {{ 'selected' if filtri.tipo=='officinale' }}>Officinale</option></select></label>
+      <label class="f">Preparata dal<input class="in" type="date" name="ins_da" value="{{ filtri.ins_da }}"></label>
+      <label class="f">al<input class="in" type="date" name="ins_a" value="{{ filtri.ins_a }}"></label>
+      <label class="f">Utilizzare entro dal<input class="in" type="date" name="entro_da" value="{{ filtri.entro_da }}"></label>
+      <label class="f">al<input class="in" type="date" name="entro_a" value="{{ filtri.entro_a }}"></label>
+      <div class="f span2" style="justify-content:flex-end;display:flex;align-items:flex-end;gap:8px"><a class="btn btn-sm" href="{{ url_for('tracciabilita') }}">{{ icon('search') }}Ricerca per lotto di materia prima</a></div>
+    </div></details>{% endif %}
 </form>
 <div class="card">
-  {% if rows %}
-  <div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Data</th><th>Preparazione</th><th>Paziente</th><th>Medico</th><th>Operatore</th><th>Etichetta</th><th>Stato</th><th class="r">Prezzo</th></tr></thead><tbody>
+  {% if rows %}{% set dop = doping_ids(rows) %}
+  <div class="table-wrap"><table class="t"><thead><tr><th style="width:1%"><input type="checkbox" id="sel-all" aria-label="Seleziona tutte" style="width:16px;height:16px;accent-color:var(--blue)"></th><th>N.</th><th>Data</th><th>Preparazione</th><th>Paziente</th><th>Medico</th><th>Operatore</th><th>Etichetta</th><th>Stato</th><th class="r">Prezzo</th><th class="r" style="width:1%"><span class="sr">Azioni</span></th></tr></thead><tbody>
   {% for p in rows %}<tr class="link" data-href="{{ url_for('dettaglio', pid=p.id) }}">
+    <td><input type="checkbox" class="sel-prep" value="{{ p.id }}" aria-label="Seleziona {{ numero_txt(p) }}" style="width:16px;height:16px;accent-color:var(--blue)"></td>
     <td class="n">{{ numero_txt(p) }}</td><td class="n">{{ p.data_preparazione|data }}</td>
-    <td><b style="font-weight:600">{{ p.nome }}</b><div class="muted" style="font-size:12.5px">{{ p.tipo|capitalize }} · {{ p.forma_nome or '—' }} · {{ p.quantita|num }} {{ p.unita or '' }}{% if p.origine and p.origine.startswith('import') %} · <span class="tag" style="padding:1px 6px">{{ p.origine.replace('import:','da ') }}</span>{% endif %}</div></td>
+    <td><b style="font-weight:600">{{ p.nome }}</b>{% if p.id in dop %} <span class="tag tag-red" style="padding:1px 6px" title="Contiene sostanze dopanti (L. 376/2000)">{% include 'app/avvisi_doping_icon.html' %}doping</span>{% endif %}<div class="muted" style="font-size:12.5px">{{ p.tipo|capitalize }} · {{ p.forma_nome or '—' }} · {{ p.quantita|num }} {{ p.unita or '' }}{% if p.origine and p.origine.startswith('import') %} · <span class="tag" style="padding:1px 6px">{{ p.origine.replace('import:','da ') }}</span>{% endif %}</div></td>
     <td>{{ p.paziente or '—' }}</td><td class="muted">{{ p.medico or '—' }}</td><td class="muted">{{ p.operatore or '—' }}</td>
     <td>{% if p.revisioni > 1 %}<span class="tag tag-amber">rev. {{ p.revisioni }}</span>{% else %}<span class="tag">rev. 1</span>{% endif %}</td>
-    <td>{{ stato_tag(p.stato) }}</td><td class="r num">{{ p.prezzo_totale|euro }}</td></tr>{% endfor %}
+    <td>{{ stato_tag(p.stato) }}</td><td class="r num">{{ p.prezzo_totale|euro }}</td>
+    <td class="r">{% if p.stato != 'annullata' %}<form method="post" action="{{ url_for('ritariffa', pid=p.id) }}" data-confirm="Ricalcolare il prezzo di {{ numero_txt(p) }} con la tariffa attuale? Si crea una nuova revisione dell'etichetta."><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="registro"><button class="btn btn-sm btn-ghost" title="Ri-tariffa con i prezzi attuali">{{ icon('refresh') }}<span class="sr">Ri-tariffa</span></button></form>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>
   {% if pages > 1 %}<div class="pager"><span class="muted" style="margin-right:auto;font-size:13px">Pagina {{ page }} di {{ pages }}</span>
-    {% if page > 1 %}<a class="btn btn-sm" href="{{ url_for('preparazioni', q=qtxt, anno=anno, stato=stato, p=page-1) }}">← Precedente</a>{% endif %}
-    {% if page < pages %}<a class="btn btn-sm" href="{{ url_for('preparazioni', q=qtxt, anno=anno, stato=stato, p=page+1) }}">Successiva →</a>{% endif %}</div>{% endif %}
+    {% if page > 1 %}<a class="btn btn-sm" href="{{ url_for('preparazioni', q=qtxt, anno=anno, stato=stato, p=page-1, doping='1' if solo_doping else None, **(filtri or {})) }}">← Precedente</a>{% endif %}
+    {% if page < pages %}<a class="btn btn-sm" href="{{ url_for('preparazioni', q=qtxt, anno=anno, stato=stato, p=page+1, doping='1' if solo_doping else None, **(filtri or {})) }}">Successiva →</a>{% endif %}</div>{% endif %}
   {% else %}<div class="empty"><span class="serif">Nessun risultato.</span>{% if qtxt %}Prova con un altro termine.{% else %}<a href="{{ url_for('nuova_preparazione') }}">Allestisci la prima preparazione</a> o <a href="{{ url_for('import_view') }}">importa l'archivio</a>.{% endif %}</div>{% endif %}
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){ const btn=document.getElementById('btn-a4'); if(!btn) return;
+  const boxes=()=>[...document.querySelectorAll('.sel-prep')];
+  function upd(){ const n=boxes().filter(b=>b.checked).length; btn.disabled=!n; document.getElementById('n-sel').textContent=n?` (${n})`:''; }
+  document.addEventListener('change',(e)=>{ if(e.target.id==='sel-all'){ boxes().forEach(b=>b.checked=e.target.checked); } if(e.target.matches('.sel-prep,#sel-all')) upd(); });
+  btn.addEventListener('click',()=>{ const ids=boxes().filter(b=>b.checked).map(b=>b.value); if(ids.length) location.href='/app/fogli/componi?ids='+ids.join(','); });
+})();
+</script>
 {% endblock %}

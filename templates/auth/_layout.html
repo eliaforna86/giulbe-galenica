@@ -2,13 +2,14 @@
 <html lang="it"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{% endblock %} · {{ app_name }}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C4DFF'/%3E%3Cstop offset='1' stop-color='%23E04FC6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%230B0912'/%3E%3Cpath d='M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z' fill='url(%23g)'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
+<meta name="theme-color" content="#F6F2E8">
+<link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}?v=11">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=11">
 </head><body>
 <div class="auth">
   <div class="auth-l">
-    <a class="brand" href="/" style="padding:0"><span class="brand-mark">{{ mark() }}</span><span class="brand-name">{% if app_name == "Giulbe Galenica" %}Giulbe<small>Galenica</small>{% else %}{{ app_name }}{% endif %}</span></a>
+    <a class="brand" href="/" style="padding:0"><span class="brand-mark">{{ mark(26) }}</span><span class="brand-name">{% if app_name == "Giulbe Galenica" %}Giulbe<small>Galenica</small>{% else %}{{ app_name }}{% endif %}</span></a>
     <div class="auth-form">
       {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flashes">{% for c, m in msgs %}<div class="flash {{ c }}" role="alert">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
       {% block form %}{% endblock %}
@@ -16,20 +17,24 @@
     <p class="faint" style="font-size:12px;margin:24px 0 0">Prototipo · valori di tariffa e farmacopea da verificare sulle fonti ufficiali · <a href="{{ url_for('termini') }}">Termini e privacy</a></p>
   </div>
   <div class="auth-r" aria-hidden="true">
-    <span class="auth-chip c1"><i></i>Reg. 0142/2026</span>
+    <span class="auth-chip c1"><i></i>Nº 0142/2026</span>
     <span class="auth-chip c2">Prezzo da tariffa · € 11,90</span>
-    <div class="lbl bordo" style="width:90mm;height:60mm;font-size:7.5pt">
-      <div class="lb-in" style="padding:3mm">
-        <div class="lb-head"><div class="lb-farm"><b>Farmacia Esempio</b><span>Via dell'Esempio 12, 40100 Bologna</span></div><div class="lb-num"><b>N. 0142/2026</b><span>29/11/2026</span></div></div>
-        <div><div class="lb-title" style="font-size:11pt">Unguento salicilico 5%</div><div class="lb-sub">Preparazione magistrale · Unguento · 100 g</div></div>
-        <div class="lb-body"><div><span class="lb-k">Composizione</span><div class="lb-comp"><span>Acido salicilico</span><span class="q">5 g</span><span>Vaselina bianca</span><span class="q">q.b. a 100 g</span></div></div>
-        <div><span class="lb-k">Avvertenze</span>Solo per uso esterno.</div><div class="lb-warn"><span class="lb-k">Da usare entro il</span>27/02/2027</div></div>
-        <div class="lb-foot"><div><b>Tenere fuori dalla portata dei bambini</b></div><div class="lb-price"><b>€ 11,90</b></div></div>
+    <div class="auth-plate">
+      <img src="{{ url_for('static', filename='img/officina.svg') }}" alt="">
+      <div class="lbl bordo" style="width:78mm;height:52mm;font-size:6.8pt">
+        <div class="lb-in" style="padding:3mm">
+          <div class="lb-head"><div class="lb-farm"><b>Farmacia Esempio</b><span>Via dell'Esempio 12, Bologna</span></div><div class="lb-num"><b>N. 0142/2026</b><span>29/11/2026</span></div></div>
+          <div><div class="lb-title" style="font-size:10pt">Unguento salicilico 5%</div><div class="lb-sub">Preparazione magistrale · Unguento · 100 g</div></div>
+          <div class="lb-body"><div><span class="lb-k">Composizione</span><div class="lb-comp"><span>Acido salicilico</span><span class="q">5 g</span><span>Vaselina bianca</span><span class="q">q.b. a 100 g</span></div></div>
+          <div class="lb-warn"><span class="lb-k">Da usare entro il</span>27/02/2027</div></div>
+          <div class="lb-foot"><div><b>Solo per uso esterno</b></div><div class="lb-price"><b>€ 11,90</b></div></div>
+        </div>
       </div>
     </div>
-    <span class="auth-chip c3">90 × 60 mm · rev. 1</span>
     <p>Dalla ricetta all'etichetta,<br><em>senza ricominciare da capo.</em></p>
+    <span class="auth-chip c3">Esempio · dati fittizi</span>
   </div>
+</div>
 </div>
 {% block scripts %}{% endblock %}
 </body></html>

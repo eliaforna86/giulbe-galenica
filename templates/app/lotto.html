@@ -1,0 +1,114 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% from "app/_magazzino.html" import stato_lotto, pittogrammi %}
+{% block title %}{{ 'Lotto ' ~ prossimo if l else 'Nuovo lotto' }} · {{ s.nome }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('sostanze') }}">Materie prime</a> / <a href="{{ url_for('sostanza', sid=s.id) }}">{{ s.nome }}</a> / {% if l %}<a href="{{ url_for('lotti_lista') }}">Lotti</a> / {{ prossimo }}{% else %}Carico lotto{% endif %}{% endblock %}
+{% block content %}
+{% set v = l or vuoto %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ s.codice_interno or 'Materia prima' }} · {{ s.nome }}{% if s.posizione %} · {{ s.posizione }}{% endif %}</p>
+    <h1>{% if l %}Lotto <em>{{ prossimo }}</em>{% else %}Carico <em>lotto</em>{% endif %}</h1>
+    <p class="sub">{% if l %}{{ stato_lotto(l) }} · lotto produttore <span class="mono">{{ l.lotto }}</span>{% else %}Numero interno proposto <span class="mono">{{ prossimo }}</span> (assegnato al salvataggio). Senza accettazione conforme il lotto resta <b>in quarantena</b> e non viene scaricato.{% endif %}</p></div>
+  <div class="actions">{% if l %}<a class="btn" href="{{ url_for('etichetta_lotto', lid=l.id) }}" target="_blank">{{ icon('tag') }}Etichetta lotto</a><a class="btn" href="{{ url_for('tracciabilita', anno=l.anno, numero=l.numero_interno) }}">{{ icon('search') }}Dove è stato usato</a>{% endif %}<a class="btn" href="{{ url_for('sostanza', sid=s.id) }}">Torna alla sostanza</a></div>
+</div>
+
+<form method="post" action="{{ url_for('lotto_scheda', lid=l.id) if l else url_for('carica_lotto', sid=s.id) }}" id="form-lotto">
+<input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="scheda" value="1">
+<div class="split" style="grid-template-columns:minmax(0,1fr) 400px">
+  <div class="stack">
+    <section class="card"><div class="card-h"><h2>Arrivo e provenienza</h2></div>
+      <div class="card-b fields f4">
+        <label class="f">Data arrivo<input class="in" type="date" name="data_arrivo" value="{{ (v.data_arrivo or oggi.isoformat())[:10] }}" required></label>
+        <label class="f">Anno / n. interno<input class="in mono" value="{{ prossimo }}" disabled></label>
+        <label class="f span2">Lotto produttore <span class="hint">obbligatorio</span><input class="in mono" name="lotto" value="{{ v.lotto or '' }}" required autocomplete="off"></label>
+        <label class="f span2">Produttore<input class="in" name="produttore" value="{{ v.produttore or '' }}" list="dl-forn"></label>
+        <label class="f span2">Distributore autorizzato<input class="in" name="distributore" value="{{ v.distributore or '' }}" list="dl-forn"></label>
+        <label class="f span2">Lotto distributore<input class="in mono" name="lotto_distributore" value="{{ v.lotto_distributore or '' }}"></label>
+        <label class="f span2">Certificato d'analisi <span class="hint">n. o riferimento</span><input class="in mono" name="certificato" value="{{ v.certificato or '' }}"></label>
+        <label class="f span2">Fornitore<input class="in" name="fornitore" value="{{ v.fornitore or '' }}" list="dl-forn"></label>
+        <label class="f">N. bolla<input class="in mono" name="n_bolla" value="{{ v.n_bolla or '' }}"></label>
+        <label class="f">Data bolla<input class="in" type="date" name="data_bolla" value="{{ v.data_bolla or '' }}"></label>
+        <label class="f span2">Posizione a scaffale<input class="in" name="posizione" value="{{ v.posizione or s.posizione or '' }}" placeholder="es. Armadio A, ripiano 2"></label>
+        <label class="f span2">Altre informazioni<input class="in" name="note" value="{{ v.note or '' }}"></label>
+      </div>
+      <datalist id="dl-forn">{% for x in fornitori %}<option value="{{ x }}">{% endfor %}</datalist>
+    </section>
+
+    <section class="card"><div class="card-h"><h2>Quantità, costo e scadenza</h2></div>
+      <div class="card-b fields f4">
+        <label class="f">Quantità arrivata ({{ s.unita }})<input class="in num" name="quantita" id="l-q" value="{{ v.quantita_iniziale|numin if l else '' }}" inputmode="decimal" required></label>
+        <label class="f">Quantità disponibile ({{ s.unita }})<input class="in num" name="quantita_residua" value="{{ v.quantita_residua|numin if l else '' }}" inputmode="decimal" {{ 'disabled placeholder=uguale' if not l }}>{% if l %}<span class="hint">rettifica: resta nel registro attività</span>{% endif %}</label>
+        <label class="f">Prezzo di costo (€) <span class="hint">IVA esclusa</span><input class="in num" name="prezzo_per" id="l-pp" value="{{ v.prezzo_per|numin if v.prezzo_per is not none else '' }}" inputmode="decimal" placeholder="15,69"></label>
+        <label class="f">per quantità ({{ s.unita }})<input class="in num" name="prezzo_per_qta" id="l-pq" value="{{ v.prezzo_per_qta|numin if v.prezzo_per_qta else '1000' }}" inputmode="decimal"></label>
+        <label class="f">Incremento trasporto (€) <span class="hint">sul lotto</span><input class="in num" name="incremento_trasporto" id="l-tr" value="{{ v.incremento_trasporto|numin if v.incremento_trasporto is not none else '' }}" inputmode="decimal"></label>
+        <div class="f span2"><span class="muted" style="font-size:13px">Costo per tariffa</span><div class="num" style="font-size:20px;font-weight:600" id="l-cu">{{ ('€ %.5f'|format(v.costo_unitario))|replace('.',',') ~ '/' ~ s.unita if v.costo_unitario is not none else '—' }}</div><span class="hint">prezzo listino attuale: {{ ('€ %.5f'|format(s.prezzo_grammo))|replace('.',',') }}/{{ s.unita }}</span></div>
+        <label class="check"><input type="checkbox" name="aggiorna_prezzo"> Usa come prezzo della sostanza</label>
+        <label class="f">Scadenza / rititolazione<input class="in" type="date" name="scadenza" id="l-scad" value="{{ v.scadenza or '' }}"></label>
+        <label class="check span2" style="align-self:end"><input type="checkbox" name="non_scade" id="l-ns" {{ 'checked' if v.non_scade }}> Non soggetto a scadenza</label>
+      </div></section>
+  </div>
+
+  <aside class="stack">
+    <section class="card"><div class="card-h"><h2>Accettazione</h2>{% if l %}<span class="r">{{ stato_lotto(l) }}</span>{% endif %}</div>
+      <div class="card-b fields f2">
+        {% if not puo_accettare %}<div class="alert attenzione spanall">L'accettazione spetta a un farmacista: puoi caricare il lotto, resterà in quarantena.</div>{% endif %}
+        <label class="f spanall">Esito controlli
+          <select class="in" name="esito" id="l-esito" {{ 'disabled' if not puo_accettare }}>
+            <option value="" {{ 'selected' if not v.esito }}>Da accettare (quarantena)</option>
+            <option value="conforme" {{ 'selected' if v.esito == 'conforme' }}>CONFORME</option>
+            <option value="non_conforme" {{ 'selected' if v.esito == 'non_conforme' }}>Non conforme (bloccato)</option>
+          </select></label>
+        <label class="f">Data accettazione<input class="in" type="date" name="data_accettazione" value="{{ v.data_accettazione or '' }}"></label>
+        <label class="f">Operatore<input class="in" name="operatore_accettazione" value="{{ v.operatore_accettazione or (user.iniziali or user.nome) }}"></label>
+        <label class="f spanall">Controlli eseguiti<textarea class="in" name="controlli" rows="3" placeholder="es. Aspetto, etichetta integra, certificato d'analisi conforme, identificazione">{{ v.controlli or '' }}</textarea></label>
+        <div class="chips spanall" id="chips-controlli">{% for c in ['Aspetto','Etichetta integra','Certificato d\'analisi','Identificazione','Solubilità','Punto di fusione'] %}<button type="button" class="chip" data-c="{{ c }}">{{ c }}</button>{% endfor %}</div>
+        {% if l %}<label class="f spanall">Stato del lotto
+          <select class="in" name="stato"><option value="">Automatico ({{ STATI_LOTTO.get(l.stato, l.stato) }})</option><option value="A">Attivo</option><option value="Q">Blocca: quarantena</option></select>
+          <span class="hint">Esaurito e Scaduto si calcolano da soli.</span></label>
+        <dl class="kv spanall" style="font-size:13px;grid-template-columns:130px 1fr"><dt>Primo utilizzo</dt><dd>{{ l.primo_utilizzo|data or '—' }}</dd><dt>Ultimo utilizzo</dt><dd>{{ l.ultimo_utilizzo|data or '—' }}</dd><dt>Caricato</dt><dd>{{ l.data_carico|data }}</dd></dl>{% endif %}
+      </div>
+      <div class="card-b row" style="border-top:1px solid var(--line);justify-content:flex-end;gap:8px">
+        <button class="btn btn-ink" name="dopo" value="etichetta">{{ icon('tag') }}Registra ed etichetta</button>
+        <button class="btn btn-blue" name="dopo" value="">{{ icon('check') }}Registra</button>
+      </div>
+    </section>
+    {% if s.pittogrammi or s.frasi_h %}<section class="card"><div class="card-h"><h3>Pericolosità</h3></div><div class="card-b">
+      <div class="row" style="gap:6px">{{ pittogrammi(s.pittogrammi, 40) }}</div>
+      {% if s.frasi_h %}<p class="mono" style="font-size:12.5px;margin:8px 0 0">{{ s.frasi_h }}</p>{% endif %}{% if s.frasi_p %}<p class="mono muted" style="font-size:12px;margin:4px 0 0">{{ s.frasi_p }}</p>{% endif %}
+    </div></section>{% endif %}
+  </aside>
+</div>
+</form>
+
+{% if l and usi %}<section class="card" style="margin-top:14px"><div class="card-h"><h3>Preparazioni che hanno usato questo lotto</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>N.</th><th>Data</th><th>Preparazione</th><th>Paziente</th><th class="r">Quantità</th></tr></thead><tbody>
+{% for u in usi %}<tr class="link" data-href="{{ url_for('dettaglio', pid=u.pid) }}"><td class="n">{{ '%04d'|format(u.numero) }}/{{ u.anno }}</td><td class="n">{{ u.data_preparazione|data }}</td><td>{{ u.nome }}{% if u.stato == 'annullata' %} <span class="tag tag-red">annullata</span>{% endif %}</td><td>{{ u.paziente or '—' }}</td><td class="r num">{{ u.qta|num }} {{ s.unita }}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+
+<section class="card" style="margin-top:14px"><div class="card-h"><h3>Tutti i lotti caricati per questa sostanza</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Anno/N.</th><th>Arrivo</th><th>Lotto</th><th>Fornitore</th><th class="r">Q.tà</th><th class="r">Disponibile</th><th class="r">Costo</th><th>Scad./ritit.</th><th>Stato</th></tr></thead><tbody>
+{% for x in lotti %}<tr class="link" data-href="{{ url_for('lotto_scheda', lid=x.id) }}" {% if l and x.id == l.id %}style="background:var(--blue-wash)"{% endif %}><td class="n">{{ x.anno }}/{{ '%06d'|format(x.numero_interno or 0) }}</td><td class="n">{{ x.data_arrivo|data }}</td><td class="mono">{{ x.lotto }}</td><td class="muted">{{ x.fornitore or x.distributore or '—' }}</td><td class="r num">{{ x.quantita_iniziale|num }}</td><td class="r num">{{ x.quantita_residua|num }} {{ s.unita }}</td><td class="r num">{{ ('%.5f'|format(x.costo_unitario))|replace('.',',') if x.costo_unitario is not none else '—' }}</td><td class="n">{{ 'non scade' if x.non_scade else (x.scadenza|data or '—') }}</td><td>{{ stato_lotto(x) }}</td></tr>
+{% else %}<tr><td colspan="9"><div class="empty">Nessun lotto caricato.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const n = (id) => { const v = ($(id).value || '').replace(',', '.'); return v === '' ? null : +v; };
+  const unita = {{ s.unita|tojson }};
+  function costo() {
+    const pp = n('l-pp'), pq = n('l-pq'), q = n('l-q'), tr = n('l-tr') || 0;
+    if (pp === null || !pq) return;
+    const c = pp / pq + (q ? tr / q : 0);
+    $('l-cu').textContent = '€ ' + c.toLocaleString('it-IT', { minimumFractionDigits: 5, maximumFractionDigits: 5 }) + '/' + unita;
+  }
+  ['l-pp', 'l-pq', 'l-q', 'l-tr'].forEach((id) => $(id).addEventListener('input', costo));
+  $('l-ns').addEventListener('change', () => { $('l-scad').disabled = $('l-ns').checked; });
+  $('l-scad').disabled = $('l-ns').checked;
+  document.getElementById('chips-controlli').addEventListener('click', (e) => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const ta = document.querySelector('textarea[name=controlli]');
+    const parti = ta.value.split(',').map((x) => x.trim()).filter(Boolean);
+    if (!parti.includes(c.dataset.c)) parti.push(c.dataset.c);
+    ta.value = parti.join(', '); c.classList.add('on');
+  });
+})();
+</script>
+{% endblock %}
