@@ -127,9 +127,11 @@ def parse_float(v, default=None):
     if v is None or v == "":
         return default
     try:
-        return float(str(v).replace(",", "."))
+        x = float(str(v).replace(",", "."))
     except ValueError:
         return default
+    # NaN/inf da input (anche JSON «NaN»): non sono numeri validi e svuoterebbero i lotti allo scarico
+    return x if math.isfinite(x) else default
 
 
 def parse_int(v, default=None):
@@ -286,7 +288,7 @@ def next_numero(anno: int) -> int:
 def scarica_lotti(conn, sostanza: dict, quantita: float, unita: str, totale, unita_tot) -> tuple[list, str, str | None]:
     """Scarico FIFO per scadenza. Restituisce (scarichi, testo lotti, avviso)."""
     q_conv, _ = tariffa.quantita_in_unita_sostanza(quantita, unita, sostanza, totale or 0, unita_tot)
-    if q_conv <= 0:
+    if not math.isfinite(q_conv) or q_conv <= 0:
         return [], "", None
     oggi = date.today().isoformat()
     # solo lotti Attivi e accettati conformi (non in quarantena, non esauriti, non scaduti)
@@ -439,6 +441,13 @@ def register(app: Flask) -> None:
         if request.path.startswith("/api/"):
             return jsonify({"errore": str(getattr(e, "description", e))}), 400
         return render_template("errore.html", codice=400, messaggio=getattr(e, "description", "Richiesta non valida")), 400
+
+    @app.errorhandler(OverflowError)
+    def numero_fuori_scala(_e):
+        # id/numeri enormi da URL o input (es. /api/fogli/99999999999999999999999/stato): richiesta non valida, non un 500
+        if request.path.startswith("/api/"):
+            return jsonify({"errore": "Numero fuori scala"}), 400
+        return render_template("errore.html", codice=400, messaggio="Numero fuori scala"), 400
 
     # ----------------------------------------------------------- pubblico
     @app.get("/")
@@ -819,7 +828,16 @@ def register(app: Flask) -> None:
 
     def valida_payload(payload: dict) -> list[str]:
         err = []
+        # campi di testo come stringhe: un numero/lista/oggetto dal client non deve dare 500 (strip, binding SQLite)
+        for k in ("tipo", "nome", "forma_nome", "unita", "paziente", "medico", "ricetta", "posologia", "modo_uso", "avvertenze",
+                  "conservazione", "uso", "controllore", "note", "data_preparazione", "scadenza"):
+            if payload.get(k) is not None and not isinstance(payload[k], str):
+                payload[k] = json.dumps(payload[k]) if isinstance(payload[k], (list, dict)) else str(payload[k])
         payload["componenti"] = componenti_validi(payload)
+        for c in payload["componenti"]:
+            for k in ("nome", "unita", "lotto"):
+                if c.get(k) is not None and not isinstance(c[k], str):
+                    c[k] = str(c[k])
         if not (payload.get("nome") or "").strip():
             err.append("Dai un nome alla preparazione.")
         if not [c for c in payload.get("componenti", []) if (c.get("nome") or "").strip()]:
@@ -1104,10 +1122,17 @@ def register(app: Flask) -> None:
         if not nome:
             flash("Il nome è obbligatorio.", "errore")
             return None
-        vals = (nome, f.get("cas") or None, parse_float(f.get("prezzo_grammo"), 0), f.get("unita") or "g",
+        vals = (nome, f.get("cas") or None, parse_float(f.get("prezzo_grammo"), 0), f.get("unita") if f.get("unita") in ("g", "ml") else "g",
                 parse_float(f.get("densita"), 1) or 1, 1 if f.get("pericolosa") else 0, f.get("stupefacente") or None,
                 1 if f.get("dopante") else 0, parse_float(f.get("scorta_minima"), 0), f.get("ruolo_tipico") or "attivo",
                 f.get("note") or None)
+        if sid and g.user["ruolo"] != "titolare":
+            # la lista dopanti (che blocca la stampa senza frase doping) la gestisce solo il titolare (Avvisi):
+            # gli altri ruoli possono segnare una sostanza come dopante, non togliere il segno
+            prima = db.q("SELECT dopante FROM sostanze WHERE id=? AND farmacia_id=?", (sid, fid()), one=True)
+            if prima and prima["dopante"] and not vals[7]:
+                vals = vals[:7] + (1,) + vals[8:]
+                flash("Solo il titolare può togliere una sostanza dalla lista dei dopanti.", "errore")
         if sid:
             db.ex("UPDATE sostanze SET nome=?, cas=?, prezzo_grammo=?, unita=?, densita=?, pericolosa=?, stupefacente=?, dopante=?, "
                   "scorta_minima=?, ruolo_tipico=?, note=?, fonte='manuale', updated_at=? WHERE id=? AND farmacia_id=?",
@@ -1471,9 +1496,15 @@ def register(app: Flask) -> None:
                 nuove += 1
             if modalita == "magazzino" and r.get("lotto") and r.get("quantita"):
                 if not conn.execute("SELECT 1 FROM lotti WHERE sostanza_id=? AND lotto=?", (sid, r["lotto"])).fetchone():
-                    conn.execute("INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua) "
-                                 "VALUES (?,?,?,?,?,?,?)", (fid(), sid, r["lotto"], r.get("fornitore"), r.get("scadenza_lotto"),
-                                                            r["quantita"], r["quantita"]))
+                    # come il carico manuale: importato da un farmacista = accettato; da un collaboratore resta in quarantena
+                    # (altrimenti il lotto sarebbe subito scaricabile senza accettazione)
+                    farmacista = g.user["ruolo"] in ("titolare", "farmacista")
+                    conn.execute("INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua, "
+                                 "stato, esito, controlli, data_accettazione, operatore_accettazione) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                 (fid(), sid, r["lotto"], r.get("fornitore"), r.get("scadenza_lotto"), r["quantita"], r["quantita"],
+                                  "A" if farmacista else "Q", "conforme" if farmacista else None,
+                                  f"Importato da {filename}" if farmacista else None,
+                                  date.today().isoformat() if farmacista else None, g.user["nome"] if farmacista else None))
                     lotti += 1
         conn.execute("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, righe, nuove, aggiornate, snapshot_json, operatore_id) "
                      "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), "sostanze", datetime.now().strftime("%Y.%m.%d-%H%M"), filename, len(rows),

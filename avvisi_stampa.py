@@ -95,9 +95,13 @@ def _risolvi(c: dict, idx: dict):
 def _giacenze(farmacia_id: int) -> dict:
     oggi = date.today().isoformat()
     out: dict = {}
-    for r in _db().q("SELECT sostanza_id, SUM(CASE WHEN scadenza IS NULL OR scadenza>=? THEN quantita_residua ELSE 0 END) valida, "
-                     "SUM(CASE WHEN scadenza<? THEN quantita_residua ELSE 0 END) scaduta, COUNT(*) n "
-                     "FROM lotti WHERE farmacia_id=? GROUP BY sostanza_id", (oggi, oggi, farmacia_id)):
+    # «valida» = quello che lo scarico può davvero usare (app.scarica_lotti): lotti Attivi, accettati conformi, non scaduti.
+    # Quarantena / non conformi non contano, altrimenti l'avviso di giacenza insufficiente non scatta.
+    scaricabile = ("IFNULL(stato,'A')='A' AND IFNULL(esito,'conforme')='conforme' AND "
+                   "(IFNULL(non_scade,0)=1 OR scadenza IS NULL OR scadenza='' OR scadenza>=?)")
+    for r in _db().q(f"SELECT sostanza_id, SUM(CASE WHEN {scaricabile} THEN quantita_residua ELSE 0 END) valida, "
+                     "SUM(CASE WHEN IFNULL(non_scade,0)=0 AND scadenza<>'' AND scadenza<? THEN quantita_residua ELSE 0 END) scaduta, "
+                     "COUNT(*) n FROM lotti WHERE farmacia_id=? GROUP BY sostanza_id", (oggi, oggi, farmacia_id)):
         out[r["sostanza_id"]] = {"valida": r["valida"] or 0, "scaduta": r["scaduta"] or 0, "n": r["n"]}
     return out
 
@@ -114,8 +118,22 @@ def _scarichi_propri(prep_id: int | None) -> dict:
     return out
 
 
+_CAMPI_TESTO = ("tipo", "uso", "nome", "forma_nome", "unita", "paziente", "medico", "ricetta", "posologia", "avvertenze", "scadenza")
+
+
+def _testi(payload: dict) -> dict:
+    """Copia del payload con i campi di testo come stringhe (un numero o una lista dal client non deve dare 500)."""
+    t = lambda v: v if isinstance(v, str) or v is None else str(v)  # noqa: E731
+    p = {**payload, **{k: t(payload.get(k)) for k in _CAMPI_TESTO if k in payload}}
+    comps = payload.get("componenti")
+    p["componenti"] = [{**c, "nome": t(c.get("nome")), "unita": t(c.get("unita"))}
+                       for c in (comps if isinstance(comps, list) else []) if isinstance(c, dict)]
+    return p
+
+
 def verifica(payload: dict, fase: str = "salvataggio", prep_id: int | None = None) -> dict:
     """Applica le regole attive al payload dell'editor. Restituisce {avvisi, bloccante, conteggi}."""
+    payload = _testi(payload)
     h = _h()
     tariffa = h.tariffa
     pf = h.parse_float

@@ -193,6 +193,13 @@ def salva_extra(conn, pid: int, payload: dict, scarico: bool) -> list[str]:
         sets.append("q_confezione=?")
         args.append(_f(payload.get("q_confezione")))
     cont = contenitori_payload(payload, farmacia_id, conn)
+    if "contenitori" not in payload:
+        # correzione senza il campo: ripristina_scarichi ha già restituito i contenitori, vanno riscaricati quelli registrati
+        r = conn.execute("SELECT contenitori_json FROM preparazioni WHERE id=?", (pid,)).fetchone()
+        try:
+            cont = contenitori_payload({"contenitori": json.loads(r["contenitori_json"] or "[]")}, farmacia_id, conn)
+        except (TypeError, ValueError):
+            cont = None
     if "contenitori" in payload:
         sets.append("contenitori_json=?")
         args.append(json.dumps([{"contenitore_id": c["id"], "quantita": c["quantita"]} for c in cont]) if cont else None)
@@ -420,9 +427,12 @@ def register(app, h):
             "INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua, prezzo_acquisto, "
             "certificato, anno, numero_interno, data_arrivo, produttore, lotto_produttore, distributore, lotto_distributore, n_bolla, "
             "data_bolla, prezzo_per, prezzo_per_qta, incremento_trasporto, costo_unitario, non_scade, data_accettazione, controlli, esito, "
-            "operatore_accettazione, stato, posizione, note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_accettazione, stato, posizione, note) VALUES (?,?,?,?,?,?,?,?,?,?,"
+            # numero interno calcolato nella stessa istruzione: due carichi simultanei non prendono lo stesso numero
+            "(SELECT COALESCE(MAX(numero_interno),0)+1 FROM lotti WHERE farmacia_id=? AND anno=?),"
+            "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), sid, v["lotto"], v["fornitore"], v["scadenza"], v["quantita"], v["quantita"], v["prezzo_acquisto"], v["certificato"],
-             anno, prossimo_numero(anno), v["data_arrivo"], v["produttore"], v["lotto_produttore"], v["distributore"],
+             anno, fid(), anno, v["data_arrivo"], v["produttore"], v["lotto_produttore"], v["distributore"],
              v["lotto_distributore"], v["n_bolla"], v["data_bolla"], v["prezzo_per"], v["prezzo_per_qta"], v["incremento_trasporto"],
              v["costo_unitario"], v["non_scade"], v["data_accettazione"], v["controlli"], v["esito"], v["operatore_accettazione"],
              stato, v["posizione"], v["note"]))
@@ -495,8 +505,11 @@ def register(app, h):
                 stato = "Q"
             elif richiesto == "Q":
                 stato = "Q"  # blocco manuale del lotto
-            elif stato == "Q" or richiesto == "A":
-                stato = "A"  # accettato: diventa attivo (E/S ricalcolati sotto)
+            elif esito != l["esito"]:
+                stato = "A"  # appena accettato conforme (solo farmacista, vedi sopra): diventa attivo (E/S ricalcolati sotto)
+            elif richiesto == "A" and (stato != "Q" or puo_accettare()):
+                stato = "A"  # sblocco manuale di un lotto in quarantena: solo farmacista
+            # altrimenti («Automatico») lo stato resta quello attuale: un lotto bloccato a mano non si sblocca salvando la scheda
             anno = l["anno"]
             numero = l["numero_interno"]
             conn = conn_()
@@ -903,6 +916,7 @@ def register(app, h):
         tipo = a.get("periodo") or "mese"
         if tipo == "anno":
             anno = _i(a.get("anno"), oggi.year) or oggi.year
+            anno = anno if 1 <= anno <= 9999 else oggi.year  # date() fuori intervallo → 500
             da, al, txt = date(anno, 1, 1), date(anno, 12, 31), f"Anno {anno}"
         elif tipo == "intervallo" and _d(a.get("da")) and _d(a.get("al")):
             da, al = date.fromisoformat(_d(a.get("da"))), date.fromisoformat(_d(a.get("al")))

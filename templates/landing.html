@@ -53,7 +53,7 @@ h2.hx{font-size:clamp(40px,5vw,68px);line-height:1}
 .scene{position:relative;aspect-ratio:640/520}
 .plate{position:absolute;inset:0 0 14% 0;border-radius:32px;background:radial-gradient(70% 70% at 60% 38%,#FFFCF4,#EFE7D6);box-shadow:var(--shadow-lg);overflow:hidden}
 .plate::before{content:"";position:absolute;inset:8px;border:1px solid rgba(15,59,44,.12);border-radius:25px;pointer-events:none;z-index:2}
-.plate img{position:absolute;left:0;bottom:-2%;width:100%}
+.plate img{position:absolute;left:0;bottom:-2%;width:100%;height:auto}
 .plate .nlab{position:absolute;left:28px;top:24px;font:500 11.5px var(--mono);color:var(--terra);letter-spacing:.06em;z-index:3}
 .scene .lbl{position:absolute;right:-2%;bottom:0;transform:rotate(-2.5deg);z-index:4;box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 3px 6px rgba(40,34,18,.12),0 40px 70px -30px rgba(40,34,18,.55);animation:float 9s ease-in-out infinite}
 @keyframes float{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(-1.8deg) translateY(-6px)}}
@@ -176,7 +176,7 @@ h2.hx{font-size:clamp(40px,5vw,68px);line-height:1}
 .reg tr:last-child td{border-bottom:0}
 .reg td:first-child{font:12.5px var(--mono);color:var(--terra);white-space:nowrap}
 /* import */
-.steps4{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
+.steps4{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;counter-reset:s}
 .steps4 li{counter-increment:s;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
 .steps4 li::before{content:"Nº " counter(s);display:block;font:500 11px var(--mono);color:var(--terra);margin-bottom:8px}
 .steps4 b{display:block;font-weight:650}
@@ -232,6 +232,7 @@ h2.hx{font-size:clamp(40px,5vw,68px);line-height:1}
 .close .btn-g{color:#F1EBDC;background:transparent;border-color:rgba(244,238,223,.3)}
 .close .btn-g:hover{background:rgba(255,255,255,.06);color:#fff}
 .close .art{position:relative}
+.close .art .plate2 img{width:100%;height:auto}
 .close .art .plate2{border-radius:24px;background:radial-gradient(70% 70% at 60% 38%,#FFFCF4,#EFE7D6);overflow:hidden;aspect-ratio:640/420}
 /* footer */
 footer{padding:60px 0 50px}
@@ -245,11 +246,11 @@ footer a:hover{color:var(--primary)}
 .rv.in{opacity:1;transform:none}
 /* responsive */
 @media (max-width:1080px){.lnav ul{display:none}.hero-g,.duo,.a4w,.sec-h,.close-in{grid-template-columns:1fr}.facts ul{grid-template-columns:repeat(3,1fr)}.facts li:nth-child(4){border-left:0;padding-left:0}
-  .plans3,.mini3{grid-template-columns:1fr}.steps4{grid-template-columns:repeat(2,1fr)}.scene{max-width:640px;width:100%;margin:0 auto}}
+  .plans3,.mini3{grid-template-columns:1fr}.scene{max-width:640px;width:100%;margin:0 auto}}
 @media (max-width:640px){.lnav .wrap{height:62px;gap:10px}.lnav .cta .btn:first-child{display:none}.lbrand b{font-size:23px}
   .hero{padding:26px 0 20px}.facts ul{grid-template-columns:1fr 1fr}.facts li{padding:14px 12px 12px 0;border-left:0;border-top:1px solid var(--line)}.facts li:nth-child(-n+2){border-top:0}
-  .sec{padding:80px 0 10px}.brk{grid-template-columns:1fr}.steps4{grid-template-columns:1fr}
-  .scene .lbl{right:-4%;bottom:-2%;transform-origin:100% 100%;scale:.66}.pchip{min-width:0;padding:10px 12px;left:0;bottom:30%}.pchip .v{font-size:32px}.pchip .r{font-size:11px}
+  .sec{padding:80px 0 10px}.brk{gap:6px}.brk div{padding:10px}.brk b{font-size:13px}.kick{font-size:11px;gap:8px}.kick::after{display:none}.kick b{font-size:10px;letter-spacing:.12em}.steps4{grid-template-columns:1fr}
+  .scene .lbl{right:-4%;bottom:-2%;transform-origin:100% 100%;scale:.66}.pchip{display:none}.scene{aspect-ratio:640/540}.plate{inset:0 0 18% 0}
   .plate .nlab{left:20px;top:16px}.totline .v{font-size:50px}.panel-b{padding:16px}.lstage{padding:22px 8px;overflow:hidden}.lstage .lbl{scale:.8}
   .lot{grid-template-columns:minmax(0,1fr) auto}.lot .lc{grid-column:1/-1}.reg th:nth-child(3),.reg td:nth-child(3){display:none}.reg td,.reg th{padding:10px 12px}
   .fgrid{grid-template-columns:1fr 1fr}.fgrid > div:first-child{grid-column:1/-1}.close{margin-top:80px;padding:0 12px}}
@@ -412,7 +413,7 @@ footer a:hover{color:var(--primary)}
 <section class="sec" id="a4">
   <div class="wrap a4w">
     <div class="rv" style="padding-bottom:30px">
-      <div class="a4" id="a4" role="group" aria-label="Foglio A4 di etichette: scegli la casella di partenza"></div>
+      <div class="a4" id="sheet" role="group" aria-label="Foglio A4 di etichette: scegli la casella di partenza"></div>
     </div>
     <div class="rv">
       <p class="kick">Nº 05 <b>Stampa su foglio A4</b></p>
@@ -588,7 +589,7 @@ footer a:hover{color:var(--primary)}
     document.getElementById('avc').innerHTML=(g?'<span class="tag tag-red">1 grave</span> ':'')+(a?'<span class="tag tag-amber">'+a+' attenzion'+(a>1?'i':'e')+'</span>':'')+(!g&&!a?'<span class="tag tag-green">in ordine</span>':'');}
   ['t-paz','t-dop','t-for'].forEach(function(i){document.getElementById(i).addEventListener('change',av)});av();
   // foglio A4
-  var sheet=document.getElementById('a4'),used=[0,1,2,3,4,5,6,9],cells=[],start=7;
+  var sheet=document.getElementById('sheet'),used=[0,1,2,3,4,5,6,9],cells=[],start=7;
   for(var i=0;i<24;i++){var b=document.createElement('button');b.type='button';b.className='cell'+(used.indexOf(i)>-1?' used':'');b.innerHTML='<span class="cn">'+(i+1)+'</span>';
     b.setAttribute('aria-label','Casella '+(i+1)+(used.indexOf(i)>-1?', già usata':''));if(used.indexOf(i)>-1)b.disabled=true;
     (function(k){b.addEventListener('click',function(){start=k;draw()})})(i);sheet.appendChild(b);cells.push(b)}

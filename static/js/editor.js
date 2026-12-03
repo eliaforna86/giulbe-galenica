@@ -96,7 +96,7 @@
       const flags = (s.pericolosa ? ' <span class="tag tag-amber" style="padding:0 5px">P</span>' : '') + (s.stupefacente ? ' <span class="tag tag-red" style="padding:0 5px">S</span>' : '');
       const giac = M.giacenze[s.id] !== undefined ? M.giacenze[s.id] : (Object.keys(M.giacenze).length ? 0 : s.giacenza);
       const qn = M.quarantena[s.id] ? ` · ${num(M.quarantena[s.id])} in quarantena` : '';
-      return `<div class="ac-item ${k === 0 ? 'on' : ''}" data-id="${s.id}">${name}${flags}<small>${euro(s.prezzo_grammo).replace('€ ', '€')}/${s.unita} · ${num(giac)} ${s.unita}${qn}</small></div>`;
+      return `<div class="ac-item ${k === 0 ? 'on' : ''}" data-id="${s.id}">${name}${flags}<small>${euro(s.prezzo_grammo).replace('€ ', '€')}/${esc(s.unita)} · ${num(giac)} ${esc(s.unita)}${qn}</small></div>`;
     }).join('');
     list.hidden = false;
   }

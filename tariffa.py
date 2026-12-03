@@ -56,7 +56,8 @@ def _f(v, default=0.0) -> float:
             return default
         if isinstance(v, str):
             v = v.replace(",", ".")
-        return float(v)
+        x = float(v)
+        return x if math.isfinite(x) else default
     except (TypeError, ValueError):
         return default
 

@@ -238,7 +238,7 @@ hr.rule{border:0;border-top:1px solid var(--line);margin:22px 0}
 .tag-red{background:var(--red-wash);color:var(--red-ink)}
 
 /* ================================================= tabelle */
-.table-wrap{overflow:auto}
+.table-wrap{overflow:auto;position:relative}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 .t th{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 18px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface-2);position:sticky;top:0;z-index:1}
 .t td{padding:13px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -477,7 +477,7 @@ a.stat:hover{border-color:var(--line-2);box-shadow:var(--shadow-lg);transform:tr
 .hero-np .txt::before{content:"";display:block;width:34px;height:2px;background:var(--primary);margin-bottom:18px;border-radius:2px}
 .hero-np h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,2.7vw,44px);white-space:nowrap;line-height:1;margin:0 0 12px;color:var(--forest);letter-spacing:-.01em}
 .hero-np h2 em{font-style:italic;color:var(--primary)}
-.hero-np p{margin:0 0 22px;color:var(--ink-2);max-width:31ch;font-size:15px}
+.hero-np p{margin:0 0 22px;color:var(--ink-2);max-width:27ch;font-size:15px}
 .hero-np .row{gap:8px}
 .hero-np .art{position:absolute;right:0;bottom:0;top:0;width:58%}
 .hero-np .art img{position:absolute;right:-8%;bottom:-6%;width:122%;max-width:none;height:auto}
@@ -641,3 +641,10 @@ a.stat:hover{border-color:var(--line-2);box-shadow:var(--shadow-lg);transform:tr
 .list .li svg{width:18px;height:18px;color:var(--green);vertical-align:-4px;margin-right:4px}
 .formula-row .r svg{width:14px;height:14px;vertical-align:-2px}
 @media (max-width:860px){.dash-actions{display:none!important}}
+/* griglie con minimo fisso nei template di pagina: su schermi stretti una colonna */
+@media (max-width:520px){.grid[style*="minmax("]{grid-template-columns:minmax(0,1fr)!important}}
+.card-b > *,.card > *{min-width:0}
+@media (max-width:420px){.card-b[style*="grid-template-columns:1"]{grid-template-columns:96px minmax(0,1fr)!important;gap:12px!important}}
+@media (max-width:520px){.fa4-kv{grid-template-columns:minmax(0,1fr)!important;gap:0 0!important}.fa4-kv dd{white-space:normal!important;margin-bottom:6px!important}}
+@media (max-width:520px){.card-h{flex-wrap:wrap;row-gap:6px}.card-h h2,.card-h h3{min-width:0;overflow-wrap:anywhere}.seg{max-width:100%}.content .chips{min-width:0}}
+@media (min-width:861px) and (max-height:960px){.nav a{padding:6.5px 12px}.nav-sec{padding:14px 12px 6px}.brand{padding-bottom:16px}}
