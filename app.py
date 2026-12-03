@@ -52,7 +52,33 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.teardown_appcontext(db.close_db)
     db.init_db(app)
     register(app)
+    register_modules(app)
     return app
+
+
+# Moduli di funzioni aggiuntive. Ognuno espone register(app, h) dove h contiene gli helper.
+FEATURE_MODULES = ["avvisi_stampa", "magazzino"]
+
+
+def register_modules(app: Flask) -> None:
+    import importlib
+    from types import SimpleNamespace
+    h = SimpleNamespace(
+        db=db, tariffa=tariffa, ext=ext, importer=importer,
+        login_required=login_required, role_required=role_required, fid=fid, parametri=parametri,
+        sostanze_index=sostanze_index, get_prep=get_prep, comps_of=comps_of, farmacia_row=farmacia_row,
+        calcola_prezzo=calcola_prezzo, build_label_data=build_label_data, template_per_utente=template_per_utente,
+        numero_txt=numero_txt, fmt_euro=fmt_euro, fmt_num=fmt_num, fmt_data=fmt_data, parse_float=parse_float,
+        USO_TXT=USO_TXT,
+    )
+    for name in FEATURE_MODULES:
+        try:
+            mod = importlib.import_module(name)
+        except ModuleNotFoundError as e:
+            if e.name != name:
+                raise
+            continue
+        mod.register(app, h)
 
 
 def _secret_file(data_dir: str) -> str:

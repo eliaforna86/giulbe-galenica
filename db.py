@@ -231,10 +231,44 @@ def close_db(_exc=None) -> None:
         conn.close()
 
 
+# Moduli che estendono lo schema. Ognuno espone:
+#   SCHEMA_SQL: str con CREATE TABLE/INDEX IF NOT EXISTS
+#   COLUMNS: lista di (tabella, colonna, dichiarazione SQL) da aggiungere se mancano
+#   seed_farmacia(conn, farmacia_id) opzionale: dati iniziali per una nuova farmacia
+#   backfill(conn) opzionale: completa i dati delle farmacie esistenti (deve essere idempotente)
+SCHEMA_MODULES = ["schema_avvisi_stampa", "schema_magazzino"]
+
+
+def _extensions():
+    import importlib
+    mods = []
+    for name in SCHEMA_MODULES:
+        try:
+            mods.append(importlib.import_module(name))
+        except ModuleNotFoundError as e:
+            if e.name != name:
+                raise
+    return mods
+
+
+def add_column(conn, table: str, col: str, decl: str) -> None:
+    """Aggiunge una colonna se non esiste (migrazione sicura su database già in uso)."""
+    cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if col not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+
+
 def init_db(app) -> None:
     with app.app_context():
         conn = get_db()
         conn.executescript(SCHEMA)
+        for m in _extensions():
+            if getattr(m, "SCHEMA_SQL", None):
+                conn.executescript(m.SCHEMA_SQL)
+            for table, col, decl in getattr(m, "COLUMNS", []):
+                add_column(conn, table, col, decl)
+            if hasattr(m, "backfill"):
+                m.backfill(conn)
         conn.commit()
 
 
@@ -418,6 +452,9 @@ def seed_farmacia(farmacia_id: int) -> None:
             "VALUES (?,?,?,?,?,?,?,?,?,?)",
             (farmacia_id, nome, fid, qta, un, json.dumps([{"nome": c[0], "quantita": c[1], "unita": c[2], "qb": c[3]} for c in comps]),
              pos, avv, cons, val))
+    for m in _extensions():
+        if hasattr(m, "seed_farmacia"):
+            m.seed_farmacia(conn, farmacia_id)
     conn.execute("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, righe, nuove, note) VALUES (?,?,?,?,?,?,?)",
                  (farmacia_id, "banca_dati", "demo-" + oggi.strftime("%Y.%m"), "Dati dimostrativi Giulbe Galenica", len(SOSTANZE_DEMO) + 1,
                   len(SOSTANZE_DEMO) + 1, "Valori dimostrativi: verificare su listini, Tariffa Nazionale e FUI prima dell'uso"))

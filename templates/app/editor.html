@@ -75,6 +75,7 @@
       <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
       <div class="alerts" id="alerts"></div>
     </section>
+    <section class="card" id="avvisi-live" hidden aria-live="polite"></section>
     <section class="card">
       <div class="card-h"><h3>Etichetta</h3><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello etichetta"></select></div>
       <div class="label-stage" style="border:0;border-radius:0 0 var(--radius) var(--radius);min-height:260px"><div id="lbl"></div></div>
@@ -107,5 +108,6 @@
 {% block scripts %}
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
 <script src="{{ url_for('static', filename='js/editor.js') }}?v=4"></script>
 {% endblock %}

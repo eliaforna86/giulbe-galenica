@@ -159,6 +159,7 @@
       $('alerts').innerHTML = (res.avvisi || []).map((a) => `<div class="alert attenzione">${esc(a)}</div>`).join('');
       updateCosts();
       drawLabel();
+      if (window.GiulbeAvvisi && typeof window.GiulbeAvvisi.aggiorna === 'function') window.GiulbeAvvisi.aggiorna(payload(), res);
     } catch (e) { $('alerts').innerHTML = `<div class="alert errore">${esc(e.message)}</div>`; }
   }, 180);
 
@@ -220,6 +221,11 @@
   // ---------------------------------------------------------- salvataggio
   async function save(print) {
     const p = payload();
+    // Avvisi di compilazione (modulo avvisi.js): chiede conferma o blocca gli errori gravi
+    if (window.GiulbeAvvisi && typeof window.GiulbeAvvisi.conferma === 'function') {
+      const ok = await window.GiulbeAvvisi.conferma(p, { fase: print ? 'stampa' : 'salvataggio', prep_id: INIT.prep_id || null });
+      if (!ok) return;
+    }
     if (INIT.prep_id) {
       const dlg = $('dlg-motivo');
       $('motivo').value = '';
