@@ -53,7 +53,39 @@ def create_app(test_config: dict | None = None) -> Flask:
     db.init_db(app)
     register(app)
     register_modules(app)
+    ensure_admin(app)
     return app
+
+
+def ensure_admin(app: Flask) -> None:
+    """Crea o aggiorna l'account amministratore da variabili d'ambiente (idempotente).
+
+    FORMA_ADMIN_EMAIL, FORMA_ADMIN_PASSWORD, FORMA_ADMIN_NOME, FORMA_ADMIN_FARMACIA.
+    La password viene impostata solo alla creazione, o di nuovo se FORMA_ADMIN_RESET=1.
+    La farmacia dell'account riceve il piano interno «illimitato», sempre attivo.
+    """
+    email = (os.environ.get("FORMA_ADMIN_EMAIL") or "").strip().lower()
+    pwd = os.environ.get("FORMA_ADMIN_PASSWORD") or ""
+    if not email or len(pwd) < 10:
+        return
+    nome = os.environ.get("FORMA_ADMIN_NOME") or "Amministratore"
+    farm_nome = os.environ.get("FORMA_ADMIN_FARMACIA") or "Farmacia Giulbe"
+    with app.app_context():
+        u = db.q("SELECT * FROM utenti WHERE email=?", (email,), one=True)
+        if not u:
+            fid_ = db.ex("INSERT INTO farmacie (nome, email, direttore, piano, stato_abbonamento, prova_fino) VALUES (?,?,?,?,?,NULL)",
+                         (farm_nome, email, nome, "illimitato", "active"))
+            ini = "".join(p[0] for p in nome.split()[:2]).upper()
+            uid = db.ex("INSERT INTO utenti (farmacia_id, nome, email, password_hash, ruolo, iniziali) VALUES (?,?,?,?,?,?)",
+                        (fid_, nome, email, generate_password_hash(pwd), "titolare", ini))
+            db.seed_farmacia(fid_)
+            db.audit(fid_, uid, "account amministratore creato", "utente", uid)
+            app.logger.warning("Giulbe: account amministratore creato per %s", email)
+        else:
+            db.ex("UPDATE utenti SET ruolo='titolare', attivo=1 WHERE id=?", (u["id"],))
+            db.ex("UPDATE farmacie SET piano='illimitato', stato_abbonamento='active', prova_fino=NULL WHERE id=?", (u["farmacia_id"],))
+            if os.environ.get("FORMA_ADMIN_RESET") == "1":
+                db.ex("UPDATE utenti SET password_hash=? WHERE id=?", (generate_password_hash(pwd), u["id"]))
 
 
 # Moduli di funzioni aggiuntive. Ognuno espone register(app, h) dove h contiene gli helper.
@@ -1679,7 +1711,7 @@ def register(app: Flask) -> None:
     @role_required("titolare")
     def checkout():
         piano = request.form.get("piano")
-        if piano not in ext.PIANI:
+        if piano not in ext.PIANI or ext.PIANI[piano].get("interno"):
             abort(400)
         farm = farmacia_row()
         if not ext.stripe_enabled():

@@ -395,3 +395,20 @@ def test_demo_get_non_crea_farmacie(app):
     c.get("/demo"); c.get("/demo")
     c.get("/accedi")
     assert c.get("/app").status_code == 302
+
+
+def test_account_amministratore_illimitato(tmp_path, monkeypatch):
+    monkeypatch.setenv("FORMA_ADMIN_EMAIL", "Admin@Giulbe.test")
+    monkeypatch.setenv("FORMA_ADMIN_PASSWORD", "Prova-Admin-2026")
+    a = A.create_app({"DATABASE": str(tmp_path / "a.sqlite3"), "TMP_DIR": str(tmp_path / "tmp"), "TESTING": True})
+    A.create_app({"DATABASE": str(tmp_path / "a.sqlite3"), "TMP_DIR": str(tmp_path / "tmp"), "TESTING": True})  # idempotente
+    c = a.test_client()
+    t = csrf(c)
+    assert c.post("/accedi", data={"csrf": t, "email": "admin@giulbe.test", "password": "Prova-Admin-2026"}).status_code == 302
+    page = c.get("/app/abbonamento").data.decode()
+    assert "Illimitato" in page and "PROVA" not in c.get("/app").data.decode()
+    t = H(c)["X-CSRF-Token"]
+    assert c.post("/app/abbonamento/checkout", data={"csrf": t, "piano": "illimitato"}).status_code == 400
+    with a.app_context():
+        import db as D
+        assert D.q("SELECT COUNT(*) c FROM farmacie", one=True)["c"] == 1

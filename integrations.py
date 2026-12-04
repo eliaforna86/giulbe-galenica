@@ -28,6 +28,9 @@ PIANI = {
              "descrizione": "1 farmacia, fino a 2 operatori, tutte le funzioni di laboratorio", "max_operatori": 2},
     "laboratorio": {"nome": "Laboratorio", "prezzo": 79, "env": "STRIPE_PRICE_LABORATORIO",
                     "descrizione": "Operatori illimitati, import assistito, assistente AI", "max_operatori": 999},
+    # Piano interno (account del titolare del software / omaggio): mai in vendita, nessuna scadenza
+    "illimitato": {"nome": "Illimitato", "prezzo": 0, "env": "", "interno": True,
+                   "descrizione": "Tutte le funzioni, operatori illimitati, nessuna scadenza", "max_operatori": 999},
 }
 GIORNI_PROVA = 30
 
