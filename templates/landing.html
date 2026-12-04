@@ -185,7 +185,30 @@ h2.hx{font-size:clamp(40px,5vw,68px);line-height:1}
 .mapc .c{padding:9px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
 .mapc .f{padding:9px 12px;border-radius:10px;background:var(--blue-wash);color:var(--blue-ink);font-weight:600}
 .mapc .ar{color:var(--sage);text-align:center}
-/* prezzi */
+/* contatti */
+.hero h1.hx{font-size:clamp(42px,5vw,74px);line-height:1.02;text-wrap:balance}
+.prov-k s{text-decoration-thickness:1.5px;text-decoration-color:var(--terra,#B8603C);opacity:.75}
+.prov-b{color:var(--forest);font-weight:600}
+.btn-tel svg{flex:none}
+.ct-g{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;align-items:stretch}
+.ct-call{display:flex;flex-direction:column;gap:14px;padding:36px 32px;border-radius:24px;background:var(--forest);color:#F1EBDC;text-decoration:none;position:relative;box-shadow:0 40px 80px -40px rgba(15,59,44,.7);transition:transform .2s ease}
+.ct-call:hover{transform:translateY(-3px)}
+.ct-call::before{content:"";position:absolute;inset:7px;border:1px solid rgba(244,238,223,.16);border-radius:18px;pointer-events:none}
+.ct-k{font:500 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#E4A27F}
+.ct-n{font:400 clamp(40px,5.2vw,64px)/1 var(--serif);color:#fff;letter-spacing:-.01em;white-space:nowrap}
+.ct-d{color:rgba(241,235,220,.75);font-size:15.5px;max-width:38ch}
+.ct-btn{margin-top:auto;align-self:flex-start;background:#F6F1E3;color:var(--forest);border-color:#F6F1E3}
+.ct-demo{padding:34px 32px;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.ct-demo .ct-k{color:var(--terra,#B8603C)}
+.ct-demo h3{margin:0;font:400 40px/1.05 var(--serif);color:var(--forest)}
+.ct-demo h3 em{font-style:italic}
+.ct-demo p{margin:0;color:var(--muted);font-size:15.5px}
+.ct-demo .row{display:flex;gap:10px;flex-wrap:wrap}
+.ct-l{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px}
+.ct-l li{padding-left:22px;position:relative}
+.ct-l li::before{content:"";position:absolute;left:2px;top:.55em;width:10px;height:6px;border-left:2px solid var(--forest);border-bottom:2px solid var(--forest);transform:rotate(-45deg)}
+@media (max-width:860px){.ct-g{grid-template-columns:1fr}.ct-call,.ct-demo{padding:28px 22px}}
+/* prezzi (non più usati in pagina) */
 .plans3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
 .pl3{padding:30px 28px;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;position:relative}
 .pl3::before{content:"";position:absolute;inset:6px;border:1px solid rgba(15,59,44,.08);border-radius:18px;pointer-events:none}
@@ -268,10 +291,10 @@ footer a:hover{color:var(--primary)}
       <li><a href="#avvisi">Avvisi</a></li>
       <li><a href="#etichette">Etichette</a></li>
       <li><a href="#magazzino">Magazzino</a></li>
-      <li><a href="#prezzi">Prezzi</a></li>
+      <li><a href="#contatti">Contatti</a></li>
       <li><a href="#faq">Domande</a></li>
     </ul></nav>
-    <div class="cta"><a class="btn" href="/accedi">Accedi</a><a class="btn btn-blue" href="/registrati">Prova gratis</a></div>
+    <div class="cta"><a class="btn" href="/accedi">Accedi</a><a class="btn btn-blue" href="/demo">Apri la demo</a></div>
   </div>
 </header>
 
@@ -280,11 +303,11 @@ footer a:hover{color:var(--primary)}
 <section class="hero">
   <div class="wrap hero-g">
     <div>
-      <p class="kick">Nº 01 <b>Software per il laboratorio galenico</b></p>
-      <h1 class="hx">Galenica senza <em>rifare i conti.</em></h1>
-      <p class="lede">Scrivi la ricetta: il prezzo si calcola sulla struttura della Tariffa, l'etichetta è pronta, il registro si numera da solo. Se manca qualcosa, te lo dice prima di stampare.</p>
-      <div class="btns"><a class="btn btn-blue btn-lg" href="/registrati">Prova gratis 30 giorni</a><a class="btn btn-lg" href="/demo">Apri la demo</a></div>
-      <p class="fine">Senza carta di credito · Nel browser · PC e tablet</p>
+      <p class="kick prov-k">Nº 01 <b><s>Finestre grigie</s> · <s>tasti F12</s> · <s>menu a tendina</s></b></p>
+      <h1 class="hx">Il tuo gestionale galenico è più vecchio <em>del tuo praticante?</em></h1>
+      <p class="lede"><b class="prov-b">Giulbe Galenica è la galenica senza rifare i conti.</b> Scrivi la ricetta: il prezzo si calcola sulla struttura della Tariffa, l'etichetta è pronta, il registro si numera da solo. Se manca qualcosa, te lo dice prima di stampare.</p>
+      <div class="btns"><a class="btn btn-blue btn-lg" href="/demo">Provalo adesso: apri la demo</a><a class="btn btn-lg btn-tel" href="tel:+391234567891"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>Chiamaci</a></div>
+      <p class="fine">Nel browser · PC e tablet · Import da Magistra e H2O</p>
     </div>
     <div class="scene" aria-hidden="true">
       <div class="plate"><span class="nlab">OFFICINA · Nº 0143/2026</span><img src="/static/img/officina.svg" alt="" width="640" height="420"></div>
@@ -496,25 +519,29 @@ footer a:hover{color:var(--primary)}
   </div>
 </section>
 
-<!-- ============================================ PREZZI -->
-<section class="sec" id="prezzi">
+<!-- ============================================ CONTATTI (al posto dei prezzi: vendita diretta)
+     NUMERO DI ESEMPIO: sostituire +39 123 456 7891 con il numero reale in tutta la pagina (cerca "1234567891"). -->
+<section class="sec" id="contatti">
   <div class="wrap">
     <div class="sec-h rv">
-      <div><p class="kick">€ <b>Prezzi · IVA esclusa</b></p><h2 class="hx">Un canone chiaro. <em>Niente extra.</em></h2></div>
-      <p class="lede-s">30 giorni di prova su tutti i piani, senza carta di credito. Disdici quando vuoi.</p>
+      <div><p class="kick">Nº 07 <b>Parliamone</b></p><h2 class="hx">Stufo dei gestionali che sembrano fatti <em>negli anni '90?</em></h2></div>
+      <p class="lede-s">Niente listini da decifrare. Ogni laboratorio è diverso: quante preparazioni fai, quanti operatori, da che programma arrivi. Ce lo racconti in una telefonata e costruiamo insieme l'offerta e il passaggio del tuo archivio.</p>
     </div>
-    <div class="plans3 rv">
-      <div class="pl3"><h3>Solo</h3><p class="d">Per la farmacia con un laboratorio essenziale.</p><div class="p">39 €<small>/ mese</small></div><div class="iva">IVA esclusa</div>
-        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>1 farmacia, 2 operatori</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Preparazioni, tariffa, etichette</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Registro e magazzino a lotti</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Import archivio in autonomia</li></ul>
-        <a class="btn btn-lg" href="/registrati">Inizia la prova</a></div>
-      <div class="pl3 on"><span class="badge">Il più completo</span><h3>Laboratorio</h3><p class="d">Per chi prepara ogni giorno, con più persone al banco.</p><div class="p">79 €<small>/ mese</small></div><div class="iva">IVA esclusa</div>
-        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Operatori illimitati</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Tutto quello di Solo</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Import assistito da Magistra e H2O</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Assistente AI opzionale</li></ul>
-        <a class="btn btn-blue btn-lg" href="/registrati">Prova gratis 30 giorni</a></div>
-      <div class="pl3"><h3>Rete</h3><p class="d">Per catene e gruppi con più laboratori.</p><div class="p" style="font-size:50px;padding-top:8px">Su misura</div><div class="iva">preventivo dedicato</div>
-        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Più farmacie, archivi separati</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Formule condivise tra sedi</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 6.5 9.2 16.8 4.5 12"/></svg>Ruoli centrali</li></ul>
-        <a class="btn btn-lg" href="/registrati">Parliamone</a></div>
+    <div class="ct-g rv">
+      <a class="ct-call" href="tel:+391234567891">
+        <span class="ct-k">Chiamaci</span>
+        <span class="ct-n">+39 123 456 7891</span>
+        <span class="ct-d">Parli con chi ha costruito Giulbe, non con un centralino. Ti mostriamo il programma sulle tue ricette.</span>
+        <span class="btn btn-lg ct-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>Chiama ora</span>
+      </a>
+      <div class="ct-demo">
+        <span class="ct-k">Prima vuoi metterci le mani?</span>
+        <h3>Apri la demo, <em>subito.</em></h3>
+        <p>Una farmacia di prova con preparazioni, lotti e formulario già pronti. Nessuna installazione: la apri dal browser e fai tutto quello che faresti al banco.</p>
+        <div class="row"><a class="btn btn-blue btn-lg" href="/demo">Apri la demo</a><a class="btn btn-lg" href="https://wa.me/391234567891" rel="noopener">Scrivici su WhatsApp</a></div>
+        <ul class="ct-l"><li>Prova completa con le tue ricette</li><li>Import dell'archivio da Magistra o H2O</li><li>Offerta su misura per farmacie singole e gruppi</li></ul>
+      </div>
     </div>
-    <div class="pnotes"><span>IVA esclusa</span><span>30 giorni gratis</span><span>Nessuna carta richiesta</span><span>Esporti i dati quando vuoi</span></div>
   </div>
 </section>
 
@@ -530,7 +557,8 @@ footer a:hover{color:var(--primary)}
       <details><summary>Posso usare un foglio A4 già iniziato?</summary><p>Sì. Scegli la casella da cui partire; le caselle già stampate restano segnate per quel foglio. Con la stampa di prova su carta normale controlli l'allineamento prima di usare le etichette.</p></details>
       <details><summary>Se correggo un'etichetta già stampata?</summary><p>La modifichi e la ristampi. Giulbe Galenica salva una nuova revisione con operatore, data e motivo; quella precedente resta consultabile.</p></details>
       <details><summary>L'assistente AI è obbligatorio?</summary><p>No. È spento finché non lo attivi. Quando è attivo offre suggerimenti che il farmacista valuta: non firma e non convalida nulla al posto tuo.</p></details>
-      <details><summary>Cosa succede alla fine della prova?</summary><p>Scegli un piano oppure smetti. Non avendo inserito una carta, non ti viene addebitato niente. Puoi esportare i tuoi dati in ogni momento.</p></details>
+      <details><summary>Quanto costa?</summary><p>Dipende dal tuo laboratorio: numero di operatori, sedi e archivio da portare. Chiamaci al <a href="tel:+391234567891">+39 123 456 7891</a> e definiamo insieme un'offerta su misura. Intanto puoi provare tutto nella demo.</p></details>
+      <details><summary>Posso provarlo prima di decidere?</summary><p>Sì. La demo è sempre aperta e non chiede dati di pagamento. Puoi esportare i tuoi dati in ogni momento.</p></details>
     </div>
   </div>
 </section>
@@ -541,8 +569,8 @@ footer a:hover{color:var(--primary)}
     <div style="position:relative">
       <p class="kick" style="color:#E4A27F">Nº 08 <b style="color:rgba(241,235,220,.6)">In laboratorio</b></p>
       <h2>Il laboratorio, <em>in ordine.</em></h2>
-      <p>Prova Giulbe Galenica per 30 giorni con le tue ricette. Nessuna carta, nessuna installazione.</p>
-      <div class="row"><a class="btn btn-blue btn-lg" href="/registrati">Prova gratis 30 giorni</a><a class="btn btn-g btn-lg" href="/demo">Prova la demo</a></div>
+      <p>Il tuo gestionale ha fatto il suo tempo. Apri la demo oggi, chiamaci domani: in una telefonata definiamo il passaggio.</p>
+      <div class="row"><a class="btn btn-blue btn-lg" href="/demo">Apri la demo</a><a class="btn btn-g btn-lg" href="tel:+391234567891">Chiama +39 123 456 7891</a></div>
     </div>
     <div class="art" aria-hidden="true"><div class="plate2"><img src="/static/img/officina.svg" alt="" width="640" height="420"></div></div>
   </div>
@@ -553,9 +581,9 @@ footer a:hover{color:var(--primary)}
   <div class="wrap">
     <div class="fgrid">
       <div><a class="lbrand" href="/"><span class="bm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.2 14.6h23.6c0 6.6-5 10.6-11.8 10.6S4.2 21.2 4.2 14.6z" fill="currentColor"/><path d="M11.7 25.4h8.6l1 2.6H10.7z" fill="currentColor"/><rect x="3" y="12.2" width="26" height="1.4" rx=".7" fill="currentColor"/><path d="m15.3 11.4 8.6-8.3a2.1 2.1 0 0 1 3 3l-6.6 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Giulbe</b><small>Galenica</small></span></a>
-        <p class="fine" style="max-width:46ch;margin:16px 0 0">Prototipo. I valori di tariffa e farmacopea vanno verificati sulle fonti ufficiali. Nomi, numeri e prezzi in questa pagina sono di esempio.</p></div>
+        <p class="fine" style="max-width:46ch;margin:16px 0 0">Prototipo. I valori di tariffa e farmacopea vanno verificati sulle fonti ufficiali. Nomi, numeri e prezzi in questa pagina sono di esempio, compreso il numero di telefono.</p></div>
       <div><h4>Prodotto</h4><ul><li><a href="#ricetta">Ricetta e prezzo</a></li><li><a href="#avvisi">Avvisi in compilazione</a></li><li><a href="#etichette">Etichette</a></li><li><a href="#a4">Fogli A4</a></li><li><a href="#magazzino">Magazzino e lotti</a></li><li><a href="#import">Import</a></li></ul></div>
-      <div><h4>Account</h4><ul><li><a href="/registrati">Prova gratis</a></li><li><a href="/accedi">Accedi</a></li><li><a href="/demo">Demo</a></li><li><a href="#faq">Domande</a></li><li><a href="/termini">Termini e privacy</a></li></ul></div>
+      <div><h4>Account</h4><ul><li><a href="/demo">Apri la demo</a></li><li><a href="tel:+391234567891">+39 123 456 7891</a></li><li><a href="/accedi">Accedi</a></li><li><a href="#faq">Domande</a></li><li><a href="/termini">Termini e privacy</a></li></ul></div>
     </div>
     <div class="fbot"><span>© 2026 Giulbe Galenica</span><span>Fatto in Italia per il laboratorio galenico</span></div>
   </div>
