@@ -89,7 +89,7 @@ def ensure_admin(app: Flask) -> None:
 
 
 # Moduli di funzioni aggiuntive. Ognuno espone register(app, h) dove h contiene gli helper.
-FEATURE_MODULES = ["avvisi_stampa", "magazzino"]
+FEATURE_MODULES = ["avvisi_stampa", "magazzino", "prezzi", "lavorazione"]
 
 
 def register_modules(app: Flask) -> None:
