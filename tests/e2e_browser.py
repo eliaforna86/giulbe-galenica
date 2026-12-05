@@ -12,6 +12,12 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     pg.on("console", lambda m: errors.append(f"console {m.type}: {m.text}") if m.type == "error" and "fonts.g" not in m.text else None)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    def clk(sel):
+        pg.click(sel)
+        try:
+            pg.wait_for_selector("dialog[open] #av-ok", timeout=1200); pg.click("dialog[open] #av-ok")
+        except Exception:
+            pass
 
     # registrazione reale
     pg.goto(BASE + "/registrati")
@@ -22,14 +28,14 @@ with sync_playwright() as p:
     pg.fill("input[name=password]", "Laboratorio2026")
     pg.check("input[name=privacy]")
     pg.screenshot(path=f"{OUT}/01_registrazione.png")
-    pg.click("button[type=submit]")
+    clk("button[type=submit]")
     pg.wait_for_url("**/app?benvenuto=1")
     pg.screenshot(path=f"{OUT}/02_dashboard_vuota.png", full_page=True)
 
     # dati farmacia
     pg.goto(BASE + "/app/impostazioni")
     pg.fill("input[name=indirizzo]", "Via Indipendenza 21"); pg.fill("input[name=cap]", "40121"); pg.fill("input[name=provincia]", "BO"); pg.fill("input[name=telefono]", "051 123 4567")
-    pg.click("form button.btn-ink"); pg.wait_for_load_state()
+    clk("form button.btn-ink"); pg.wait_for_load_state()
 
     # nuova preparazione con autocomplete
     pg.goto(BASE + "/app/preparazioni/nuova")
@@ -47,18 +53,18 @@ with sync_playwright() as p:
     if not pg.locator("#comps tr").nth(1).locator(".c-qb").is_checked():
         pg.locator("#comps tr").nth(1).locator(".c-qb").check()
     pg.fill("#paziente", "M. R."); pg.fill("#medico", "Dott. L. Bianchi"); pg.fill("#posologia", "Applicare 2 volte al giorno")
-    pg.click("#btn-suggest"); pg.wait_for_timeout(700)
+    clk("#btn-suggest"); pg.wait_for_timeout(700)
     pg.wait_for_function("document.getElementById('tot').textContent !== '€ 0,00'")
     tot = pg.text_content("#tot")
     print("prezzo editor:", tot)
     pg.screenshot(path=f"{OUT}/03_editor.png", full_page=True)
-    pg.click("#btn-check"); pg.wait_for_selector("#dlg-check[open]"); pg.screenshot(path=f"{OUT}/04_controllo.png"); pg.click("#dlg-check .btn-ink")
+    clk("#btn-check"); pg.wait_for_selector("#dlg-check[open]"); pg.screenshot(path=f"{OUT}/04_controllo.png"); clk("#dlg-check .btn-ink")
     with ctx.expect_page() as popup:
-        pg.click("#btn-save-print")
+        clk("#btn-save-print")
         pg.wait_for_url("**/app/preparazioni/*")
         pg.wait_for_selector("#dlg-print[open]")
         pg.screenshot(path=f"{OUT}/05_dialog_stampa.png")
-        pg.click("#dlg-print button[value=ok]")
+        clk("#dlg-print button[value=ok]")
     pr = popup.value
     pr.wait_for_load_state(); pr.wait_for_function("document.getElementById('st').textContent.startsWith('Registrata')")
     pr.screenshot(path=f"{OUT}/06_stampa.png")
@@ -69,11 +75,11 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{OUT}/07_dettaglio.png", full_page=True)
 
     # ristampa con motivo
-    pg.click("#btn-print"); pg.wait_for_selector("#dlg-print[open]")
+    clk("#btn-print"); pg.wait_for_selector("#dlg-print[open]")
     assert pg.is_visible("#motivo-box"), "box motivo ristampa non visibile"
-    pg.click("#dlg-print .chip[data-m='Inceppamento stampante']")
+    clk("#dlg-print .chip[data-m='Inceppamento stampante']")
     with ctx.expect_page() as popup2:
-        pg.click("#dlg-print button[value=ok]")
+        clk("#dlg-print button[value=ok]")
     p2 = popup2.value; p2.wait_for_function("document.getElementById('st').textContent.startsWith('Registrata')"); print("ristampa:", p2.text_content("#st")); p2.close()
     pg.wait_for_timeout(1500); pg.reload()
 
@@ -84,8 +90,8 @@ with sync_playwright() as p:
     pg.locator("#fields [data-k='avvertenze']").fill("Solo per uso esterno. Non applicare su cute lesa o irritata.")
     pg.fill("#motivo", "Avvertenza aggiunta")
     pg.screenshot(path=f"{OUT}/08_editor_etichetta.png", full_page=True)
-    pg.click("#save"); pg.wait_for_url("**salvato=etichetta*")
-    pg.wait_for_selector("[data-diff]"); pg.click("[data-diff]"); pg.wait_for_timeout(200)
+    clk("#save"); pg.wait_for_url("**salvato=etichetta*")
+    pg.wait_for_selector("[data-diff]"); clk("[data-diff]"); pg.wait_for_timeout(200)
     pg.screenshot(path=f"{OUT}/09_revisioni.png", full_page=True)
 
     # correzione dati con motivo
@@ -93,12 +99,12 @@ with sync_playwright() as p:
     pg.wait_for_function("document.getElementById('tot').textContent !== '€ 0,00'")
     pg.locator("#comps tr").nth(0).locator(".c-q").fill("10"); pg.fill("#nome", "Unguento salicilico 10%")
     pg.wait_for_timeout(400)
-    pg.click("#btn-save"); pg.wait_for_selector("#dlg-motivo[open]"); pg.click("#dlg-motivo .chip[data-m='Quantità errata']"); pg.click("#motivo-ok")
+    clk("#btn-save"); pg.wait_for_selector("#dlg-motivo[open]"); clk("#dlg-motivo .chip[data-m='Quantità errata']"); pg.click("#motivo-ok")
     pg.wait_for_url("**salvato=correzione*"); print("correzione ok:", pg.text_content("h1"))
 
     # duplica dal formulario
     pg.goto(BASE + "/app/formulario"); pg.screenshot(path=f"{OUT}/10_formulario.png", full_page=True)
-    pg.click("text=Prepara →"); pg.wait_for_function("document.getElementById('tot').textContent !== '€ 0,00'")
+    clk("text=Prepara →"); pg.wait_for_function("document.getElementById('tot').textContent !== '€ 0,00'")
     pg.click("#btn-save")
     try:
         pg.wait_for_selector("#av-ok", timeout=4000); pg.click("#av-ok")  # avvisi: paziente/medico mancanti → procedi
@@ -108,10 +114,10 @@ with sync_playwright() as p:
 
     # import Magistra-like
     pg.goto(BASE + "/app/import")
-    pg.set_input_files("#file", os.path.join(os.path.dirname(__file__), "fixtures", "export_tipo_magistra.csv"))
+    pg.set_input_files("#file", os.path.join("/home/claude/forma/tests", "fixtures", "export_tipo_magistra.csv"))
     pg.wait_for_selector("#s2:not([hidden])"); pg.screenshot(path=f"{OUT}/11_import_mappa.png", full_page=True)
-    pg.click("#go-preview"); pg.wait_for_selector("#s3:not([hidden])"); pg.screenshot(path=f"{OUT}/12_import_anteprima.png", full_page=True)
-    pg.click("#go-import"); pg.wait_for_selector("#s4:not([hidden])"); print("import:", pg.text_content("#done-txt"))
+    clk("#go-preview"); pg.wait_for_selector("#s3:not([hidden])"); pg.screenshot(path=f"{OUT}/12_import_anteprima.png", full_page=True)
+    clk("#go-import"); pg.wait_for_selector("#s4:not([hidden])"); print("import:", pg.text_content("#done-txt"))
 
     for path, name in [("/app", "13_dashboard"), ("/app/preparazioni", "14_registro"), ("/app/sostanze", "15_sostanze"), ("/app/tariffa", "16_tariffa"),
                        ("/app/etichette", "17_modelli"), ("/app/aggiornamenti", "18_aggiornamenti"), ("/app/abbonamento", "19_abbonamento"),

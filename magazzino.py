@@ -275,6 +275,12 @@ def payload_da_preparazione(p, comps) -> dict:
         pl["contenitori"] = json.loads(p["contenitori_json"])
     if p.get("operazioni_json"):
         pl["operazioni"] = json.loads(p["operazioni_json"])
+    try:  # altri costi «a scelta» indicati al salvataggio (Configurazione prezzi): restano nella ri-tariffazione
+        scelti = json.loads(p.get("prezzo_json") or "{}").get("costi_extra_scelti")
+        if isinstance(scelti, list) and scelti:
+            pl["costi_extra"] = scelti
+    except (ValueError, AttributeError):
+        pass
     return pl
 
 
@@ -937,7 +943,7 @@ def register(app, h):
         return tipo, da.isoformat(), al.isoformat(), txt
 
     def dati_resoconto(da, al):
-        base = "p.farmacia_id=? AND p.stato!='annullata' AND date(p.data_preparazione) BETWEEN ? AND ?"
+        base = "p.farmacia_id=? AND p.stato NOT IN ('annullata','bozza') AND date(p.data_preparazione) BETWEEN ? AND ?"
         a = (fid(), da, al)
         tot = q(f"SELECT COUNT(*) n, COALESCE(SUM(prezzo_totale),0) incasso, SUM(tipo='magistrale') mag, SUM(tipo='officinale') off "
                 f"FROM preparazioni p WHERE {base}", a, one=True)

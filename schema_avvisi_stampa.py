@@ -79,6 +79,8 @@ REGOLE = [
     ("doping_ricetta", "Adempimenti per sostanze dopanti", "Promemoria su ricetta e trasmissione dati (L. 376/2000).", "info"),
     ("stupefacente", "Sostanza stupefacente", "Ricetta e registro secondo DPR 309/90.", "attenzione"),
     ("pericolose_frase", "Sostanze pericolose senza avvertenze", "Contiene sostanze pericolose e mancano le avvertenze.", "attenzione"),
+    ("prezzo_esempio", "Prezzo calcolato con valori di esempio",
+     "Il prezzo usa prezzi o onorari di esempio (non ufficiali) non ancora confermati in Configurazione prezzi.", "attenzione"),
 ]
 REGOLE_IDX = {r[0]: r for r in REGOLE}
 

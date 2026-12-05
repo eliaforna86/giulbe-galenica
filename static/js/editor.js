@@ -6,6 +6,8 @@
   let B = null;            // bootstrap: sostanze, forme, ...
   let rows = [];           // componenti
   let suppManuali = [];
+  let costiExtra = [];     // id dei costi extra «a scelta» (Configurazione prezzi)
+  let CE = [];             // elenco costi extra attivi della farmacia
   let lastPrice = null;
   let validitaTouched = false;
   let scadenzaTouched = false;
@@ -147,13 +149,51 @@
       posologia: v('posologia'), modo_uso: v('modo_uso'), avvertenze: v('avvertenze'), conservazione: v('conservazione'),
       paziente: v('paziente'), medico: v('medico'), ricetta: v('ricetta'), controllore: v('controllore'), note: v('note'),
       componenti: rows.filter((r) => r.nome.trim()).map((r) => ({ ...r, nome: r.nome.trim() })),
-      supplementi_manuali: suppManuali, template_id: v('tpl') || null,
+      supplementi_manuali: suppManuali, costi_extra: costiExtra.slice(), template_id: v('tpl') || null,
       paziente_id: pazienteId, medico_id: medicoId, data_ricetta: v('data_ricetta'), data_consegna: v('data_consegna'),
       n_confezioni: v('n_confezioni') || 1, q_confezione: v('q_confezione').replace(',', '.'),
       contenitori: conts.filter((c) => c.contenitore_id && +c.quantita > 0).map((c) => ({ contenitore_id: +c.contenitore_id, quantita: +c.quantita })),
       operazioni: ops.slice(),
       formula_id: (new URLSearchParams(location.search)).get('formula'),
+      ...simFlags(),
     };
+  }
+
+  // ---------------------------------------------------------- simulazione lavorazione (come Magistra)
+  function lavPayload() {
+    const out = {};
+    document.querySelectorAll('#sim-lav .lav-f').forEach((el) => { out[el.dataset.k] = el.value; });
+    return out;
+  }
+  function simFlags() {
+    if (!$('sim-lav')) return {};
+    const out = { lavorazione: lavPayload() };
+    const chk = (id) => { const el = $(id); return el ? el.checked : true; };
+    if ($('sim-registra')) {
+      out.scarica_magazzino = chk('sim-scarica-magazzino');
+      out.scarica_contenitori = chk('sim-scarica-contenitori');
+      out.registra = chk('sim-registra');
+    }
+    return out;
+  }
+  function simSync() {
+    const reg = $('sim-registra'); if (!reg) return;
+    $('sim-nota').hidden = reg.checked;
+    $('sim-num').textContent = reg.checked ? INIT.prossimo : 'bozza';
+    ['sim-scarica-magazzino', 'sim-scarica-contenitori'].forEach((id) => { const el = $(id); el.disabled = !reg.checked; el.closest('label').style.opacity = reg.checked ? '' : '.5'; });
+  }
+  async function caricaLavorazione() {
+    if (!INIT.prep_id || !$('sim-lav')) return;
+    try {
+      const r = await api(`/api/preparazioni/${INIT.prep_id}/lavorazione`);
+      if (!r || !r.lavorazione) return;
+      document.querySelectorAll('#sim-lav .lav-f').forEach((el) => { const v = r.lavorazione[el.dataset.k]; if (v !== undefined && v !== null) el.value = v; });
+      $('sim-proc-txt').textContent = $('sim-lav').querySelector('[data-k=procedura]').value;
+    } catch (_) { /* preparazione senza controlli salvati: restano i predefiniti */ }
+  }
+  function esegui() {
+    const st = (id) => !!($(id) && $(id).checked);
+    return save(st('sim-stampa-etichetta'), { stampe: { foglio: st('sim-stampa-foglio'), scheda: st('sim-stampa-scheda') } });
   }
 
   const refreshPrice = debounce(async () => {
@@ -185,7 +225,7 @@
   function drawRiepilogo(res) {
     const iva = B.parametri.iva_inclusa === '1' ? `IVA ${B.parametri.iva}% (inclusa)` : `IVA ${B.parametri.iva}%`;
     const r = [['Sostanze', res.materie], ['Contenitore', res.recipiente], [res.operazioni ? 'Onorario + operazioni' : 'Onorario', (res.onorario || 0) + (res.operazioni || 0)],
-      ['Supplementi', res.supplementi], [iva, res.iva]];
+      ['Supplementi', res.supplementi], ...(res.extra ? [['Altri costi', res.extra]] : []), [iva, res.iva]];
     $('riepilogo').innerHTML = r.map(([k, v]) => `<dt style="letter-spacing:0;text-transform:none;font-size:13px">${esc(k)}</dt><dd class="num" style="text-align:right">${euro(v)}</dd>`).join('')
       + `<dt style="letter-spacing:0;text-transform:none;font-size:13px;color:var(--ink);font-weight:700">Totale${res.n_confezioni > 1 ? ` · ${res.n_confezioni} conf.` : ''}</dt><dd class="num" style="text-align:right;font-weight:700">${euro(res.totale)}</dd>`;
   }
@@ -312,7 +352,7 @@
   }
 
   // ---------------------------------------------------------- salvataggio
-  async function save(print) {
+  async function save(print, opts) {
     const p = payload();
     // Avvisi di compilazione (modulo avvisi.js): chiede conferma o blocca gli errori gravi
     if (window.GiulbeAvvisi && typeof window.GiulbeAvvisi.conferma === 'function') {
@@ -336,13 +376,21 @@
       };
       return;
     }
-    const btns = [$('btn-save'), $('btn-save-print')].filter(Boolean);
+    const btns = [$('btn-save'), $('btn-save-print'), $('btn-esegui')].filter(Boolean);
     btns.forEach((b) => b.disabled = true);
     try {
       const r = await api('/api/preparazioni', { method: 'POST', json: p });
       dirty = false;
       sessionStorage.setItem('forma_avvisi', JSON.stringify(r.avvisi || []));
-      location.href = r.url + (print ? '?stampa=1' : '?salvato=1');
+      let dest = r.url + (print ? '?stampa=1' : '?salvato=1');
+      const stampe = opts && opts.stampe;
+      if (stampe && (stampe.foglio || stampe.scheda)) {
+        // foglio di lavorazione e/o scheda tecnica in un'unica finestra (un solo popup, stampa automatica)
+        const u = `${r.url}/stampe?foglio=${stampe.foglio ? 1 : 0}&scheda=${stampe.scheda ? 1 : 0}&auto=1`;
+        const w = window.open(u, '_blank');
+        if (!w) dest = u + (print ? '&poi=etichetta' : '');  // popup bloccato: si apre qui, poi «Continua: stampa etichetta»
+      }
+      location.href = dest;
     } catch (e) {
       toast(e.message, 'err');
       btns.forEach((b) => b.disabled = false);
@@ -425,6 +473,12 @@
     if (I.scadenza) { $('scadenza').value = I.scadenza.slice(0, 10); scadenzaTouched = true; }
     if (I.validita_giorni) { $('validita_giorni').value = I.validita_giorni; validitaTouched = true; syncScadenza(); }
     suppManuali = I.supplementi_manuali || [];
+    // costi extra «a scelta»: chip accanto ai supplementi, preselezionati quelli salvati nel prezzo
+    try { CE = ((await api('/api/lavorazione/costi-extra')).costi_extra || []); } catch (_) { CE = []; }
+    try { costiExtra = ((I.prezzo_json ? JSON.parse(I.prezzo_json) : {}).costi_extra_scelti || []).map(Number); } catch (_) { costiExtra = []; }
+    costiExtra = costiExtra.filter((id) => CE.some((c) => c.id === id && c.modalita === 'scelta'));
+    $('supp').insertAdjacentHTML('beforeend', CE.filter((c) => c.modalita === 'scelta').map((c) => `<button type="button" class="chip ${costiExtra.includes(c.id) ? 'on' : ''}" data-ce="${c.id}" aria-pressed="${costiExtra.includes(c.id)}" title="Altro costo (Configurazione prezzi)">${esc(c.descrizione)} · ${euro(c.importo)}</button>`).join('')
+      + CE.filter((c) => c.modalita !== 'scelta').map((c) => `<span class="chip" style="cursor:default;opacity:.7" title="Altro costo applicato in automatico">${esc(c.descrizione)} · ${c.modalita === 'forme' ? 'secondo la forma' : 'auto'}</span>`).join(''));
     document.querySelectorAll('#supp .chip[data-c]').forEach((c) => c.classList.toggle('on', suppManuali.includes(c.dataset.c)));
     (I.componenti && I.componenti.length ? I.componenti : [{}]).forEach((c) => addRow(c));
     rowEvents();
@@ -472,12 +526,20 @@
     $('tpl').addEventListener('change', drawLabel);
     $('add-comp').addEventListener('click', () => addRow({}, true));
     $('supp').addEventListener('click', (e) => {
+      const ce = e.target.closest('.chip[data-ce]');
+      if (ce) { const id = +ce.dataset.ce; costiExtra = costiExtra.includes(id) ? costiExtra.filter((x) => x !== id) : [...costiExtra, id];
+        ce.classList.toggle('on'); ce.setAttribute('aria-pressed', costiExtra.includes(id)); change(); return; }
       const c = e.target.closest('.chip[data-c]'); if (!c) return;
       const k = c.dataset.c; suppManuali = suppManuali.includes(k) ? suppManuali.filter((x) => x !== k) : [...suppManuali, k];
       c.classList.toggle('on'); change();
     });
     $('btn-save').addEventListener('click', () => save(false));
     $('btn-save-print')?.addEventListener('click', () => save(true));
+    $('btn-esegui')?.addEventListener('click', esegui);
+    $('sim-registra')?.addEventListener('change', simSync);
+    $('sim-lav')?.querySelector('[data-k=procedura]')?.addEventListener('input', (e) => { $('sim-proc-txt').textContent = e.target.value; });
+    simSync();
+    caricaLavorazione();
     $('btn-suggest').addEventListener('click', suggest);
     $('btn-check').addEventListener('click', check);
     $('btn-formula').addEventListener('click', toFormulario);

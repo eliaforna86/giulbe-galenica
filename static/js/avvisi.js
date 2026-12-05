@@ -68,6 +68,10 @@
   // azione rapida di default: aggiunge il testo al campo dell'editor (avvertenze) e fa ricalcolare
   async function azioneDefault(a, ctx) {
     const az = a.azione; if (!az) return;
+    if (az.tipo === 'link' && az.url && String(az.url).startsWith('/')) {  // es. Configurazione prezzi: nuova scheda, l'editor resta com'è
+      window.open(az.url, '_blank', 'noopener');
+      return true;
+    }
     if (az.tipo === 'aggiungi_testo') {
       const el = document.getElementById(az.campo);
       if (el) {

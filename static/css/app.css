@@ -648,3 +648,124 @@ a.stat:hover{border-color:var(--line-2);box-shadow:var(--shadow-lg);transform:tr
 @media (max-width:520px){.fa4-kv{grid-template-columns:minmax(0,1fr)!important;gap:0 0!important}.fa4-kv dd{white-space:normal!important;margin-bottom:6px!important}}
 @media (max-width:520px){.card-h{flex-wrap:wrap;row-gap:6px}.card-h h2,.card-h h3{min-width:0;overflow-wrap:anywhere}.seg{max-width:100%}.content .chips{min-width:0}}
 @media (min-width:861px) and (max-height:960px){.nav a{padding:6.5px 12px}.nav-sec{padding:14px 12px 6px}.brand{padding-bottom:16px}}
+
+/* ===== v4 · Etichette a colori: stili di layout (.lbl.lbx.st-*) — il «classico» resta quello sopra ===== */
+.lbl.lbx,.lbl.lbx *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lbl .lb-picto{width:2.6em;height:2.6em;flex:none;display:block}
+.lbl .lb-logo{display:block;object-fit:contain;max-width:100%}
+.lbl .lb-head .lb-logo-c{height:2.6em;width:auto;max-width:22%;margin-right:.6em;flex:none}
+.lbl.lbx .lb-in{padding:0;gap:0}
+.lbl.lbx .lb-mk{display:block;font-size:.72em;text-transform:uppercase;letter-spacing:.08em;opacity:.8;font-weight:500;line-height:1.15}
+.lbl.lbx .lb-k{font-size:.72em;letter-spacing:.08em;color:var(--c1t)}
+.lbl.lbx .lb-ft::before{content:" · "}
+.lbl.st-fascia .lb-ft{display:block}
+.lbl.st-fascia .lb-ft::before{content:none}
+.lbl.lbx .lb-body{gap:.28em;padding:0 var(--m)}
+.lbl.lbx .lb-body .lb-blk{min-width:0}
+.lbl.lbx .lb-chi{opacity:.85}
+.lbl.lbx .lb-warn,.lbl.lbx .lb-warn .lb-k{color:var(--av)}
+.lbl.lbx .lb-foot{border-top:0;padding:.35em var(--m) var(--m);margin-top:auto;align-items:flex-end}
+.lbl.lbx .lb-fl{display:flex;flex-direction:column;gap:.12em;min-width:0;flex:1 1 auto}
+.lbl.lbx .lb-fl > b{font-size:.92em}
+.lbl.lbx .lb-pdet{font-size:.82em;opacity:.8;white-space:nowrap}
+.lbl.lbx .lb-price{font-family:var(--mono);text-align:right;flex:none}
+.lbl.lbx .lb-price b{font-size:1.3em;letter-spacing:-.01em}
+.lbl.lbx .lb-scad{display:inline-flex;align-items:baseline;gap:.4em;align-self:flex-start;color:var(--av);border:.25mm solid var(--av);border-radius:.8mm;padding:.12em .45em;margin-bottom:.15em}
+.lbl.lbx .lb-scad span{font-size:.74em;text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+.lbl.lbx .lb-scad b{font-family:var(--mono);font-size:1.05em}
+.lbl.lbx .lb-sub{opacity:.75}
+.lbl.lbx .lb-title{letter-spacing:-.012em}
+
+/* Fascia: fascia superiore colorata, banda scura con la forma, corpo chiaro con nome grande */
+.lbl.st-fascia .lb-fx{background:var(--c1);color:var(--on1);display:grid;grid-template-columns:1fr minmax(0,1.5fr) 1fr;align-items:center;gap:.6em;padding:calc(var(--m)*.8) var(--m) 1.15em;flex:none}
+.lbl.st-fascia .lb-fx-l,.lbl.st-fascia .lb-fx-r{display:flex;flex-direction:column;gap:.1em;min-width:0;font-size:.92em}
+.lbl.st-fascia .lb-fx-l b,.lbl.st-fascia .lb-fx-r b{font-weight:600;margin-bottom:.25em;overflow-wrap:anywhere}
+.lbl.st-fascia .lb-fx-r{text-align:right}
+.lbl.st-fascia .lb-fx-c{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.15em;min-width:0}
+.lbl.st-fascia .lb-fx-c .lb-logo{height:3.4em;max-width:80%}
+.lbl.st-fascia .lb-fn{font-family:var(--serif);font-weight:400;font-size:1.6em;line-height:1.02;letter-spacing:.06em;text-transform:uppercase}
+.lbl.st-fascia .lb-fa{font-size:.78em;opacity:.9;line-height:1.2}
+.lbl.st-fascia .lb-rib{display:flex;justify-content:center;margin-top:-.85em;flex:none;padding:0 var(--m)}
+.lbl.st-fascia .lb-rib span{background:var(--c2);color:var(--on2);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:.86em;padding:.28em 1.4em;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lbl.st-fascia .lb-hero{text-align:center;padding:.3em var(--m) .3em;flex:none}
+.lbl.st-fascia .lb-hero .lb-sub{font-size:.9em;opacity:.8}
+.lbl.st-fascia .lb-hero .lb-title{font-weight:700;margin-top:.05em}
+.lbl.st-fascia .lb-body{border-top:.2mm solid var(--c1);padding-top:.35em;margin:0 var(--m);padding-left:0;padding-right:0}
+.lbl.st-fascia .lb-foot .lb-picto{color:var(--c1)}
+
+/* Bicolore: colonna laterale colorata con i dati chiave */
+.lbl.st-bicolore .lb-in{flex-direction:row}
+.lbl.st-bicolore .lb-side{background:var(--c1);color:var(--on1);width:34%;flex:none;display:flex;flex-direction:column;gap:.5em;padding:var(--m) calc(var(--m)*.85);min-height:0;overflow:hidden}
+.lbl.st-bicolore .lb-sh{display:flex;flex-direction:column;gap:.15em;padding-bottom:.45em;border-bottom:.2mm solid color-mix(in srgb,var(--on1) 45%,transparent)}
+.lbl.st-bicolore .lb-sh .lb-logo{height:2.8em;max-width:100%;align-self:flex-start;margin-bottom:.15em}
+.lbl.st-bicolore .lb-fn{font-family:var(--serif);font-weight:400;font-size:1.32em;line-height:1.05;letter-spacing:.01em}
+.lbl.st-bicolore .lb-fa{font-size:.8em;opacity:.88;line-height:1.2}
+.lbl.st-bicolore .lb-dl{display:flex;flex-direction:column;gap:.35em}
+.lbl.st-bicolore .lb-dl b{font-weight:600}
+.lbl.st-bicolore .lb-dl .lb-sd b{background:var(--av);color:#fff;padding:.05em .35em;border-radius:.6mm;display:inline-block;margin-top:.1em;font-family:var(--mono)}
+.lbl.st-bicolore .lb-sp{margin-top:auto;padding-top:.4em;border-top:.2mm solid color-mix(in srgb,var(--on1) 45%,transparent);font-family:var(--mono)}
+.lbl.st-bicolore .lb-sp b{font-size:1.45em;display:block;letter-spacing:-.01em}
+.lbl.st-bicolore .lb-sp .lb-pdet{white-space:normal;opacity:.85}
+.lbl.st-bicolore .lb-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:.2em;padding-top:var(--m)}
+.lbl.st-bicolore .lb-kick{padding:0 var(--m);font-size:.78em;text-transform:uppercase;letter-spacing:.09em;font-weight:600;color:var(--c2t)}
+.lbl.st-bicolore .lb-main .lb-title{padding:0 var(--m);font-weight:700}
+.lbl.st-bicolore .lb-rule{display:block;height:.5mm;width:9mm;background:var(--c2);margin:.15em var(--m) .3em;flex:none}
+.lbl.st-bicolore .lb-k{color:var(--c2t)}
+.lbl.st-bicolore .lb-foot .lb-picto{color:var(--c1)}
+.lbl.st-bicolore.alto .lb-in{flex-direction:column}
+.lbl.st-bicolore.alto .lb-side{width:auto}
+
+/* Cornice: bordo colorato spesso e titolo su banda */
+.lbl.st-cornice .lb-in{border:1.6mm solid var(--c1);gap:.3em}
+.lbl.st-cornice .lb-head{border-bottom:0;padding:calc(var(--m)*.7) var(--m) 0;align-items:center;flex:none}
+.lbl.st-cornice .lb-farm{display:flex;align-items:center;gap:.55em;min-width:0}
+.lbl.st-cornice .lb-farm .lb-logo{height:2.6em;width:auto;max-width:12mm}
+.lbl.st-cornice .lb-fn{display:block;font-family:var(--serif);font-weight:400;font-size:1.4em;line-height:1.05;letter-spacing:.03em;color:var(--c1t)}
+.lbl.st-cornice .lb-fa{display:block;opacity:.8;font-size:.88em}
+.lbl.st-cornice .lb-num{display:flex;flex-direction:column;align-items:flex-end}
+.lbl.st-cornice .lb-tband{background:var(--c2);color:var(--on2);padding:.35em var(--m) .4em;text-align:center;flex:none}
+.lbl.st-cornice .lb-tband .lb-title{font-weight:700}
+.lbl.st-cornice .lb-tband .lb-sub{font-size:.88em;opacity:.85}
+.lbl.st-cornice .lb-foot{padding-bottom:calc(var(--m)*.7)}
+.lbl.st-cornice .lb-foot .lb-picto{color:var(--c1)}
+
+/* Minimal: tipografico, filetti sottili, accento di colore */
+.lbl.st-minimal .lb-in{padding:var(--m) 0 0;gap:.3em}
+.lbl.st-minimal .lb-head{margin:0 var(--m);border-bottom:.12mm solid currentColor;padding-bottom:.35em;align-items:flex-end;flex:none}
+.lbl.st-minimal .lb-farm{display:flex;align-items:center;gap:.5em;min-width:0}
+.lbl.st-minimal .lb-farm .lb-logo{height:2.2em;width:auto;max-width:10mm}
+.lbl.st-minimal .lb-fn{display:block;font-weight:600;font-size:.95em;text-transform:uppercase;letter-spacing:.14em}
+.lbl.st-minimal .lb-fa{display:block;opacity:.7;font-size:.85em}
+.lbl.st-minimal .lb-num{font-family:var(--mono);text-align:right;display:flex;flex-direction:column;font-size:.92em}
+.lbl.st-minimal .lb-hero{padding:.1em var(--m) .25em;position:relative;flex:none}
+.lbl.st-minimal .lb-hero::after{content:"";display:block;width:7mm;height:.6mm;background:var(--c1);margin-top:.3em}
+.lbl.st-minimal .lb-kick{font-size:.8em;color:var(--c1t);font-weight:600;letter-spacing:.04em}
+.lbl.st-minimal .lb-title{font-weight:600}
+.lbl.st-minimal .lb-foot{margin:0 var(--m);padding:.3em 0 var(--m);border-top:.12mm solid currentColor}
+.lbl.st-minimal .lb-foot .lb-picto{color:var(--c1)}
+
+/* UI pagina Modelli etichetta: scelta stile, palette, pittogrammi */
+.lbl-stili{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lbl-stili button,.lbl-pitti button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 4px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 11.5px var(--sans);color:var(--ink)}
+.lbl-stili button[aria-pressed=true],.lbl-pitti button[aria-pressed=true],.lbl-pal button[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 30%,transparent)}
+.lbl-mini{width:100%;aspect-ratio:3/2;border-radius:3px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.25);position:relative;overflow:hidden}
+.lbl-mini i{position:absolute;display:block}
+.lbl-pal{display:flex;flex-wrap:wrap;gap:6px}
+.lbl-pal button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px 3px 4px;display:inline-flex;align-items:center;gap:6px;font:500 12.5px var(--sans);color:var(--ink);cursor:pointer}
+.lbl-pal .sw{display:inline-flex;border-radius:999px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.25)}
+.lbl-pal .sw b{width:10px;height:18px;display:block}
+.lbl-colori{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lbl-colori label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted,#666)}
+.lbl-colori input[type=color]{width:100%;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.lbl-pitti{display:flex;flex-wrap:wrap;gap:6px}
+.lbl-pitti button{width:58px}
+.lbl-pitti svg{width:26px;height:26px}
+.lbl-logo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lbl-logo-row img{height:40px;max-width:120px;object-fit:contain;border:1px dashed var(--line);border-radius:6px;padding:3px;background:#fff}
+.lbl-sez{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#666);margin:2px 0 6px}
+.lbl.lbx.cols2 .lb-body{column-gap:1.4em}
+.lbl.lbx .lb-scad span{white-space:nowrap}
+.lbl.st-bicolore .lb-ft{display:block}
+.lbl.st-bicolore .lb-ft::before{content:none}
+.lbl.st-bicolore .lb-sp .lb-pdet{font-size:.76em;line-height:1.3}
+.lbl.lbx .lb-pi{white-space:nowrap}

@@ -1,0 +1,38 @@
+{# Scheda tecnica (preparazioni officinali): corpo A4 incluso da foglio.html, che fornisce stile, barra e registro stampe.
+   Rotta: /app/preparazioni/<pid>/scheda-tecnica (lavorazione.py). Variabili: p, d (dati_foglio), cfg, lav. #}
+  {# ---------------- SCHEDA TECNICA (preparazioni officinali) ---------------- #}
+  <div class="st">
+  <table class="fl-head"><colgroup><col style="width:34%"><col style="width:46%"><col style="width:20%"></colgroup><tr>
+    <td>{{ farmacia.nome }}{% if farmacia.direttore %}<br>{{ farmacia.direttore }}{% endif %}{% if farmacia.indirizzo %}<br><span style="font-size:7.5pt">{{ farmacia.indirizzo }} {{ farmacia.cap or '' }} {{ farmacia.citta or '' }}</span>{% endif %}</td>
+    <td class="tit">SCHEDA TECNICA<br><span style="font-size:9pt">{{ 'Preparazione officinale' if p.tipo == 'officinale' else 'Preparazione magistrale' }}</span></td>
+    <td class="doc">Lotto / N. {{ numero_txt(p) }}<br>Data {{ p.data_preparazione|data }}<br>Pagina 1 di 1</td></tr></table>
+  <h2>{{ p.nome }}</h2>
+  <table class="kv2">
+    <tr><td>Forma farmaceutica</td><td>{{ p.forma_nome or '' }}</td></tr>
+    <tr><td>Via di somministrazione</td><td>{{ USO_TXT.get(p.uso, p.uso or '') }}</td></tr>
+    <tr><td>Quantità preparata</td><td>{{ p.quantita|num }} {{ p.unita or '' }} · {{ d.n_conf }} confezion{{ 'e' if d.n_conf == 1 else 'i' }}{% if d.q_conf %} da {{ d.q_conf|num }} {{ p.unita or '' }}{% endif %}</td></tr>
+    <tr><td>Codice</td><td>{{ d.codice }}</td></tr>
+  </table>
+  <h3>Composizione e lotti impiegati</h3>
+  <table class="cmp" style="margin-top:1mm">
+    <thead><tr><th>#</th><th>Componente</th><th class="n">Quantità</th><th class="n">Pesata</th><th>Lotti impiegati</th><th class="c">Ecc.</th></tr></thead>
+    <tbody>{% for r in d.righe %}<tr style="border-bottom:.15mm solid #bbb"><td>{{ r.pos }}</td><td>{{ r.nome }}</td><td class="n">{% if r.qb %}q.b. {% endif %}{{ r.q|num }} {{ r.unita }}</td><td class="n">{{ r.q_tot|num }} {{ r.unita }}</td>
+      <td>{% for l in r.lotti %}{{ l.codice or l.lotto }} ({{ l.lotto }}) del {{ l.data|data }}{{ '; ' if not loop.last }}{% else %}{{ r.lotto_txt or '—' }}{% endfor %}</td><td class="c">{{ 'SI' if r.eccipiente else '' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% if d.contenitori %}<h3>Confezionamento</h3><p style="margin:1mm 0">{% for c in d.contenitori %}{{ c.q|num }} × {{ c.nome }}{% if c.lotti %} (lotto {{ c.lotti|map(attribute='lotto')|join(', ') }}){% endif %}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+  <h3>Modalità di preparazione</h3>
+  <p style="margin:1mm 0">Procedura operativa n. {{ lav.procedura or cfg.procedura_default }}{% if d.operazioni %} · operazioni tecnologiche: {{ d.operazioni|join(', ') }}{% endif %}.{% if lav.note_procedura %}<br>{{ lav.note_procedura }}{% endif %}{% if p.note %}<br>{{ p.note }}{% endif %}</p>
+  <h3>Controlli</h3>
+  <ul style="margin:1mm 0;padding-left:6mm">{% for c in cfg.controlli_lista %}<li>{{ c }}</li>{% endfor %}</ul>
+  <p style="margin:1mm 0">Esito: <b>{{ {'conforme':'CONFORME','non_conforme':'NON CONFORME'}.get(lav.esito, '________') }}</b></p>
+  <h3>Conservazione e validità</h3>
+  <table class="kv2">
+    <tr><td>Conservazione</td><td>{{ p.conservazione or '' }}</td></tr>
+    <tr><td>Avvertenze</td><td>{{ p.avvertenze or '' }}</td></tr>
+    <tr><td>Posologia / modalità d'uso</td><td>{{ [p.posologia, p.modo_uso]|select|join(' · ') }}</td></tr>
+    <tr><td>Data limite di utilizzazione</td><td>{{ p.scadenza|data }}</td></tr>
+  </table>
+  <div class="riga" style="margin-top:10mm;align-items:flex-end"><span>Sigla del preparatore: <b>{{ d.sigla }}</b></span><span class="sp"></span>
+    <span style="text-align:center"><span class="k">Il farmacista responsabile</span><br><span class="firma" style="min-width:62mm"></span></span></div>
+  </div>
+  <div class="piede">{{ cfg.piede }}</div>

@@ -1,0 +1,231 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Configurazione prezzi{% endblock %}
+{% block crumbs %}Banca dati / Configurazione prezzi{% endblock %}
+{% macro stato(r) -%}
+{%- if r.prezzo_stato == 'esempio' -%}<span class="tag tag-amber pz-badge" title="Valore dimostrativo caricato da Giulbe: non è un prezzo ufficiale. Modificalo o confermalo.">{{ icon('warning') }}Esempio — non ufficiale, da sostituire</span>
+{%- else -%}<span class="tag tag-green pz-badge" title="{{ 'Confermato il ' ~ (r.prezzo_conferma|data) if r.prezzo_conferma else 'Valore inserito dalla farmacia' }}">{{ icon('check') }}Confermato{% if r.prezzo_conferma %} <span class="pz-d">{{ r.prezzo_conferma|data }}</span>{% endif %}</span>{%- endif -%}
+{%- endmacro %}
+{% macro campo(tipo, r, c, suff, label) -%}
+<span class="pz-in"><input class="in num" inputmode="decimal" autocomplete="off" data-tipo="{{ tipo }}" data-id="{{ r.id }}" data-campo="{{ c }}" data-orig="{{ r[c]|prezzoin }}" value="{{ r[c]|prezzoin }}" aria-label="{{ label }}" {{ 'disabled' if ro }}>{% if suff %}<i>{{ suff }}</i>{% endif %}</span>
+{%- endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Valori della farmacia · usati in automatico dal calcolo</p><h1>Configurazione <em>prezzi</em></h1>
+    <p class="sub">Inserisci qui i tuoi prezzi: materie prime, contenitori, onorari e altri costi. Il calcolo resta quello di sempre e usa questi valori dalla prossima preparazione; quelle già registrate non cambiano finché non le ri-tariffi.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('tariffa_view') }}">{{ icon('euro') }}Tariffa e onorari</a></div>
+</div>
+
+{% if n.totale %}
+<section class="pz-alert" role="status">
+  <span class="pz-alert-i">{{ icon('warning') }}</span>
+  <div><b><span class="num" id="pz-n-tot">{{ n.totale }}</span> {{ 'prezzo è ancora' if n.totale == 1 else 'prezzi sono ancora' }} di esempio — non ufficiali, da sostituire.</b>
+    <p>Sono valori dimostrativi caricati per provare Giulbe, non listini né tariffe reali. Sostituiscili con i tuoi prezzi oppure, se li hai verificati, confermali: finché restano di esempio, le preparazioni che li usano mostrano un avviso.</p></div>
+  <button class="btn btn-sm" type="button" data-solo-esempio>{{ icon('filter') }}Mostra solo da confermare</button>
+</section>
+{% else %}
+<section class="pz-alert ok" role="status"><span class="pz-alert-i">{{ icon('shield-check') }}</span>
+  <div><b>Tutti i prezzi sono confermati.</b><p>Il calcolo usa solo valori inseriti o verificati dalla farmacia.</p></div></section>
+{% endif %}
+
+<section class="card pz-formula" aria-label="Come si compone il prezzo">
+  {% set voci = [('materie','Materie prime','€/g · €/ml', n.sostanze, 'flask'), ('contenitori','Contenitore e materiali','prezzo unitario', n.contenitori, 'bottle'), ('onorari','Onorario','forma, incrementi, operazioni, supplementi', n.forme + n.supplementi + n.operazioni, 'mortar'), ('extra','Altri costi','sempre, per forma o a scelta', n.extra, 'layers')] %}
+  {% for k, t, d, ne, ic in voci %}
+  <button type="button" class="pz-f" data-vai="{{ k }}"><span class="pz-f-i">{{ icon(ic) }}</span><b>{{ t }}</b><small>{{ d }}</small>{% if ne %}<span class="tag tag-amber">{{ ne }} di esempio</span>{% else %}<span class="tag tag-green">confermati</span>{% endif %}</button>
+  <span class="pz-op" aria-hidden="true">{{ '+' if not loop.last else '=' }}</span>
+  {% endfor %}
+  <div class="pz-f tot"><span class="pz-f-i">{{ icon('euro') }}</span><b>Prezzo finale</b><small>IVA {{ par.iva }}% {{ 'inclusa' if par.iva_inclusa == '1' else 'aggiunta' }} · arrotond. € {{ (par.arrotondamento or '0.01')|replace('.',',') }}</small></div>
+</section>
+
+<div class="pz-bar">
+  <div class="chips" role="tablist">
+    {% for k, l, ne in [('materie','Materie prime', n.sostanze), ('contenitori','Contenitori e materiali', n.contenitori), ('onorari','Onorari', n.forme + n.supplementi + n.operazioni), ('extra','Altri costi', n.extra)] %}
+    <button type="button" class="chip {{ 'on' if tab==k }}" role="tab" data-tab="{{ k }}" aria-selected="{{ 'true' if tab==k else 'false' }}">{{ l }}{% if ne %} <span class="pz-cnt">{{ ne }}</span>{% endif %}</button>
+    {% endfor %}
+  </div>
+  <div class="pz-tools">
+    <input class="in" type="search" id="pz-q" placeholder="Cerca…" aria-label="Cerca nella scheda">
+    <div class="seg" id="pz-filtro">{% for k,l in [('','Tutti'),('esempio','Da confermare'),('zero','Senza prezzo')] %}<label><input type="radio" name="pzf" value="{{ k }}" {{ 'checked' if filtro==k }}><span>{{ l }}</span></label>{% endfor %}</div>
+    {% if not ro %}<button class="btn btn-sm" type="button" id="pz-conferma-vis">{{ icon('check') }}Conferma tutti i valori visibili</button>{% endif %}
+  </div>
+</div>
+{% if ro %}<p class="muted" style="margin:-4px 0 14px;font-size:13px">{{ icon('lock') }} Sola lettura: i prezzi li modifica il titolare della farmacia.</p>{% endif %}
+
+{# ---------------------------------------------------------------- materie prime #}
+<section class="card" data-panel="materie" {{ 'hidden' if tab != 'materie' }}>
+  <div class="card-h"><h2>Materie prime</h2><span class="r hint muted" style="font-size:12.5px">Prezzo di acquisto al grammo o al millilitro · il moltiplicatore materie prime ({{ par.ricarico_sostanze or '1' }}) si imposta in Tariffa</span></div>
+  <div class="table-wrap"><table class="t pz-t"><thead><tr><th>Sostanza</th><th class="r">Prezzo</th><th>Ultimo acquisto</th><th>Fonte</th><th>Stato</th></tr></thead><tbody>
+  {% for s in sost %}<tr data-stato="{{ s.prezzo_stato }}" data-q="{{ (s.nome ~ ' ' ~ (s.cas or ''))|lower }}" {% if not s.attiva %}class="pz-off"{% endif %}>
+    <td><b style="font-weight:600">{{ s.nome }}</b>{% if not s.attiva %} <span class="tag">non attiva</span>{% endif %}<div class="faint" style="font-size:12px">{{ s.cas or '' }}{{ ' · ' if s.cas }}{{ s.ruolo_tipico or '' }}</div></td>
+    <td class="r">{{ campo('sostanza', s, 'prezzo_grammo', '€/' ~ s.unita, 'Prezzo ' ~ s.nome) }}</td>
+    <td>{% if s.ultimo_costo %}<button type="button" class="pz-usa" data-usa="{{ s.ultimo_costo|prezzoin }}" {{ 'disabled' if ro }} title="Usa il costo dell'ultimo lotto caricato">€ {{ s.ultimo_costo|prezzoin }}/{{ s.unita }}{% if not ro %} · usa{% endif %}</button>{% else %}<span class="faint">—</span>{% endif %}</td>
+    <td class="muted" style="font-size:12.5px">{{ s.fonte or '—' }}</td>
+    <td>{{ stato(s) }}</td></tr>
+  {% else %}<tr><td colspan="5"><div class="empty">Nessuna materia prima in banca dati.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="empty pz-vuoto" hidden>Nessuna voce corrisponde al filtro.</div>
+</section>
+
+{# ---------------------------------------------------------------- contenitori #}
+<section class="card" data-panel="contenitori" {{ 'hidden' if tab != 'contenitori' }}>
+  <div class="card-h"><h2>Contenitori e materiali</h2><span class="r muted" style="font-size:12.5px">Prezzo per pezzo · nuovi contenitori e giacenze in <a href="{{ url_for('contenitori') }}">Contenitori</a></span></div>
+  <div class="table-wrap"><table class="t pz-t"><thead><tr><th>Codice</th><th>Contenitore</th><th>Tipo</th><th class="r">Prezzo unitario</th><th>Stato</th></tr></thead><tbody>
+  {% for c in cont %}<tr data-stato="{{ c.prezzo_stato }}" data-q="{{ (c.nome ~ ' ' ~ (c.codice or ''))|lower }}" {% if not c.attivo %}class="pz-off"{% endif %}>
+    <td class="mono muted" style="font-size:12.5px">{{ c.codice or '—' }}</td>
+    <td><b style="font-weight:600">{{ c.nome }}</b>{% if not c.attivo %} <span class="tag">non attivo</span>{% endif %}</td>
+    <td class="muted">{{ c.tipo }}{% if c.capacita %} · {{ c.capacita|num }} {{ c.unita_capacita }}{% endif %}</td>
+    <td class="r">{{ campo('contenitore', c, 'prezzo', '€/pz', 'Prezzo ' ~ c.nome) }}</td>
+    <td>{{ stato(c) }}</td></tr>
+  {% else %}<tr><td colspan="5"><div class="empty">Nessun contenitore: aggiungili in <a href="{{ url_for('contenitori') }}">Contenitori</a>.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="empty pz-vuoto" hidden>Nessuna voce corrisponde al filtro.</div>
+</section>
+
+{# ---------------------------------------------------------------- onorari #}
+<div class="stack" data-panel="onorari" {{ 'hidden' if tab != 'onorari' }}>
+<section class="card">
+  <div class="card-h"><h2>Onorario per forma farmaceutica</h2><span class="r muted" style="font-size:12.5px">Onorario fino alla quantità base + incremento per ogni frazione ulteriore · nomi, unità, validità e nuove forme in <a href="{{ url_for('tariffa_view') }}">Tariffa</a></span></div>
+  <div class="table-wrap"><table class="t pz-t compatta"><thead><tr><th>Forma</th><th class="r">Q. base</th><th class="r">Onorario base</th><th class="r">Ogni ulteriori</th><th class="r">Incremento</th><th class="r">Recipiente</th><th>Stato</th></tr></thead><tbody>
+  {% for f in forme %}<tr data-stato="{{ f.prezzo_stato }}" data-q="{{ f.nome|lower }}">
+    <td><b style="font-weight:600">{{ f.nome }}</b><div class="faint" style="font-size:12px">{{ f.codice }} · {{ f.unita }}</div></td>
+    <td class="r">{{ campo('forma', f, 'quantita_base', f.unita, 'Quantità base ' ~ f.nome) }}</td>
+    <td class="r">{{ campo('forma', f, 'onorario_base', '€', 'Onorario base ' ~ f.nome) }}</td>
+    <td class="r">{{ campo('forma', f, 'quantita_incremento', f.unita, 'Quantità incremento ' ~ f.nome) }}</td>
+    <td class="r">{{ campo('forma', f, 'incremento', '€', 'Incremento ' ~ f.nome) }}</td>
+    <td class="r">{{ campo('forma', f, 'recipiente', '€', 'Recipiente ' ~ f.nome) }}</td>
+    <td>{{ stato(f) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="pz-note">Il «recipiente» della forma si usa solo quando in preparazione non scegli un contenitore dall'anagrafica.</p>
+</section>
+<div class="grid g2">
+<section class="card">
+  <div class="card-h"><h3>Supplementi</h3></div>
+  <div class="table-wrap"><table class="t pz-t"><thead><tr><th>Supplemento</th><th class="r">Importo</th><th>Stato</th></tr></thead><tbody>
+  {% for s in supp %}<tr data-stato="{{ s.prezzo_stato }}" data-q="{{ s.descrizione|lower }}">
+    <td><b style="font-weight:600">{{ s.descrizione }}</b><div class="faint" style="font-size:12px">{{ 'applicato in automatico' if s.condizione != 'manuale' else 'a scelta in preparazione' }}</div></td>
+    <td class="r">{{ campo('supplemento', s, 'importo', '€', 'Importo ' ~ s.descrizione) }}</td>
+    <td>{{ stato(s) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card">
+  <div class="card-h"><h3>Operazioni tecnologiche</h3><span class="r muted" style="font-size:12.5px"><a href="{{ url_for('contenitori', tab='operazioni') }}">Gestisci elenco</a></span></div>
+  <div class="table-wrap"><table class="t pz-t"><thead><tr><th>Operazione</th><th class="r">Onorario aggiuntivo</th><th>Stato</th></tr></thead><tbody>
+  {% for o in ops %}<tr data-stato="{{ o.prezzo_stato }}" data-q="{{ o.nome|lower }}" {% if not o.attiva %}class="pz-off"{% endif %}>
+    <td><b style="font-weight:600">{{ o.nome }}</b>{% if not o.attiva %} <span class="tag">non attiva</span>{% endif %}</td>
+    <td class="r">{{ campo('operazione', o, 'onorario', '€', 'Onorario ' ~ o.nome) }}</td>
+    <td>{{ stato(o) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="pz-note">0 = operazione solo riportata nel foglio di lavorazione, senza onorario aggiuntivo.</p>
+</section>
+</div>
+<section class="card card-b pz-par">
+  <span class="muted">Parametri del calcolo</span>
+  <span>IVA <b>{{ par.iva }}%</b> {{ 'inclusa' if par.iva_inclusa == '1' else 'da aggiungere' }}</span>
+  <span>Arrotondamento <b>€ {{ (par.arrotondamento or '0.01')|replace('.',',') }}</b></span>
+  <span>Moltiplicatore materie prime <b>{{ par.ricarico_sostanze or '1' }}</b></span>
+  <a class="btn btn-sm" href="{{ url_for('tariffa_view') }}" style="margin-left:auto">Modifica in Tariffa</a>
+</section>
+</div>
+
+{# ---------------------------------------------------------------- altri costi #}
+<div class="stack" data-panel="extra" {{ 'hidden' if tab != 'extra' }}>
+<section class="card">
+  <div class="card-h"><h2>Altri costi</h2><span class="r muted" style="font-size:12.5px">Si sommano al prezzo nella riga «Altri costi»</span></div>
+  <div class="table-wrap"><table class="t pz-t"><thead><tr><th>Costo</th><th class="r">Importo</th><th>Quando</th><th>Stato</th><th></th></tr></thead><tbody>
+  {% for e in extra %}<tr data-stato="{{ e.prezzo_stato if e.attivo else 'off' }}" data-q="{{ e.descrizione|lower }}" {% if not e.attivo %}class="pz-off"{% endif %}>
+    <td><b style="font-weight:600">{{ e.descrizione }}</b>{% if not e.attivo %} <span class="tag">non attivo</span>{% endif %}</td>
+    <td class="r">{{ campo('extra', e, 'importo', '€', 'Importo ' ~ e.descrizione) }}</td>
+    <td><span class="tag {{ 'tag-blue' if e.modalita == 'sempre' else 'tag-sky' if e.modalita == 'forme' else '' }}">{{ MODALITA[e.modalita] }}</span>{% if e.modalita == 'forme' %}<div class="faint" style="font-size:12px;margin-top:4px">{{ e.forme_nomi|join(', ') }}</div>{% endif %}</td>
+    <td>{{ stato(e) }}</td>
+    <td class="r" style="white-space:nowrap">{% if not ro %}<button type="button" class="btn btn-sm" data-ce-mod='{{ {"id": e.id, "descrizione": e.descrizione, "importo": e.importo|prezzoin, "modalita": e.modalita, "forme": e.forme, "attivo": e.attivo}|tojson|forceescape }}'>{{ icon('edit') }}Modifica</button>
+      <button type="button" class="icon-btn" data-ce-del="{{ e.id }}" data-nome="{{ e.descrizione }}" title="Elimina" aria-label="Elimina {{ e.descrizione }}">{{ icon('trash') }}</button>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5"><div class="empty"><span class="serif">Nessun altro costo</span>Aggiungi, se servono, costi come materiale di consumo, consegna o confezionamento speciale.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="empty pz-vuoto" hidden>Nessuna voce corrisponde al filtro.</div>
+  <p class="pz-note"><b>Sempre</b>: su ogni preparazione · <b>Solo per alcune forme</b>: es. solo capsule · <b>A scelta</b>: lo indichi tu in preparazione e resta anche nella ri-tariffazione.</p>
+</section>
+{% if not ro %}
+<form class="card" id="ce-form" autocomplete="off">
+  <div class="card-h"><h3 id="ce-tit">Nuovo costo</h3></div>
+  <div class="card-b fields f2">
+    <input type="hidden" name="id">
+    <label class="f">Descrizione<input class="in" name="descrizione" maxlength="160" required placeholder="es. Materiale di consumo monouso"></label>
+    <label class="f">Importo (€, IVA come da tariffa)<input class="in num" name="importo" inputmode="decimal" required placeholder="0,00"></label>
+    <div class="f"><span style="font-weight:600;font-size:13px">Quando si applica</span>
+      <div class="seg" style="margin-top:6px">{% for k, l in MODALITA.items() %}<label><input type="radio" name="modalita" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ l }}</span></label>{% endfor %}</div></div>
+    <div class="f spanall" id="ce-forme" hidden><span style="font-weight:600;font-size:13px">Forme farmaceutiche</span>
+      <div class="chips" style="margin-top:6px">{% for f in forme %}<label class="chip pz-chk"><input type="checkbox" name="forme" value="{{ f.id }}"> {{ f.nome }}</label>{% endfor %}</div></div>
+    <label class="check"><input type="checkbox" name="attivo" checked> Attivo (usato nel calcolo)</label>
+    <div class="row spanall"><button class="btn btn-ink" type="submit">{{ icon('check') }}<span id="ce-btn">Aggiungi costo</span></button><button class="btn btn-ghost" type="reset" id="ce-reset" hidden>Annulla modifica</button></div>
+  </div>
+</form>
+{% endif %}
+</div>
+
+{# ---------------------------------------------------------------- versioni #}
+<section class="card" style="margin-top:22px">
+  <div class="card-h"><h3>Versioni dei prezzi</h3><span class="r muted" style="font-size:12.5px">Ogni salvataggio conserva i valori precedenti · ogni modifica è nel registro attività</span></div>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Versione</th><th>Operazione</th><th class="r">Voci</th><th>Operatore</th><th></th></tr></thead><tbody>
+  {% for v in versioni %}<tr><td class="n">{{ v.created_at[:16] }}</td><td class="n">{{ v.versione }}</td><td class="muted">{{ v.fonte or '' }}{{ ' · ' ~ v.note if v.note }}</td><td class="r num">{{ v.righe }}</td><td class="muted">{{ v.operatore or '—' }}</td>
+    <td class="r">{% if not ro %}<form method="post" action="{{ url_for('prezzi_ripristina', vid=v.id) }}" data-confirm="Ripristinare i prezzi com'erano prima di questa versione? I valori attuali restano nello storico."><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}"><button class="btn btn-sm">Ripristina valori precedenti</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6"><div class="empty">Nessuna modifica ai prezzi finora.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+{% if not ro %}
+<div class="pz-save" id="pz-save" hidden role="region" aria-label="Modifiche non salvate">
+  <span><b id="pz-nmod">0</b> <span id="pz-nmod-t">modifiche non salvate</span></span>
+  <input class="in" id="pz-nota" placeholder="Nota (es. listino fornitore marzo 2027)" maxlength="300">
+  <button class="btn btn-ghost" type="button" id="pz-annulla">Annulla</button>
+  <button class="btn btn-blue" type="button" id="pz-salva">{{ icon('check') }}Salva prezzi</button>
+</div>
+<dialog class="dlg" id="dlg-conferma" style="max-width:560px;width:calc(100vw - 32px)"><form method="dialog">
+  <h3>Confermi questi prezzi?</h3>
+  <p>Stai confermando <b id="dc-n">0</b> valori di esempio visibili in questa scheda. Dopo la conferma saranno considerati <b>prezzi della farmacia</b> e non verranno più segnalati come «esempio».</p>
+  <label class="check" style="margin-top:10px"><input type="checkbox" id="dc-ok"> Ho verificato questi valori sui miei listini / sulla tariffa vigente</label>
+  <div class="actions"><button class="btn" value="no">Indietro</button><button class="btn btn-ink" value="si" id="dc-si" disabled>Conferma valori</button></div>
+</form></dialog>
+{% endif %}
+{% endblock %}
+{% block head %}<style>
+.pz-alert{display:flex;gap:16px;align-items:flex-start;padding:16px 20px;border-radius:var(--radius);background:var(--amber-wash);border:1px solid color-mix(in srgb,var(--amber) 30%,transparent);margin-bottom:18px;color:var(--amber-ink)}
+.pz-alert.ok{background:var(--green-wash);border-color:color-mix(in srgb,var(--green) 25%,transparent);color:var(--green-ink)}
+.pz-alert b{color:inherit;font-size:15px}
+.pz-alert p{margin:4px 0 0;font-size:13.5px;color:var(--ink-2);max-width:86ch}
+.pz-alert .btn{margin-left:auto;flex:none}
+.pz-alert-i svg{width:26px;height:26px}
+.pz-formula{display:flex;align-items:stretch;gap:8px;padding:14px;margin-bottom:22px;flex-wrap:wrap}
+.pz-f{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--radius-sm);padding:12px 14px;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+button.pz-f:hover{border-color:var(--line-3);box-shadow:var(--shadow)}
+.pz-f b{font-size:14px}.pz-f small{color:var(--muted);font-size:12px;line-height:1.3;margin-bottom:6px}
+.pz-f .tag{margin-top:auto;font-size:11.5px;padding:2px 8px}
+.pz-f-i svg{width:20px;height:20px;color:var(--primary)}
+.pz-f.tot{background:var(--forest);border-color:var(--forest);color:var(--ivory);cursor:default}
+.pz-f.tot small{color:color-mix(in srgb,var(--ivory) 70%,transparent)}.pz-f.tot .pz-f-i svg{color:var(--sage)}
+.pz-op{align-self:center;font:400 26px var(--serif);color:var(--muted);flex:none}
+.pz-bar{display:flex;gap:12px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.pz-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pz-tools #pz-q{width:200px}
+.pz-cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:9px;background:var(--amber-wash);color:var(--amber-ink);font-size:11.5px;font-weight:700;text-align:center}
+.pz-t td{padding-top:10px;padding-bottom:10px}
+.pz-in{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.pz-in .in{width:96px;text-align:right}
+.pz-t.compatta .pz-in .in{width:80px}.pz-t.compatta td,.pz-t.compatta th{padding-left:12px;padding-right:12px}
+.pz-in i{font-style:normal;font-size:12px;color:var(--muted);min-width:34px;text-align:left}
+.pz-t tr.mod td{background:color-mix(in srgb,var(--blue-wash) 60%,transparent)}
+.pz-t tr.mod .in{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.pz-t .in.err{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 14%,transparent)}
+.pz-t tr.pz-off td{opacity:.6}
+.pz-badge{font-size:11.5px;padding:4px 9px;white-space:normal;max-width:178px;line-height:1.3;align-items:flex-start}.pz-badge svg{margin-top:2px}.pz-badge .pz-d{font-weight:500;opacity:.8}
+.pz-usa{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--sky-ink);cursor:pointer;white-space:nowrap}
+.pz-usa:hover:not([disabled]){text-decoration:underline}.pz-usa[disabled]{color:var(--muted);cursor:default}
+.pz-note{font-size:12.5px;color:var(--muted);margin:0;padding:12px 22px;border-top:1px solid var(--line)}
+.pz-par{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.pz-chk{display:inline-flex;align-items:center;gap:6px}.pz-chk input{accent-color:var(--primary)}
+.pz-save{position:sticky;bottom:16px;z-index:20;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:12px 14px 12px 20px;border-radius:16px;
+  background:var(--forest);color:var(--ivory);box-shadow:var(--shadow-lg)}
+.pz-save #pz-nota{flex:1;min-width:200px;background:color-mix(in srgb,var(--ivory) 10%,transparent);border-color:transparent;color:var(--ivory)}
+.pz-save #pz-nota::placeholder{color:color-mix(in srgb,var(--ivory) 55%,transparent)}
+.pz-save .btn-ghost{color:var(--ivory)}
+@media (max-width:860px){.pz-alert{flex-wrap:wrap}.pz-alert > div{flex:1 1 220px}.pz-alert .btn{margin-left:0}.pz-op{display:none}.pz-f{flex-basis:44%}.pz-tools #pz-q{width:100%}}
+</style>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/prezzi.js') }}?v=1"></script>{% endblock %}

@@ -93,6 +93,38 @@
       <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
       <div class="alerts" id="alerts"></div>
     </section>
+    {% set LAV = lav_cfg() %}
+    <section class="card" id="sim-lav" aria-label="Simulazione lavorazione">
+      <div class="card-h"><h3>{{ 'Controlli di lavorazione' if prep else 'Simulazione lavorazione' }}</h3>{% if not prep %}<span class="r muted" style="font-size:12.5px">Prep. N° <b class="num" id="sim-num">{{ prossimo }}</b></span>{% endif %}</div>
+      <div class="card-b" style="padding-top:4px">
+        {% if not prep %}
+        <div class="sim-grid">
+          <div class="stack" style="gap:6px">
+            <label class="check"><input type="checkbox" id="sim-scarica-magazzino" {{ 'checked' if LAV.sim_scarica_magazzino == '1' }}> Scarica magazzino</label>
+            <label class="check"><input type="checkbox" id="sim-scarica-contenitori" {{ 'checked' if LAV.sim_scarica_contenitori == '1' }}> Scarica contenitori</label>
+            <label class="check" title="Registra nel registro con numero progressivo. Se la togli si salva una BOZZA (simulazione) senza numero definitivo e senza scarichi."><input type="checkbox" id="sim-registra" {{ 'checked' if LAV.sim_registra == '1' }}> Copia registro</label>
+          </div>
+          <div class="stack" style="gap:6px">
+            <span class="muted" style="font-size:12.5px">Stampa:</span>
+            <label class="check"><input type="checkbox" id="sim-stampa-etichetta" {{ 'checked' if LAV.sim_stampa_etichetta == '1' }}> Etichetta</label>
+            <label class="check"><input type="checkbox" id="sim-stampa-foglio" {{ 'checked' if LAV.sim_stampa_foglio == '1' }}> Foglio lavorazione</label>
+            <label class="check"><input type="checkbox" id="sim-stampa-scheda" {{ 'checked' if LAV.sim_stampa_scheda == '1' }}> Scheda tec. officin.</label>
+          </div>
+        </div>
+        <p class="muted" id="sim-nota" style="font-size:12.5px;margin:8px 0 0" hidden>Senza «Copia registro» si salva una <b>bozza</b>: nessun numero definitivo e nessuno scarico. Dal dettaglio potrai «Registra e scarica».</p>
+        {% endif %}
+        <details id="sim-controlli" style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Controlli e pulizia · procedura n. <span id="sim-proc-txt">{{ LAV.procedura_default }}</span></summary>
+          <div class="fields f2" style="margin-top:8px">
+            {% for k, t in [('pulizia_locali','Pulizia locali'),('pulizia_attrezzatura','Pulizia attrezzatura'),('pulizia_piano','Pulizia piano (fine)'),('pulizia_attrezzatura_fine','Pulizia attrezz. (fine)'),('accettazione','Accettazione')] %}
+            <label class="f">{{ t }}<select class="in lav-f" data-k="{{ k }}"><option value="">—</option>{% for o in ['SI','NO'] %}<option {{ 'selected' if LAV['def_' ~ k] == o }}>{{ o }}</option>{% endfor %}</select></label>{% endfor %}
+            <label class="f">Esito controlli<select class="in lav-f" data-k="esito"><option value="">—</option><option value="conforme" {{ 'selected' if LAV.def_esito == 'conforme' }}>Conforme</option><option value="non_conforme" {{ 'selected' if LAV.def_esito == 'non_conforme' }}>Non conforme</option></select></label>
+            <label class="f">Procedura operativa n.<input class="in lav-f" data-k="procedura" value="{{ LAV.procedura_default }}" maxlength="40"></label>
+            <label class="f">Integrazioni<input class="in lav-f" data-k="note_procedura" maxlength="1000" placeholder="facoltative"></label>
+          </div>
+        </details>
+        {% if not prep %}<button class="btn btn-blue sim-esegui" type="button" id="btn-esegui">{{ icon('check') }}Esegui</button>{% endif %}
+      </div>
+    </section>
     <section class="card" id="avvisi-live" hidden aria-live="polite"></section>
     <section class="card">
       <div class="card-h"><h3>Etichetta</h3><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello etichetta"></select></div>
@@ -124,8 +156,13 @@
 </form></dialog>
 {% endblock %}
 {% block scripts %}
+<style>
+  #sim-lav .sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  #sim-lav .check{font-size:13.5px}
+  #sim-lav .sim-esegui{width:100%;justify-content:center;margin-top:14px;padding-top:12px;padding-bottom:12px;font-size:15px}
+</style>
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
-<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=5"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=7"></script>
 {% endblock %}

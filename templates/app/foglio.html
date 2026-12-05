@@ -1,45 +1,161 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
-<title>Foglio di lavorazione {{ numero_txt(p) }}</title>
+{% set docs = documenti or ['foglio'] %}{% set cfg = d.cfg %}{% set lav = d.lav %}
+<title>{{ 'Scheda tecnica' if docs == ['scheda'] else 'Foglio di lavorazione' }} {{ numero_txt(p) }}</title>
 <meta name="csrf-token" content="{{ csrf_token }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
 <style>
- @page{size:A4;margin:14mm}
- html,body{background:#ECE9E3!important;color:#111;color-scheme:light}
- .a4{background:#fff;width:210mm;min-height:297mm;margin:20px auto;padding:14mm;box-shadow:0 20px 50px -30px rgba(0,0,0,.5);font-size:10.5pt;color:#111}
- h1{font-family:var(--display);font-weight:700;letter-spacing:-.03em;font-size:26pt;margin:0;line-height:1}
- table{width:100%;border-collapse:collapse;margin:8px 0}
- th,td{border:0.3mm solid #999;padding:5px 7px;text-align:left;vertical-align:top}
- th{background:#F3F1EC;font:600 8pt var(--mono);text-transform:uppercase;letter-spacing:.06em}
- .head{display:flex;justify-content:space-between;border-bottom:.5mm solid #111;padding-bottom:8px;margin-bottom:12px}
- .sec{font:600 8.5pt var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:16px 0 4px}
- .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
- .sign div{border-top:.3mm solid #111;padding-top:4px;font-size:9pt}
- .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 18px;background:#0F3B2C;color:#F5F2FB;font-size:14px;color-scheme:dark}
- @media print{html,body{background:#fff!important}.bar-top{display:none}.a4{margin:0;box-shadow:none;width:auto;min-height:0;padding:0} body *{visibility:visible}}
+ @page{size:A4;margin:10mm 11mm}
+ html,body{background:#ECE9E3!important;color:#000;color-scheme:light}
+ .a4{background:#fff;width:210mm;min-height:297mm;margin:20px auto;padding:10mm 11mm;box-shadow:0 20px 50px -30px rgba(0,0,0,.5);
+     font:9.5pt/1.3 Arial,"Helvetica Neue",Helvetica,sans-serif;color:#000;display:flex;flex-direction:column;box-sizing:border-box}
+ .a4 *{box-sizing:border-box}
+ .a4 b{font-weight:700}
+ .fl-head{width:100%;border-collapse:collapse;table-layout:fixed}
+ .fl-head td{border:.25mm solid #000;padding:1.2mm 2mm;vertical-align:top;font-size:8.5pt}
+ .fl-head .tit{text-align:center;font-size:10.5pt;vertical-align:middle}
+ .fl-head .doc{font-size:7.5pt;line-height:1.35}
+ .riga{display:flex;align-items:baseline;gap:4mm;margin-top:1.6mm}
+ .riga .sp{flex:1}
+ .k{font-weight:700}
+ .titolo{display:flex;align-items:baseline;gap:4mm;border-bottom:.35mm solid #000;padding-bottom:1mm;margin-top:4mm;font-size:10.5pt}
+ .box{border:.25mm solid #000;padding:.8mm 2mm}
+ .boxes{display:flex;justify-content:space-between;gap:8mm;margin-top:2mm}
+ .banda{border:.25mm solid #000;text-align:center;font-weight:700;font-size:9.5pt;padding:.8mm 2mm;margin-top:2.5mm;letter-spacing:.02em}
+ table.cmp{width:100%;border-collapse:collapse;margin-top:3mm;font-size:8.8pt}
+ table.cmp th{font-size:7.8pt;font-weight:700;text-align:left;padding:.8mm 1.5mm;border-bottom:.2mm solid #999;border-top:.2mm solid #999;white-space:nowrap}
+ table.cmp td{padding:.6mm 1.5mm;vertical-align:top;border-right:.15mm solid #bbb}
+ table.cmp td:last-child,table.cmp th:last-child{border-right:0}
+ table.cmp tr.sub td{font-size:8pt;padding-top:0;border-bottom:.15mm solid #bbb}
+ table.cmp .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ table.cmp .c{text-align:center}
+ table.cmp .pos{width:12mm;border-left:.15mm solid #bbb}
+ .cont-h th{border-top:.2mm solid #999}
+ .frasi{min-height:9mm;padding:1mm 2mm;border-bottom:.25mm solid #000;white-space:pre-line}
+ .controlli ul{margin:1.5mm 0 0;padding-left:6mm;font-size:10pt;line-height:1.35}
+ .controlli li{list-style:"-  "}
+ .esito{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 10mm;margin-top:3mm;font-size:10pt}
+ .esito .box{display:flex;justify-content:space-between}
+ .firma{border-bottom:.25mm solid #000;min-width:45mm;display:inline-block;height:6mm}
+ .piede{margin-top:auto;padding-top:8mm;text-align:center;font-size:10pt}
+ .bozza-mark{border:.5mm dashed #000;text-align:center;font-weight:700;padding:1mm;margin-bottom:2mm;letter-spacing:.08em}
+ .muted-p{color:#444}
+ .st h2{font:700 13pt Arial,Helvetica,sans-serif;margin:4mm 0 1mm}
+ .st h3{font:700 9.5pt Arial,Helvetica,sans-serif;margin:4mm 0 1mm;text-transform:uppercase;letter-spacing:.03em;border-bottom:.25mm solid #000;padding-bottom:.6mm}
+ .st table.kv2{width:100%;border-collapse:collapse}
+ .st table.kv2 td{border:.2mm solid #888;padding:1mm 2mm;vertical-align:top}
+ .st table.kv2 td:first-child{width:45mm;font-weight:700}
+ .bar-top{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:12px 18px;background:#0F3B2C;color:#F5F2FB;font-size:14px;color-scheme:dark;flex-wrap:wrap}
+ .bar-top a{color:#F5F2FB}
+ .ctrl-panel{max-width:210mm;margin:16px auto 0;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;padding:12px 16px;font-size:13.5px;color:var(--ink,#111)}
+ .ctrl-panel summary{cursor:pointer;font-weight:600}
+ .ctrl-panel .fields{margin-top:10px}
+ .page-break{break-before:page;page-break-before:always}
+ @media print{html,body{background:#fff!important} body *{visibility:visible}.bar-top,.ctrl-panel,.no-print{display:none!important}
+   .a4{margin:0;box-shadow:none;width:auto;min-height:calc(297mm - 20mm);padding:0}}
 </style></head><body>
-<div class="bar-top"><b>Foglio di lavorazione</b> · {{ numero_txt(p) }}<span style="flex:1"></span><button class="btn btn-sm" onclick="window.print()">Stampa</button></div>
-<div class="a4">
-  <div class="head"><div><b>{{ farmacia.nome }}</b><br>{{ farmacia.indirizzo or '' }} {{ farmacia.cap or '' }} {{ farmacia.citta or '' }}<br>{{ farmacia.direttore or '' }}</div>
-    <div style="text-align:right" class="mono"><b style="font-size:14pt">N. {{ numero_txt(p) }}</b><br>{{ p.data_preparazione|data }}</div></div>
-  <h1>{{ p.nome }}</h1>
-  <p style="margin:6px 0 0">{{ 'Preparazione magistrale' if p.tipo == 'magistrale' else 'Preparazione officinale' }} · {{ p.forma_nome or '' }} · {{ p.quantita|num }} {{ p.unita or '' }} · {{ USO_TXT.get(p.uso, p.uso) }}</p>
-  <div class="sec">Prescrizione</div>
-  <table><tr><th style="width:25%">Paziente</th><td>{{ p.paziente or '' }}</td><th style="width:20%">Medico</th><td>{{ p.medico or '' }}</td></tr><tr><th>Rif. ricetta</th><td>{{ p.ricetta or '' }}</td><th>Posologia</th><td>{{ p.posologia or '' }}</td></tr></table>
-  <div class="sec">Componenti e pesate</div>
-  <table><thead><tr><th>#</th><th>Sostanza</th><th>Quantità teorica</th><th>Lotto</th><th>Pesata reale</th><th>Visto</th></tr></thead><tbody>
-  {% for c in comps %}{% set pc = (prezzo.componenti or [])|selectattr('nome','equalto',c.nome)|first %}<tr><td>{{ loop.index }}</td><td>{{ c.nome }}</td><td class="mono">{% if c.qb %}q.b. a {{ p.quantita|num }} {{ p.unita }}{% if pc %} (≈ {{ pc.quantita|num }} {{ pc.unita }}){% endif %}{% else %}{{ c.quantita|num }} {{ c.unita }}{% endif %}</td><td class="mono">{{ c.lotto_txt or '' }}</td><td style="width:22mm"></td><td style="width:14mm"></td></tr>{% endfor %}
-  </tbody></table>
-  <div class="sec">Modalità di preparazione</div>
-  <table><tr><td style="height:40mm">{{ p.modo_uso or '' }}</td></tr></table>
-  <div class="sec">Controlli</div>
-  <table><tr><th>Aspetto / omogeneità</th><td style="width:25mm"></td><th>Peso / volume finale</th><td style="width:25mm"></td></tr>
-  <tr><th>Etichetta conforme</th><td></td><th>Data limite di utilizzo</th><td class="mono">{{ p.scadenza|data }}</td></tr></table>
-  <div class="sec">Conservazione e avvertenze</div>
-  <p>{{ p.conservazione or '' }}<br>{{ p.avvertenze or '' }}</p>
-  <div class="sec">Prezzo</div>
-  <p class="mono">Totale {{ p.prezzo_totale|euro }}{% if prezzo.righe %} · materie {{ prezzo.materie|euro }} · onorario {{ prezzo.onorario|euro }} · supplementi {{ prezzo.supplementi|euro }} · recipiente {{ prezzo.recipiente|euro }}{% endif %}</p>
-  <div class="sign"><div>Farmacista preparatore: {{ operatore.nome if operatore else '' }}</div><div>Controllo: {{ p.controllore or '' }}</div></div>
+{% if not anteprima %}
+<div class="bar-top"><b>{{ 'Scheda tecnica' if docs == ['scheda'] else ('Foglio di lavorazione e scheda tecnica' if docs|length > 1 else 'Foglio di lavorazione') }}</b> · {{ numero_txt(p) }} · {{ p.nome }}
+  <span style="flex:1"></span>
+  {% if request.args.get('poi') == 'etichetta' %}<a class="btn btn-sm" href="{{ url_for('dettaglio', pid=p.id) }}?stampa=1">Continua: stampa etichetta →</a>{% endif %}
+  <a href="{{ url_for('dettaglio', pid=p.id) }}" style="text-decoration:underline">Apri preparazione</a>
+  <button class="btn btn-sm btn-blue" type="button" onclick="window.print()">Stampa</button></div>
+{% if docs == ['foglio'] and p.stato != 'annullata' %}
+<details class="ctrl-panel no-print"{% if not lav %} open{% endif %}><summary>Controlli e pulizia di questa preparazione{% if not lav %} · non ancora compilati{% endif %}</summary>
+  <form method="post" action="{{ url_for('salva_lavorazione_view', pid=p.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="fields f4">
+      {% for k, t in [('pulizia_locali','Pulizia locali'),('pulizia_attrezzatura','Pulizia attrezzatura'),('pulizia_piano','Pulizia piano di lavoro (fine)'),('pulizia_attrezzatura_fine','Pulizia attrezzatura (fine)'),('accettazione','Accettazione preparazione')] %}
+      <label class="f">{{ t }}<select class="in" name="{{ k }}">{% set cur = lav[k] if lav else cfg['def_' ~ k] %}<option value="">—</option>{% for o in ['SI','NO'] %}<option {{ 'selected' if cur == o }}>{{ o }}</option>{% endfor %}</select></label>{% endfor %}
+      <label class="f">Esito controlli<select class="in" name="esito">{% set cur = lav.esito if lav else cfg.def_esito %}<option value="">—</option><option value="conforme" {{ 'selected' if cur == 'conforme' }}>Conforme</option><option value="non_conforme" {{ 'selected' if cur == 'non_conforme' }}>Non conforme</option></select></label>
+      <label class="f">Procedura operativa n.<input class="in" name="procedura" value="{{ lav.procedura if lav else cfg.procedura_default }}"></label>
+      <label class="f">Data controllo<input class="in" type="date" name="data_controllo" value="{{ (lav.data_controllo or '') if lav else '' }}"></label>
+      <label class="f spanall">Integrazioni alla procedura<input class="in" name="note_procedura" value="{{ lav.note_procedura or '' }}"></label>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-blue btn-sm">Salva controlli</button></div>
+  </form>
+</details>
+{% endif %}
+{% endif %}
+
+{% for doc in docs %}
+<div class="a4 {{ 'page-break' if not loop.first }}" data-doc="{{ doc }}">
+{% if d.bozza %}<div class="bozza-mark">SIMULAZIONE · BOZZA NON REGISTRATA · NESSUNO SCARICO DI MAGAZZINO</div>{% endif %}
+{% if doc == 'foglio' %}
+  <table class="fl-head"><colgroup><col style="width:30%"><col style="width:36%"><col style="width:17%"><col style="width:17%"></colgroup><tr>
+    <td>{{ farmacia.nome }}{% if farmacia.direttore %}<br>{{ farmacia.direttore }}{% endif %}</td>
+    <td class="tit">{{ cfg.titolo }}<br><span style="font-size:9pt">{{ cfg.sottotitolo }}</span></td>
+    <td class="doc">{% if cfg.documento_n %}Documento n.{{ cfg.documento_n }}<br>{% endif %}{% if cfg.versione %}Versione {{ cfg.versione }}<br>{% endif %}{% if cfg.allegato_n %}ALLEGATO N.{{ cfg.allegato_n }}{% endif %}</td>
+    <td class="doc">{% if cfg.effettivo_dal %}Effettivo dal {{ cfg.effettivo_dal }}<br>{% endif %}Pagina 1 di 1</td>
+  </tr></table>
+  <div class="riga"><span class="k">Data preparazione:</span><span>{{ p.data_preparazione|data }}</span><span class="sp"></span><span class="k">Numero progressivo:</span><span style="min-width:22mm;text-align:right">{{ numero_txt(p) }}</span></div>
+
+  <div class="titolo"><span><span class="k">Titolo:</span> {{ p.nome }}</span><span class="sp" style="flex:1"></span><span style="white-space:nowrap"><span class="k">Codice:</span> {{ d.codice }}</span></div>
+  <div class="riga"><span><span class="k">Forma Farmaceutica:</span> {{ p.forma_nome or '' }}</span><span class="sp"></span><span><span class="k">Tariffazione:</span> {{ d.tariffazione }}</span><span class="sp"></span><span><span class="k">Uso:</span> {{ USO_TXT.get(p.uso, p.uso or '') }}</span></div>
+  <div class="riga"><span class="k">Quantità per Confezione:</span><span>{% if d.q_conf_g %}{{ d.q_conf_g|round(2)|num }}g{% if d.q_conf_ml %} ( ≈ {{ d.q_conf_ml|round(1)|num }} ml ){% endif %}{% elif d.q_conf %}{{ d.q_conf|num }} {{ p.unita or '' }}{% endif %}</span></div>
+  <div class="riga"><span class="k">Confezioni:</span><span>{{ d.n_conf }}</span><span class="k" style="margin-left:4mm">Peso totale (g):</span><span>{{ d.peso_g|round(2)|num if d.peso_g else '' }}</span></div>
+  <div class="boxes"><span class="box">Verifica Pulizia Locali, Puliti: <b>{{ lav.pulizia_locali or '' }}</b></span><span class="box">Verifica Pulizia Attrezzatura, Utensili, Confezionamento, Puliti: <b>{{ lav.pulizia_attrezzatura or '' }}</b></span></div>
+
+  <div class="banda">RIFERIMENTI ALLE PROCEDURE OPERATIVE ED EVENTUALI INTEGRAZIONI</div>
+  <div style="margin-top:1.2mm"><span class="k">Procedura Operativa n. {{ lav.procedura or '' }}</span>{% if lav.note_procedura %}<div style="margin-top:.8mm">{{ lav.note_procedura }}</div>{% endif %}</div>
+
+  <table class="cmp">
+    <thead><tr><th class="pos" style="border-left:0">POSIZ</th><th>COMPONENTI</th><th class="n">QUANTITÀ</th><th class="n">QT. TOTALE</th><th class="n">PERD.%</th><th class="n">COSTO</th><th class="n">VENDITA</th><th class="c">ECC.</th></tr></thead>
+    <tbody>
+    {% for r in d.righe %}
+      <tr><td class="pos" style="border-left:0">{{ r.pos }}</td><td>{% if r.codice %}<span style="margin-right:2mm">{{ r.codice }}</span>{% endif %}{{ r.nome }}</td>
+        <td class="n">{% if r.qb %}q.b. {% endif %}{{ r.q|num }} {{ r.unita }}</td><td class="n">{{ r.q_tot|num }} {{ r.unita }}</td>
+        <td class="n">{{ r.perdita|num if r.perdita else '0' }}</td>
+        <td class="n">{{ '%.5g'|format(r.costo)|replace('.', ',') if r.costo is not none else '' }}</td>
+        <td class="n">{{ '%.5g'|format(r.vendita)|replace('.', ',') if r.vendita is not none else '' }}</td>
+        <td class="c">{{ 'SI' if r.eccipiente else '' }}</td></tr>
+      {% if r.lotti %}{% for l in r.lotti %}<tr class="sub{{ '' if loop.last else '' }}"><td class="pos" style="border-left:0"></td><td>Lotto impiegato {% if l.codice %}<b>{{ l.codice }}</b>{% else %}<b>{{ l.lotto }}</b>{% endif %} del {{ l.data|data }}{% if l.codice %} <span class="muted-p">(lotto {{ l.lotto }})</span>{% endif %}</td><td></td><td class="n"><b>{{ l.q|num }} {{ l.unita }}</b></td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+      {% elif r.lotto_txt %}<tr class="sub"><td class="pos" style="border-left:0"></td><td>Lotto impiegato <b>{{ r.lotto_txt }}</b></td><td></td><td class="n"><b>{{ r.q_tot|num }} {{ r.unita }}</b></td><td></td><td></td><td></td><td></td></tr>
+      {% else %}<tr class="sub"><td class="pos" style="border-left:0"></td><td class="muted-p">Lotto impiegato {{ '— (bozza: nessuno scarico)' if d.bozza else '—' }}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>{% endif %}
+    {% else %}<tr><td colspan="8" class="muted-p">Nessun componente registrato.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  {% if d.contenitori %}
+  <table class="cmp" style="margin-top:2mm">
+    <thead class="cont-h"><tr><th style="font-size:9.5pt">CONTENITORI</th><th class="n">QT. TOTALE</th><th class="n">COSTO</th><th class="n">VENDITA</th></tr></thead>
+    <tbody>{% for c in d.contenitori %}
+      <tr><td style="padding-left:12mm">{% if c.codice %}<span style="margin-right:2mm">{{ c.codice }}</span>{% endif %}{{ c.nome }}</td><td class="n">{{ c.q|num }} pz</td><td class="n">{{ '%.4f'|format(c.costo)|replace('.', ',') if c.costo is not none else '' }}</td><td class="n">{{ '%.4f'|format(c.vendita)|replace('.', ',') if c.vendita is not none else '' }}</td></tr>
+      {% for l in c.lotti %}<tr class="sub"><td style="padding-left:6mm">Lotto impiegato <b>{{ l.lotto }}</b>{% if l.data %} del {{ l.data|data }}{% endif %}</td><td class="n"><b>{{ l.q|num }} pz</b></td><td></td><td></td></tr>{% else %}<tr class="sub"><td style="padding-left:6mm" class="muted-p">Lotto impiegato —</td><td></td><td></td><td></td></tr>{% endfor %}
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+
+  <div class="banda" style="margin-top:4mm">FRASI ED AVVERTENZE DA RIPORTARE IN ETICHETTA</div>
+  <div class="frasi">{{ [p.posologia, p.modo_uso, p.avvertenze, p.conservazione]|select|join('\n') }}</div>
+
+  <div class="riga" style="margin-top:3mm"><span class="k">Prezzo Praticato (Euro):</span><span>{{ ('%.2f'|format(p.prezzo_totale))|replace('.', ',') if p.prezzo_totale is not none else '' }}</span></div>
+  <div class="riga"><span class="k">Operazioni Tecnologiche:</span><span>{% if d.operazioni %}{{ d.operazioni|length }} incluse: {% for o in d.operazioni %} - {{ o }}{% endfor %}{% endif %}</span><span class="sp"></span><span class="k">Data limite di utilizzazione:</span><span>{{ p.scadenza|data }}</span></div>
+
+  <div class="riga" style="justify-content:flex-end;margin-top:6mm"><span class="k">Sigla del Preparatore</span><span class="firma" style="min-width:55mm;text-align:center">{{ d.sigla }}</span></div>
+
+  <div class="banda" style="margin-top:3mm">CONTROLLI</div>
+  <div class="controlli"><ul>{% for c in cfg.controlli_lista %}<li>{{ c }}</li>{% endfor %}</ul></div>
+
+  <div class="riga" style="margin-top:4mm;font-size:10pt"><span class="box" style="flex:1">RISULTATO CONTROLLI DI QUALITÀ EFFETTUATI</span><span>CONFORME [ <b>{{ 'X' if lav.esito == 'conforme' else '&nbsp;'|safe }}</b> ]</span><span style="margin-left:6mm">NON CONFORME [ <b>{{ 'X' if lav.esito == 'non_conforme' else '&nbsp;'|safe }}</b> ]</span></div>
+  <div class="esito">
+    <span class="box">Effettuata Pulizia Piano Lavoro <b>{{ lav.pulizia_piano or '' }}</b></span>
+    <span class="box">Effettuata Pulizia Attrezzatura <b>{{ lav.pulizia_attrezzatura_fine or '' }}</b></span>
+    <span class="box">Accettazione Preparazione <b>{{ lav.accettazione or '' }}</b></span>
+    <span></span>
+  </div>
+  <div class="riga" style="margin-top:6mm;align-items:flex-end"><span class="sp"></span>
+    <span style="text-align:center"><span class="k">Data</span><br><span class="firma" style="min-width:32mm;line-height:6mm">{{ lav.data_controllo|data if lav.data_controllo else '' }}</span></span>
+    <span style="text-align:center;margin-left:8mm"><span class="k">Il farmacista responsabile</span><br><span class="firma" style="min-width:62mm"></span></span></div>
+
+  <div class="piede">{{ cfg.piede }}</div>
+{% else %}
+  {% include 'app/scheda_tecnica.html' %}
+{% endif %}
 </div>
+{% endfor %}
 <script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
-<script>Forma.api('/api/stampe',{method:'POST',json:{preparazione_id:{{ p.id }},tipo:'foglio',motivo:'Foglio di lavorazione'}}).catch(()=>{});</script>
+{% if not anteprima and p.id %}<script>
+{% for doc in docs %}Forma.api('/api/stampe',{method:'POST',json:{preparazione_id:{{ p.id }},tipo:'foglio',motivo:{{ ('Scheda tecnica' if doc == 'scheda' else 'Foglio di lavorazione')|tojson }}}}).catch(()=>{});
+{% endfor %}{% if auto %}window.addEventListener('load',()=>setTimeout(()=>window.print(),350));{% endif %}
+</script>{% endif %}
 </body></html>

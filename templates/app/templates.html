@@ -6,7 +6,7 @@
 {% set sel = (templates|selectattr('id','equalto',sel_id)|first) or templates[0] %}
 <div class="page-head"><div><p class="eyebrow">{{ templates|length }} modelli</p><h1>Modelli <em>di etichetta</em></h1>
 <p class="sub">Formato in millimetri, campi da mostrare, dimensione del testo. I modelli della farmacia valgono per tutti; quelli personali solo per te.</p></div>
-<div class="actions"><a class="btn" href="{{ url_for('templates_view', t='nuovo') }}">{{ icon('plus') }}Nuovo modello</a></div></div>
+<div class="actions">{% if user.ruolo == 'titolare' %}<form method="post" action="{{ url_for('esempi_template') }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-ghost" title="Aggiunge i modelli a colori d'esempio senza modificare quelli esistenti">Aggiungi modelli d'esempio</button></form>{% endif %}{% if templates and request.args.get('t') != 'nuovo' %}<form method="post" action="{{ url_for('duplica_template', tid=sel.id) }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-ghost">Duplica modello</button></form>{% endif %}<a class="btn" href="{{ url_for('templates_view', t='nuovo') }}">{{ icon('plus') }}Nuovo modello</a></div></div>
 <div class="split" style="grid-template-columns:260px minmax(0,1fr) 380px">
   <nav class="card list" aria-label="Modelli">{% for t in templates %}<a href="{{ url_for('templates_view', t=t.id) }}" style="{{ 'background:var(--blue-wash)' if request.args.get('t') != 'nuovo' and t.id == sel.id }}"><span><b style="font-weight:600">{{ t.nome }}</b><div class="faint mono" style="font-size:12px">{{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm{{ ' · personale' if t.utente_id }}{{ ' · predefinito' if t.predefinito }}</div></span></a>{% endfor %}</nav>
   {% set nuovo = request.args.get('t') == 'nuovo' %}{% set c = sel.cfg %}
@@ -15,14 +15,29 @@
     <div class="card-h"><h3>{{ 'Nuovo modello' if nuovo else 'Impostazioni' }}</h3></div>
     <div class="card-b fields f2">
       <label class="f spanall">Nome<input class="in" name="nome" value="{{ 'Nuovo modello' if nuovo else sel.nome }}"></label>
+      {% set stile = c.get('stile') if c.get('stile') in ('classico','fascia','bicolore','cornice','minimal') else 'classico' %}
+      <div class="spanall"><div class="lbl-sez">Stile</div><div class="lbl-stili" id="stili" role="group" aria-label="Stile dell'etichetta"></div><input type="hidden" name="stile" value="{{ stile }}"></div>
+      <div class="spanall" data-solo="colori"><div class="lbl-sez">Colori</div>
+        <div class="lbl-pal" id="pal" role="group" aria-label="Abbinamenti di colore"></div><input type="hidden" name="palette" value="{{ c.get('palette') or 'salvia' }}">
+        <div class="lbl-colori" style="margin-top:10px">
+          <label>Principale (fascia)<input type="color" name="colore_principale" value="{{ c.get('colore_principale') or '#82B5A0' }}"></label>
+          <label>Secondario (banda)<input type="color" name="colore_secondario" value="{{ c.get('colore_secondario') or '#2A2F2D' }}"></label>
+          <label>Testo su fascia<input type="color" name="colore_testo_fascia" value="{{ c.get('colore_testo_fascia') or '#FFFFFF' }}"></label>
+          <label>Testo<input type="color" name="colore_testo" value="{{ c.get('colore_testo') or '#1F2422' }}"></label>
+          <label>Sfondo<input type="color" name="colore_sfondo" value="{{ c.get('colore_sfondo') or '#FFFFFF' }}"></label>
+          <label>Avvertenze e scadenza<input type="color" name="colore_avviso" value="{{ c.get('colore_avviso') or '#B4433A' }}"></label>
+        </div></div>
+      <label class="f spanall" data-solo="banda">Testo della banda<input class="in" name="testo_banda" maxlength="40" value="{{ c.get('testo_banda') or '' }}" placeholder="Vuoto = forma farmaceutica (es. Capsule vegetali)"></label>
+      <div class="spanall"><div class="lbl-sez">Logo della farmacia</div><div class="lbl-logo-row"><img id="logo-img" alt="Logo" {{ '' if c.get('logo') else 'hidden' }} src="{{ c.get('logo') or '' }}"><label class="btn btn-sm btn-ghost" style="cursor:pointer">Carica logo<input type="file" id="logo-file" accept="image/png,image/jpeg,image/svg+xml" hidden></label><button type="button" class="btn btn-sm btn-ghost" id="logo-del" {{ '' if c.get('logo') else 'hidden' }}>Rimuovi</button><span class="faint" style="font-size:12px" id="logo-msg">PNG, JPEG o SVG, max 150 KB</span></div><input type="hidden" name="logo" value="{{ c.get('logo') or '' }}"></div>
+      <div class="spanall"><div class="lbl-sez">Pittogramma</div><div class="lbl-pitti" id="pitti" role="group" aria-label="Pittogramma"></div><input type="hidden" name="pittogramma" value="{{ c.get('pittogramma') or '' }}"></div>
       <label class="f">Larghezza mm<input class="in num" name="larghezza_mm" value="{{ sel.larghezza_mm|numin }}"></label>
       <label class="f">Altezza mm<input class="in num" name="altezza_mm" value="{{ sel.altezza_mm|numin }}"></label>
       <label class="f">Testo pt<input class="in num" name="font_pt" value="{{ c.font_pt|numin }}"></label>
       <label class="f">Titolo pt<input class="in num" name="titolo_pt" value="{{ c.titolo_pt|numin }}"></label>
       <label class="f">Margine mm<input class="in num" name="margine_mm" value="{{ c.margine_mm|numin }}"></label>
       <label class="f">Colonne<select class="in" name="colonne"><option value="1" {{ 'selected' if c.colonne == 1 }}>1</option><option value="2" {{ 'selected' if c.colonne == 2 }}>2</option></select></label>
-      <label class="f">Colore testo<input class="in" type="color" name="accento" value="{{ c.accento }}" style="height:40px;padding:4px"></label>
-      <label class="check" style="align-self:end"><input type="checkbox" name="bordo" {{ 'checked' if c.bordo }}> Bordo</label>
+      <label class="f" data-solo="classico">Colore testo<input class="in" type="color" name="accento" value="{{ c.accento }}" style="height:40px;padding:4px"></label>
+      <label class="check" style="align-self:end" data-solo="classico"><input type="checkbox" name="bordo" {{ 'checked' if c.bordo }}> Bordo</label>
       <label class="f spanall">Avviso bambini<input class="in" name="testo_bambini" value="{{ c.testo_bambini }}"></label>
       <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Campi visibili</div><div class="fields f2" style="gap:6px">{% for k, l in campi %}<label class="check" style="font-size:13.5px"><input type="checkbox" name="c_{{ k }}" {{ 'checked' if c.campi.get(k) }}> {{ l }}</label>{% endfor %}</div></div>
       {% if nuovo %}<label class="check spanall"><input type="checkbox" name="personale" checked> Solo per me</label>{% elif not sel.utente_id %}<label class="check spanall"><input type="checkbox" name="predefinito" {{ 'checked' if sel.predefinito }}> Predefinito della farmacia</label>{% endif %}
@@ -33,14 +48,41 @@
 {% if not nuovo %}<form method="post" action="{{ url_for('elimina_template', tid=sel.id) }}" data-confirm="Eliminare il modello «{{ sel.nome }}»?" style="margin-top:14px"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-ghost btn-danger btn-sm">{{ icon('trash') }}Elimina questo modello</button></form>{% endif %}
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script>
 (function(){
   const demo={farmacia:{nome:{{ farmacia.nome|tojson }},indirizzo:{{ ((farmacia.indirizzo or 'Via dell\'Esempio 12') ~ ', ' ~ (farmacia.citta or 'Bologna'))|tojson }},telefono:{{ (farmacia.telefono or '')|tojson }}},numero:'0142/{{ oggi.year }}',data:'{{ oggi.strftime("%d/%m/%Y") }}',nome:'Unguento salicilico 5%',tipo:'Preparazione magistrale',forma:'Unguento',quantita:'100 g',
     composizione:[{nome:'Acido salicilico',quantita:'5 g'},{nome:'Vaselina bianca',quantita:'q.b. a 100 g'}],uso:'Uso esterno',posologia:'Applicare 1-2 volte al giorno',modo_uso:'',avvertenze:'Solo per uso esterno. Evitare il contatto con occhi e mucose.',conservazione:'Conservare sotto i 25 °C',scadenza:'27/02/{{ oggi.year + 1 }}',paziente:'M. Rossi',medico:'Dott. L. Bianchi',farmacista:{{ user.nome|tojson }},prezzo:{totale:'€ 11,90',materie:'€ 1,62',onorario:'€ 9,00',supplementi:'€ 0,00',recipiente:'€ 1,10'}};
   const f=document.getElementById('tf');
   function cfg(){ const g=(n)=>f.elements[n]; const campi={}; [...f.querySelectorAll('input[name^=c_]')].forEach(i=>campi[i.name.slice(2)]=i.checked);
-    return {larghezza_mm:+String(g('larghezza_mm').value).replace(',','.'),altezza_mm:+String(g('altezza_mm').value).replace(',','.'),config:{campi,font_pt:+String(g('font_pt').value).replace(',','.'),titolo_pt:+String(g('titolo_pt').value).replace(',','.'),margine_mm:+String(g('margine_mm').value).replace(',','.'),colonne:+g('colonne').value,accento:g('accento').value,bordo:g('bordo').checked,testo_bambini:g('testo_bambini').value}}; }
+    return {larghezza_mm:+String(g('larghezza_mm').value).replace(',','.'),altezza_mm:+String(g('altezza_mm').value).replace(',','.'),config:{campi,font_pt:+String(g('font_pt').value).replace(',','.'),titolo_pt:+String(g('titolo_pt').value).replace(',','.'),margine_mm:+String(g('margine_mm').value).replace(',','.'),colonne:+g('colonne').value,accento:g('accento').value,bordo:g('bordo').checked,testo_bambini:g('testo_bambini').value,
+      stile:g('stile').value,palette:g('palette').value,testo_banda:g('testo_banda').value,logo:g('logo').value,pittogramma:g('pittogramma').value,
+      ...Object.fromEntries(FormaLabel.COLORI.map(k=>[k,g(k).value]))}}; }
+  const L=FormaLabel, NOMI={classico:'Classico',fascia:'Fascia',bicolore:'Bicolore',cornice:'Cornice',minimal:'Minimal'};
+  const col=()=>Object.fromEntries(L.COLORI.map(k=>[k,f.elements[k].value]));
+  function mini(st,k){ const c1=k.colore_principale,c2=k.colore_secondario,t=k.colore_testo,bg=k.colore_sfondo,i=(css)=>`<i style="${css}"></i>`;
+    const lines=(x,y,w)=>i(`left:${x}%;top:${y}%;width:${w}%;height:5%;background:${t};opacity:.25`)+i(`left:${x}%;top:${y+10}%;width:${w*.8}%;height:5%;background:${t};opacity:.25`);
+    if(st==='classico') return `<div class="lbl-mini">${i('left:8%;top:10%;width:40%;height:7%;background:#222;opacity:.7')+i('left:8%;top:22%;width:84%;height:1.5%;background:#222')+i('left:8%;top:30%;width:60%;height:10%;background:#222')+lines(8,50,84)+i('left:8%;top:78%;width:84%;height:1.5%;background:#222')}</div>`;
+    if(st==='fascia') return `<div class="lbl-mini" style="background:${bg}">${i(`left:0;top:0;width:100%;height:40%;background:${c1}`)+i(`left:44%;top:9%;width:12%;height:18%;border-radius:50%;border:1px solid ${k.colore_testo_fascia}`)+i(`left:28%;top:35%;width:44%;height:11%;background:${c2}`)+i(`left:22%;top:56%;width:56%;height:10%;background:${t}`)+lines(14,74,72)}</div>`;
+    if(st==='bicolore') return `<div class="lbl-mini" style="background:${bg}">${i(`left:0;top:0;width:34%;height:100%;background:${c1}`)+i(`left:6%;top:12%;width:20%;height:6%;background:${k.colore_testo_fascia};opacity:.8`)+i(`left:6%;top:70%;width:22%;height:9%;background:${k.colore_testo_fascia}`)+i(`left:42%;top:12%;width:30%;height:5%;background:${c2}`)+i(`left:42%;top:24%;width:50%;height:10%;background:${t}`)+lines(42,48,50)}</div>`;
+    if(st==='cornice') return `<div class="lbl-mini" style="background:${bg};box-shadow:inset 0 0 0 3px ${c1}">${i(`left:12%;top:14%;width:40%;height:7%;background:${c1}`)+i(`left:3px;right:3px;top:32%;height:22%;background:${c2}`)+i(`left:26%;top:38%;width:48%;height:9%;background:${L.onColor(c2)}`)+lines(12,64,76)}</div>`;
+    return `<div class="lbl-mini" style="background:${bg}">${i(`left:8%;top:12%;width:36%;height:5%;background:${t};opacity:.7`)+i(`left:8%;top:22%;width:84%;height:1px;background:${t}`)+i(`left:8%;top:32%;width:56%;height:10%;background:${t}`)+i(`left:8%;top:47%;width:14%;height:3%;background:${c1}`)+lines(8,58,84)+i(`left:8%;top:86%;width:84%;height:1px;background:${t}`)}</div>`; }
+  function ui(){ const st=f.elements.stile.value, k=col(), pal=f.elements.palette.value, pt=f.elements.pittogramma.value;
+    document.getElementById('stili').innerHTML=L.STILI.map(s=>`<button type="button" data-st="${s}" aria-pressed="${s===st}">${mini(s,k)}${NOMI[s]}</button>`).join('');
+    document.getElementById('pal').innerHTML=Object.entries(L.PALETTE).map(([id,p])=>`<button type="button" data-pal="${id}" aria-pressed="${id===pal}"><span class="sw">${p.c.slice(0,2).concat(p.c[5]).map(x=>`<b style="background:${x}"></b>`).join('')}</span>${p.nome}</button>`).join('');
+    document.getElementById('pitti').innerHTML=`<button type="button" data-pt="" aria-pressed="${!pt}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10.6" stroke-dasharray="2 2"/></svg>Nessuno</button>`+Object.entries(L.PITTOGRAMMI).map(([id,p])=>`<button type="button" data-pt="${id}" aria-pressed="${id===pt}">${L.pitto(id)}${p.nome}</button>`).join('');
+    document.getElementById('logo-img').style.background=st==='classico'?'#fff':k.colore_principale; f.querySelectorAll('[data-solo]').forEach(el=>{ const s=el.dataset.solo; el.hidden = s==='classico' ? st!=='classico' : s==='banda' ? st!=='fascia' : st==='classico'; }); }
+  document.getElementById('stili').addEventListener('click',e=>{ const b=e.target.closest('[data-st]'); if(!b) return; f.elements.stile.value=b.dataset.st; ui(); draw(); });
+  document.getElementById('pal').addEventListener('click',e=>{ const b=e.target.closest('[data-pal]'); if(!b) return; f.elements.palette.value=b.dataset.pal; L.PALETTE[b.dataset.pal].c.forEach((v,j)=>{ f.elements[L.COLORI[j]].value=v.toLowerCase(); }); ui(); draw(); });
+  document.getElementById('pitti').addEventListener('click',e=>{ const b=e.target.closest('[data-pt]'); if(!b) return; f.elements.pittogramma.value=b.dataset.pt; ui(); draw(); });
+  L.COLORI.forEach(k=>f.elements[k].addEventListener('input',()=>{ f.elements.palette.value='personalizzata'; ui(); }));
+  const limg=document.getElementById('logo-img'), lmsg=document.getElementById('logo-msg'), ldel=document.getElementById('logo-del');
+  document.getElementById('logo-file').addEventListener('change',e=>{ const file=e.target.files[0]; e.target.value=''; if(!file) return;
+    if(!['image/png','image/jpeg','image/svg+xml'].includes(file.type)){ lmsg.textContent='Formato non ammesso: usa PNG, JPEG o SVG.'; lmsg.style.color='var(--red,#B4433A)'; return; }
+    if(file.size>150*1024){ lmsg.textContent='File troppo grande ('+Math.round(file.size/1024)+' KB): massimo 150 KB.'; lmsg.style.color='var(--red,#B4433A)'; return; }
+    const rd=new FileReader(); rd.onload=()=>{ f.elements.logo.value=rd.result; limg.src=rd.result; limg.hidden=false; ldel.hidden=false; lmsg.textContent=file.name; lmsg.style.color=''; draw(); }; rd.readAsDataURL(file); });
+  ldel.addEventListener('click',()=>{ f.elements.logo.value=''; limg.removeAttribute('src'); limg.hidden=true; ldel.hidden=true; lmsg.textContent='PNG, JPEG o SVG, max 150 KB'; draw(); });
+  ui();
   function draw(){ const t=cfg(); const st=document.getElementById('lbl').parentElement; const s=Math.min(1.6,(st.clientWidth-40)/(t.larghezza_mm*3.78)); FormaLabel.render(document.getElementById('lbl'),demo,t,{scale:s}); st.style.minHeight=(t.altezza_mm*3.78*s+60)+'px'; }
   f.addEventListener('input',draw); f.addEventListener('change',draw); window.addEventListener('resize',draw); draw();
 })();

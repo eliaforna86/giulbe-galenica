@@ -20,7 +20,7 @@ class Riga:
     voce: str
     dettaglio: str
     importo: float
-    tipo: str  # materia | onorario | supplemento | recipiente
+    tipo: str  # materia | onorario | supplemento | recipiente | operazione | extra
 
 
 @dataclass
@@ -38,6 +38,10 @@ class Risultato:
     operazioni: float = 0.0          # onorari aggiuntivi delle operazioni tecnologiche
     contenitori: list[dict] = field(default_factory=list)
     n_confezioni: int = 1
+    extra: float = 0.0               # altri costi configurabili (Configurazione prezzi)
+    costi_extra: list[dict] = field(default_factory=list)
+    costi_extra_scelti: list[int] = field(default_factory=list)  # id dei costi «a scelta» indicati nel payload
+    prezzi_esempio: list[dict] = field(default_factory=list)     # voci usate con prezzo ancora «esempio»
 
     def to_dict(self) -> dict:
         return {
@@ -47,6 +51,8 @@ class Risultato:
             "totale": self.totale, "imponibile": self.imponibile, "iva": self.iva,
             "avvisi": self.avvisi, "componenti": self.componenti,
             "operazioni": self.operazioni, "contenitori": self.contenitori, "n_confezioni": self.n_confezioni,
+            "extra": self.extra, "costi_extra": self.costi_extra, "costi_extra_scelti": self.costi_extra_scelti,
+            "prezzi_esempio": self.prezzi_esempio,
         }
 
 
@@ -113,14 +119,19 @@ def quantita_in_unita_sostanza(quantita: float, unita: str, sostanza: dict, tota
 
 def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict], forma: dict | None,
             supplementi: list[dict], parametri: dict, supplementi_manuali: list[str] | None = None,
-            contenitori: list[dict] | None = None, operazioni: list[dict] | None = None) -> Risultato:
+            contenitori: list[dict] | None = None, operazioni: list[dict] | None = None,
+            costi_extra: list[dict] | None = None) -> Risultato:
     """Calcola il prezzo. `sostanze` è indicizzato per id e per nome minuscolo.
 
     Aggiunte retrocompatibili (tutte facoltative):
       - componente["perdita"]: % di eccesso di lavorazione: si pesa (e si paga) teorica × (1 + perdita/100);
       - prep["n_confezioni"]: numero di confezioni (multiflacone): il recipiente fisso della forma si conta per confezione;
       - contenitori: [{"nome", "prezzo", "quantita"}] scelti dall'anagrafica: sostituiscono il recipiente fisso della forma;
-      - operazioni: [{"nome", "onorario"}] operazioni tecnologiche con eventuale onorario aggiuntivo.
+      - operazioni: [{"nome", "onorario"}] operazioni tecnologiche con eventuale onorario aggiuntivo;
+      - costi_extra: [{"id", "descrizione", "importo", "modalita": sempre|forme|scelta, "forme": [id forma]}] altri costi
+        configurabili; quelli «a scelta» si applicano solo se il loro id è in prep["costi_extra"];
+      - ogni voce (sostanza, forma, supplemento, contenitore, operazione, costo) può avere "prezzo_stato":
+        se vale "esempio" la voce usata finisce in Risultato.prezzi_esempio (prezzo non ancora confermato).
     """
     r = Risultato()
     try:
@@ -176,6 +187,7 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         if warn:
             r.avvisi.append(warn)
         costo = q_conv * _f(s.get("prezzo_grammo")) * ricarico
+        _esempio(r, s, "sostanza", s.get("nome") or nome)
         info["costo"] = round(costo, 4)
         r.componenti.append(info)
         r.materie += costo
@@ -199,6 +211,7 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             onor += n * inc
             dettaglio += f" + {n} × {_euro(inc)} (ogni {_fmt(qi)} {forma.get('unita')} in più)"
         r.onorario = onor
+        _esempio(r, forma, "forma", f"Onorario · {forma.get('nome')}")
         r.righe.append(Riga("Onorario professionale", dettaglio, round(onor, 2), "onorario"))
         rec = _f(forma.get("recipiente"))
         if rec and not contenitori:
@@ -212,12 +225,14 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         q = _f(ct.get("quantita"), 1)
         imp = _f(ct.get("prezzo")) * q
         r.recipiente += imp
+        _esempio(r, ct, "contenitore", ct.get("nome") or "Contenitore")
         r.contenitori.append({"id": ct.get("id"), "nome": ct.get("nome"), "quantita": q, "prezzo": _f(ct.get("prezzo")),
                               "importo": round(imp, 4)})
         r.righe.append(Riga("Contenitore", f"{ct.get('nome', '')} · {_fmt(q)} × {_euro(_f(ct.get('prezzo')))}", round(imp, 2), "recipiente"))
 
     for op in operazioni or []:
         imp = _f(op.get("onorario"))
+        _esempio(r, op, "operazione", op.get("nome") or "Operazione tecnologica")
         if imp:
             r.operazioni += imp
             r.righe.append(Riga("Operazione tecnologica", op.get("nome", ""), round(imp, 2), "operazione"))
@@ -227,10 +242,34 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         applica = (cond == "pericolosa" and ha_pericolose) or (cond == "stupefacente" and ha_stupefacenti) \
             or (s.get("codice") in supplementi_manuali)
         if applica and _f(s.get("importo")):
+            _esempio(r, s, "supplemento", s.get("descrizione") or "Supplemento")
             r.supplementi += _f(s.get("importo"))
             r.righe.append(Riga("Supplemento", s.get("descrizione", ""), round(_f(s.get("importo")), 2), "supplemento"))
 
-    lordo = r.materie + r.onorario + r.operazioni + r.supplementi + r.recipiente
+    scelti = []
+    for x in (prep.get("costi_extra") or []) if isinstance(prep.get("costi_extra"), list) else []:
+        try:
+            i = int(x.get("id") if isinstance(x, dict) else x)
+        except (TypeError, ValueError):
+            continue
+        if i not in scelti:
+            scelti.append(i)
+    r.costi_extra_scelti = scelti
+    forma_id = (forma or {}).get("id")
+    for ce in costi_extra or []:
+        mod = ce.get("modalita") or "sempre"
+        forme_ce = [int(_f(x)) for x in (ce.get("forme") or [])]
+        applica = (mod == "sempre") or (mod == "forme" and forma_id is not None and int(forma_id) in forme_ce) \
+            or (mod == "scelta" and ce.get("id") in scelti)
+        imp = _f(ce.get("importo"))
+        if not applica or not imp:
+            continue
+        r.extra += imp
+        _esempio(r, ce, "extra", ce.get("descrizione") or "Altro costo")
+        r.costi_extra.append({"id": ce.get("id"), "descrizione": ce.get("descrizione"), "importo": round(imp, 2), "modalita": mod})
+        r.righe.append(Riga("Altri costi", ce.get("descrizione") or "", round(imp, 2), "extra"))
+
+    lordo = r.materie + r.onorario + r.operazioni + r.supplementi + r.recipiente + r.extra
     iva_pct = _f(parametri.get("iva"), 10)
     if str(parametri.get("iva_inclusa", "1")) == "1":
         r.totale = arrotonda(lordo, passo)
@@ -243,7 +282,18 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
     r.supplementi = round(r.supplementi, 2)
     r.recipiente = round(r.recipiente, 2)
     r.operazioni = round(r.operazioni, 2)
+    r.extra = round(r.extra, 2)
     return r
+
+
+def _esempio(r: Risultato, voce: dict | None, tipo: str, nome: str) -> None:
+    """Registra una voce usata nel calcolo il cui prezzo è ancora «esempio» (non confermato dal farmacista)."""
+    if not voce or voce.get("prezzo_stato") != "esempio":
+        return
+    chiave = (tipo, voce.get("id"), nome)
+    if any((e["tipo"], e["id"], e["nome"]) == chiave for e in r.prezzi_esempio):
+        return
+    r.prezzi_esempio.append({"tipo": tipo, "id": voce.get("id"), "nome": nome})
 
 
 def _fmt(x: float) -> str:

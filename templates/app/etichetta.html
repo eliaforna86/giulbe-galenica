@@ -30,7 +30,7 @@
 {% block scripts %}
 <script>window.__E = {{ {'pid': p.id, 'revs': etichette|map(attribute='dati_json')|list}|tojson }};
 window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.larghezza_mm }}, "altezza_mm": {{ t.altezza_mm }}, "config": {{ t.config_json|fromjson|tojson }}}{{ ',' if not loop.last }}{% endfor %}];</script>
-<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1"></script>
 <script>
 (function(){

@@ -2,7 +2,7 @@
 <title>Stampa {{ numero_txt(p) }} · rev. {{ e.revisione }}</title>
 <meta name="csrf-token" content="{{ csrf_token }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=12">
 <style>
   @page { size: {{ t.larghezza_mm }}mm {{ t.altezza_mm }}mm; margin: 0; }
   html,body{background:#ECE9E3!important;color:#111;color-scheme:light}
@@ -22,7 +22,7 @@
 <div class="sheet" id="sheet"></div>
 <p style="text-align:center;color:#6b6f78;font-size:12px" class="noprint">Imposta nel dialogo di stampa: margini «Nessuno», scala 100%, la stampante per etichette e il formato {{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm.</p>
 <script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
-<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script>
 const dati = {{ dati|tojson }}; const tpl = {larghezza_mm: {{ t.larghezza_mm }}, altezza_mm: {{ t.altezza_mm }}, config: {{ config|tojson }}};
 const sheet = document.getElementById('sheet');

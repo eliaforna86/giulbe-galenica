@@ -2,7 +2,7 @@
 <title>{% if prova %}Foglio di prova · {{ f.nome }}{% else %}Stampa su foglio A4 · {{ f.nome }}{% endif %}</title>
 <meta name="csrf-token" content="{{ csrf_token }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=10">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=12">
 <style>
   @page { size: A4 portrait; margin: 0; }
   html,body{background:#ECE9E3!important;color:#111;color-scheme:light;margin:0}
@@ -44,7 +44,7 @@
 <div class="wrap"><div class="foglio print-area {{ 'prova' if prova }}" id="foglio"></div></div>
 <p class="nota">Nel dialogo di stampa: carta A4, margini «Nessuno», scala 100% (non «Adatta alla pagina»). {% if prova %}Stampa su carta normale, sovrapponi al foglio di etichette controluce e correggi la calibrazione in Fogli A4.{% else %}Le caselle tratteggiate non si stampano.{% endif %}</p>
 <script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
-<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script>
 (function(){
   const F = {{ f|tojson }};

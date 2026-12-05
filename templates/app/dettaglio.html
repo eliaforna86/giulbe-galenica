@@ -10,7 +10,9 @@
   </div>
   <div class="actions">
     <a class="btn" href="{{ url_for('nuova_preparazione', da=p.id) }}">{{ icon('copy') }}Duplica</a>
+    {% if p.stato == 'bozza' %}<form method="post" action="{{ url_for('registra_bozza', pid=p.id) }}" data-confirm="Registrare la bozza? Riceve il numero progressivo definitivo{{ ' e si scaricano le giacenze' if p.scarico_magazzino or p.scarico_contenitori }}."><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn btn-ink">{{ icon('check') }}Registra{{ ' e scarica' if p.scarico_magazzino or p.scarico_contenitori }}</button></form>{% endif %}
     <a class="btn" href="{{ url_for('foglio', pid=p.id) }}" target="_blank">{{ icon('doc') }}Foglio di lavorazione</a>
+    <a class="btn" href="{{ url_for('scheda_tecnica', pid=p.id) }}" target="_blank">{{ icon('doc') }}Scheda tecnica</a>
     <a class="btn" href="{{ url_for('modifica_preparazione', pid=p.id) }}">{{ icon('edit') }}Correggi dati</a>
     <a class="btn" href="{{ url_for('editor_etichetta', pid=p.id) }}">{{ icon('tag') }}Modifica etichetta</a>
     {% if p.stato != 'annullata' %}<form method="post" action="{{ url_for('ritariffa', pid=p.id) }}" data-confirm="Ricalcolare il prezzo con la tariffa attuale? Verrà creata una nuova revisione dell'etichetta."><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn">{{ icon('euro') }}Ri-tariffa</button></form>{% endif %}
@@ -100,7 +102,7 @@
 {% block scripts %}
 <script>window.__D = {{ {'pid': p.id, 'revs': etichette|map(attribute='dati_json')|list, 'n_stampe': n_stampe}|tojson }};</script>
 <script>window.__TPL = [{% for t in templates %}{"id": {{ t.id }}, "larghezza_mm": {{ t.larghezza_mm }}, "altezza_mm": {{ t.altezza_mm }}, "config": {{ t.config_json|fromjson|tojson }}}{{ ',' if not loop.last }}{% endfor %}];</script>
-<script src="{{ url_for('static', filename='js/label.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1"></script>
 <script src="{{ url_for('static', filename='js/foglio_a4.js') }}?v=1"></script>
 <script>

@@ -388,7 +388,48 @@ DEFAULT_LABEL_CONFIG = {
     "font_pt": 7.5, "titolo_pt": 11, "margine_mm": 3, "colonne": 1,
     "accento": "#15171C", "bordo": True,
     "testo_bambini": "Tenere fuori dalla portata e dalla vista dei bambini",
+    # v4 · etichette a colori: con stile «classico» i colori/logo/pittogramma non cambiano la stampa di oggi
+    "stile": "classico", "palette": "salvia",
+    "colore_principale": "#82B5A0", "colore_secondario": "#2A2F2D", "colore_testo_fascia": "#FFFFFF",
+    "colore_testo": "#1F2422", "colore_sfondo": "#FFFFFF", "colore_avviso": "#B4433A",
+    "testo_banda": "", "logo": "", "pittogramma": "",
 }
+
+# v4 · modelli d'esempio nei nuovi stili: (nome, larghezza, altezza, modifiche al config)
+MODELLI_STILE = [
+    ("Fascia salvia 90×60 mm", 90, 60, {
+        "stile": "fascia", "palette": "salvia", "pittogramma": "mortaio", "colonne": 2, "font_pt": 6.5, "titolo_pt": 14,
+        "margine_mm": 3, "bordo": False, "campi": {"prezzo_dettaglio": False, "medico": False}}),
+    ("Bicolore bosco 100×70 mm", 100, 70, {
+        "stile": "bicolore", "palette": "bosco", "colore_principale": "#1F4D3A", "colore_secondario": "#A8834A",
+        "colore_testo_fascia": "#FFFFFF", "colore_testo": "#1B2420", "colore_sfondo": "#FFFFFF", "colore_avviso": "#B4433A",
+        "pittogramma": "foglia", "font_pt": 7, "titolo_pt": 13, "margine_mm": 3, "bordo": False}),
+    ("Minimal ambra 80×50 mm", 80, 50, {
+        "stile": "minimal", "palette": "ambra", "colore_principale": "#C98A2E", "colore_secondario": "#3B2A1A",
+        "colore_testo_fascia": "#FFFFFF", "colore_testo": "#2A2118", "colore_sfondo": "#FFFFFF", "colore_avviso": "#A8321F",
+        "pittogramma": "crema", "font_pt": 6.5, "titolo_pt": 11, "margine_mm": 3, "bordo": False,
+        "campi": {"prezzo_dettaglio": False, "medico": False, "uso": False, "modo_uso": False, "farmacista": False}}),
+]
+
+
+def seed_modelli_stile(conn, farmacia_id: int) -> int:
+    """Aggiunge i modelli d'esempio a colori (idempotente: salta i nomi già presenti). Non tocca gli altri modelli."""
+    esistenti = {r["nome"] for r in conn.execute(
+        "SELECT nome FROM template_etichette WHERE farmacia_id=? AND utente_id IS NULL", (farmacia_id,))}
+    n = 0
+    for nome, w, h, mod in MODELLI_STILE:
+        if nome in esistenti:
+            continue
+        cfg = json.loads(json.dumps(DEFAULT_LABEL_CONFIG))
+        for k, v in mod.items():
+            if k == "campi":
+                cfg["campi"].update(v)
+            else:
+                cfg[k] = v
+        conn.execute("INSERT INTO template_etichette (farmacia_id, nome, larghezza_mm, altezza_mm, config_json) VALUES (?,?,?,?,?)",
+                     (farmacia_id, nome, w, h, json.dumps(cfg)))
+        n += 1
+    return n
 
 
 def seed_farmacia(farmacia_id: int) -> None:
@@ -427,6 +468,7 @@ def seed_farmacia(farmacia_id: int) -> None:
     conn.execute(
         "INSERT INTO template_etichette (farmacia_id, nome, larghezza_mm, altezza_mm, config_json) VALUES (?,?,?,?,?)",
         (farmacia_id, "Flacone 100×70 mm", 100, 70, json.dumps(big)))
+    seed_modelli_stile(conn, farmacia_id)
     ids = {r["nome"]: r["id"] for r in conn.execute("SELECT id, nome FROM sostanze WHERE farmacia_id=?", (farmacia_id,))}
     oggi = date.today()
     lotti = [("Acido salicilico", "AS2611", "Fornitore Alfa", 250, 500), ("Vaselina bianca", "VB0926", "Fornitore Alfa", 1800, 5000),

@@ -152,6 +152,8 @@ def fmt_data(v) -> str:
 
 
 def numero_txt(p) -> str:
+    if int(p['numero']) < 0:  # bozza (simulazione non registrata): numero provvisorio negativo, vedi schema_lavorazione
+        return f"BOZZA {-int(p['numero'])}/{p['anno']}"
     return f"{int(p['numero']):04d}/{p['anno']}"
 
 
@@ -258,8 +260,17 @@ def calcola_prezzo(payload: dict):
     supp = [dict(r) for r in db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))]
     mag = _magazzino()
     contenitori, operazioni = mag.extra_prezzo(payload, fid()) if mag else (None, None)
+    # Configurazione prezzi: stato «esempio/confermato» di contenitori e operazioni + altri costi configurabili
+    costi_extra = None
+    try:
+        import prezzi as _prezzi
+        contenitori, operazioni = _prezzi.con_stato(contenitori, operazioni, fid())
+        costi_extra = _prezzi.costi_extra_attivi(fid())
+    except ImportError:
+        pass
     return tariffa.calcola(payload, payload.get("componenti", []), sostanze_index(), forma, supp, parametri(),
-                           payload.get("supplementi_manuali") or [], contenitori=contenitori, operazioni=operazioni), forma
+                           payload.get("supplementi_manuali") or [], contenitori=contenitori, operazioni=operazioni,
+                           costi_extra=costi_extra), forma
 
 
 def _magazzino():
@@ -360,6 +371,11 @@ def ripristina_scarichi(conn, pid: int) -> None:
 
 def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) -> list[str]:
     avvisi = []
+    # simulazione lavorazione: una bozza non scarica; «Scarica magazzino/contenitori» tolti = giacenze invariate
+    fl = conn.execute("SELECT stato, scarico_magazzino, scarico_contenitori FROM preparazioni WHERE id=?", (pid,)).fetchone() or {}
+    bozza = fl.get("stato") == "bozza"
+    scarico_cont = bool(scarico and not bozza and fl.get("scarico_contenitori", 1) != 0)
+    scarico = bool(scarico and not bozza and fl.get("scarico_magazzino", 1) != 0)
     conn.execute("DELETE FROM componenti WHERE preparazione_id=?", (pid,))
     for i, c in enumerate(payload.get("componenti", [])):
         nome = (c.get("nome") or "").strip()
@@ -393,7 +409,7 @@ def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) ->
                       perdita, round(q_pesata, 4) if perdita and q_pesata else None))
     mag = _magazzino()
     if mag:
-        avvisi += mag.salva_extra(conn, pid, payload, scarico)
+        avvisi += mag.salva_extra(conn, pid, payload, scarico_cont)
     return avvisi
 
 
@@ -617,9 +633,9 @@ def register(app: Flask) -> None:
         anno = date.today().year
         oggi = date.today().isoformat()
         stats = {
-            "oggi": db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND date(data_preparazione)=date(?) AND stato!='annullata'", (fid(), oggi), one=True)["c"],
-            "anno": db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND anno=? AND stato!='annullata'", (fid(), anno), one=True)["c"],
-            "incasso": db.q("SELECT COALESCE(SUM(prezzo_totale),0) s FROM preparazioni WHERE farmacia_id=? AND anno=? AND stato!='annullata' AND strftime('%m',data_preparazione)=strftime('%m','now')", (fid(), anno), one=True)["s"],
+            "oggi": db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND date(data_preparazione)=date(?) AND stato NOT IN ('annullata','bozza')", (fid(), oggi), one=True)["c"],
+            "anno": db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND anno=? AND stato NOT IN ('annullata','bozza')", (fid(), anno), one=True)["c"],
+            "incasso": db.q("SELECT COALESCE(SUM(prezzo_totale),0) s FROM preparazioni WHERE farmacia_id=? AND anno=? AND stato NOT IN ('annullata','bozza') AND strftime('%m',data_preparazione)=strftime('%m','now')", (fid(), anno), one=True)["s"],
             "ristampe": db.q("SELECT COUNT(*) c FROM stampe WHERE farmacia_id=? AND tipo='etichetta' AND motivo!='Prima stampa' AND date(created_at)>=date('now','-30 day')", (fid(),), one=True)["c"],
         }
         recenti = db.q("SELECT p.*, u.nome AS operatore FROM preparazioni p LEFT JOIN utenti u ON u.id=p.operatore_id "
@@ -633,7 +649,7 @@ def register(app: Flask) -> None:
         settimana = []
         for i in range(13, -1, -1):
             d = (date.today() - timedelta(days=i)).isoformat()
-            c = db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND date(data_preparazione)=? AND stato!='annullata'", (fid(), d), one=True)["c"]
+            c = db.q("SELECT COUNT(*) c FROM preparazioni WHERE farmacia_id=? AND date(data_preparazione)=? AND stato NOT IN ('annullata','bozza')", (fid(), d), one=True)["c"]
             settimana.append({"d": d, "c": c})
         formule = db.q("SELECT * FROM formulario WHERE farmacia_id=? ORDER BY utilizzi DESC, nome LIMIT 4", (fid(),))
         return render_template("app/dashboard.html", stats=stats, recenti=recenti, scadenze=scadenze, scorte=scorte,
@@ -660,6 +676,8 @@ def register(app: Flask) -> None:
         if stato:
             where.append("p.stato=?")
             args.append(stato)
+        else:  # le bozze (simulazioni non registrate) si vedono solo con il filtro «Bozze»
+            where.append("p.stato!='bozza'")
         # filtri avanzati come nel registro di Magistra (medico, paziente, forma, uso, sostanza, date)
         filtri = {k: (request.args.get(k) or "").strip() for k in
                   ("medico", "paziente", "forma_id", "uso", "sostanza", "tipo", "ins_da", "ins_a", "entro_da", "entro_a")}
@@ -705,7 +723,7 @@ def register(app: Flask) -> None:
         w.writerow(["Numero", "Anno", "Data", "Tipo", "Nome", "Forma", "Quantità", "Unità", "Composizione", "Paziente",
                     "Medico", "Posologia", "Scadenza", "Prezzo", "Stato", "Operatore", "Origine"])
         for p in db.q("SELECT p.*, u.nome operatore FROM preparazioni p LEFT JOIN utenti u ON u.id=p.operatore_id "
-                      "WHERE p.farmacia_id=? ORDER BY anno, numero", (fid(),)):
+                      "WHERE p.farmacia_id=? AND p.stato!='bozza' ORDER BY anno, numero", (fid(),)):
             comp = "; ".join(f"{r['nome']} {r['quantita']}" for r in composizione_righe(comps_of(p["id"]), p["quantita"], p["unita"]))
             w.writerow([p["numero"], p["anno"], fmt_data(p["data_preparazione"]), p["tipo"], p["nome"], p["forma_nome"],
                         fmt_num(p["quantita"]), p["unita"], comp, p["paziente"], p["medico"], p["posologia"],
@@ -902,26 +920,43 @@ def register(app: Flask) -> None:
         elif not scad and forma and forma.get("validita_giorni"):
             scad = (date.fromisoformat(dprep) + timedelta(days=int(forma["validita_giorni"]))).isoformat()
         conn = db.get_db()
-        numero = next_numero(anno)
+        # simulazione lavorazione: «Copia registro» tolta = bozza con numero provvisorio negativo (fuori registro)
+        def _si(k):
+            return payload.get(k, True) not in (False, 0, "0", "false", "no")
+        registra = _si("registra")
+        if registra:
+            numero = next_numero(anno)
+        else:
+            m = conn.execute("SELECT MIN(numero) m FROM preparazioni WHERE farmacia_id=? AND anno=? AND numero<0", (fid(), anno)).fetchone()
+            numero = min(m["m"] or 0, 0) - 1
         cur = conn.execute(
             "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
             "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
-            "operatore_id, controllore, note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
              payload.get("avvertenze"), payload.get("conservazione"), payload.get("uso") or "esterno", dprep, scad,
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []), g.user["id"],
-             payload.get("controllore"), payload.get("note")))
+             payload.get("controllore"), payload.get("note"), "allestita" if registra else "bozza",
+             1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0))
         pid = cur.lastrowid
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
+        try:
+            import lavorazione  # controlli e pulizie del foglio di lavorazione (riga 1:1)
+            lavorazione.salva_lavorazione(conn, pid, fid(), payload)
+        except ModuleNotFoundError as e:
+            if e.name != "lavorazione":
+                raise
         conn.commit()
         p = get_prep(pid)
         dati = build_label_data(p, comps_of(pid), farmacia_row(), g.user["nome"])
         tpl = payload.get("template_id") or template_per_utente()[0]["id"]
         db.ex("INSERT INTO etichette (preparazione_id, revisione, template_id, dati_json, motivo, operatore_id) VALUES (?,?,?,?,?,?)",
               (pid, 1, tpl, json.dumps(dati, ensure_ascii=False), "Prima versione", g.user["id"]))
-        db.audit(fid(), g.user["id"], "creazione", "preparazione", pid, {"numero": numero_txt(p), "prezzo": res.totale})
+        db.audit(fid(), g.user["id"], "creazione" if registra else "bozza (simulazione)", "preparazione", pid,
+                 {"numero": numero_txt(p), "prezzo": res.totale})
         if payload.get("formula_id"):
             db.ex("UPDATE formulario SET utilizzi=utilizzi+1 WHERE id=? AND farmacia_id=?", (payload["formula_id"], fid()))
         return pid, avvisi
@@ -944,7 +979,8 @@ def register(app: Flask) -> None:
             return avvisi_stampa.risposta_blocco(bl)
         pid, avvisi = crea_preparazione(payload)
         avvisi_stampa.audit_conferma(pid, "salvataggio", payload.get("avvisi_confermati"))
-        return jsonify({"id": pid, "numero": numero_txt(get_prep(pid)), "avvisi": avvisi,
+        p_ = get_prep(pid)
+        return jsonify({"id": pid, "numero": numero_txt(p_), "avvisi": avvisi, "bozza": p_["stato"] == "bozza",
                         "url": url_for("dettaglio", pid=pid)})
 
     @app.put("/api/preparazioni/<int:pid>")
@@ -1272,6 +1308,10 @@ def register(app: Flask) -> None:
                                  "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore", (fid(), k, f.get(k)))
             if f.get("verificata"):
                 conn.execute("UPDATE parametri SET valore='0' WHERE farmacia_id=? AND chiave='dati_demo'", (fid(),))
+                # «Ho verificato i valori»: onorari e supplementi non sono più di esempio (Configurazione prezzi)
+                for tab in ("forme", "supplementi"):
+                    conn.execute(f"UPDATE {tab} SET prezzo_stato='confermato', prezzo_conferma=? WHERE farmacia_id=? "
+                                 "AND prezzo_stato='esempio'", (db.now_iso(), fid()))
             conn.execute("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, note, snapshot_json, operatore_id) VALUES (?,?,?,?,?,?,?)",
                          (fid(), "tariffa", datetime.now().strftime("%Y.%m.%d-%H%M"), "Modifica manuale", f.get("nota_versione") or None,
                           json.dumps(snap), g.user["id"]))
@@ -1279,8 +1319,10 @@ def register(app: Flask) -> None:
             db.audit(fid(), g.user["id"], "tariffa aggiornata", "tariffa")
             flash("Tariffa salvata. La versione precedente è nello storico.", "ok")
             return redirect(url_for("tariffa_view"))
-        return render_template("app/tariffa.html", forme=db.q("SELECT * FROM forme WHERE farmacia_id=? ORDER BY nome", (fid(),)),
-                               supplementi=db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),)), par=parametri(),
+        forme_rows = db.q("SELECT * FROM forme WHERE farmacia_id=? ORDER BY nome", (fid(),))
+        supp_rows = db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))
+        return render_template("app/tariffa.html", forme=forme_rows, supplementi=supp_rows, par=parametri(),
+                               n_esempio_tariffa=sum(1 for r in list(forme_rows) + list(supp_rows) if r.get("prezzo_stato") == "esempio"),
                                versioni=db.q("SELECT v.*, u.nome operatore FROM versioni_dati v LEFT JOIN utenti u ON u.id=v.operatore_id "
                                              "WHERE v.farmacia_id=? ORDER BY v.id DESC LIMIT 20", (fid(),)))
 
@@ -1561,6 +1603,13 @@ def register(app: Flask) -> None:
                "margine_mm": parse_float(f.get("margine_mm"), 3), "colonne": 2 if f.get("colonne") == "2" else 1,
                "accento": f.get("accento") if re.fullmatch(r"#[0-9a-fA-F]{6}", f.get("accento") or "") else "#15171C",
                "bordo": bool(f.get("bordo")), "testo_bambini": (f.get("testo_bambini") or "")[:160] or db.DEFAULT_LABEL_CONFIG["testo_bambini"]}
+        prec = None
+        if tid:
+            r0 = db.q("SELECT config_json FROM template_etichette WHERE id=? AND farmacia_id=?", (tid, fid()), one=True)
+            prec = json.loads(r0["config_json"]) if r0 else None
+        errore_logo = _stile_etichetta(f, cfg, prec)
+        if errore_logo:
+            flash(errore_logo, "errore")
         w = min(max(parse_float(f.get("larghezza_mm"), 90), 30), 210)
         h = min(max(parse_float(f.get("altezza_mm"), 60), 20), 297)
         nome = (f.get("nome") or "Etichetta").strip()[:80]
@@ -1589,6 +1638,33 @@ def register(app: Flask) -> None:
         db.audit(fid(), g.user["id"], "template etichetta salvato", "template", int(tid))
         flash("Template salvato.", "ok")
         return redirect(url_for("templates_view", t=tid))
+
+    @app.post("/app/etichette/<int:tid>/duplica")
+    @login_required
+    def duplica_template(tid):
+        t = db.q("SELECT * FROM template_etichette WHERE id=? AND farmacia_id=?", (tid, fid()), one=True)
+        if not t or t["utente_id"] not in (None, g.user["id"]):
+            abort(404)
+        # il collaboratore duplica come modello personale; il titolare/farmacista mantiene la stessa visibilità
+        uid = g.user["id"] if (t["utente_id"] is not None or g.user["ruolo"] == "collaboratore") else None
+        nuovo = db.ex("INSERT INTO template_etichette (farmacia_id, utente_id, nome, larghezza_mm, altezza_mm, config_json) VALUES (?,?,?,?,?,?)",
+                      (fid(), uid, ("Copia di " + t["nome"])[:80], t["larghezza_mm"], t["altezza_mm"], t["config_json"]))
+        db.audit(fid(), g.user["id"], "template etichetta duplicato", "template", int(nuovo))
+        flash("Modello duplicato: modificalo e salvalo.", "ok")
+        return redirect(url_for("templates_view", t=nuovo))
+
+    @app.post("/app/etichette/esempi")
+    @login_required
+    def esempi_template():
+        if g.user["ruolo"] != "titolare":
+            flash("Solo il titolare può aggiungere i modelli d'esempio.", "errore")
+            return redirect(url_for("templates_view"))
+        conn = db.get_db()
+        n = db.seed_modelli_stile(conn, fid())
+        conn.commit()
+        db.audit(fid(), g.user["id"], "modelli etichetta d'esempio aggiunti", "template", None)
+        flash(f"Aggiunti {n} modelli d'esempio a colori." if n else "I modelli d'esempio sono già presenti.", "ok")
+        return redirect(url_for("templates_view"))
 
     @app.post("/app/etichette/<int:tid>/elimina")
     @login_required
@@ -1770,6 +1846,70 @@ def register(app: Flask) -> None:
             db.ex("UPDATE farmacie SET stato_abbonamento='active' WHERE stripe_subscription_id=?", (obj.get("subscription"),))
         db.ex("INSERT OR IGNORE INTO stripe_eventi (id, tipo) VALUES (?,?)", (evento.get("id"), evento.get("type")))
         return jsonify({"ok": True})
+
+
+# v4 · etichette a colori: whitelist delle chiavi nuove del config del modello
+STILI_ETICHETTA = ("classico", "fascia", "bicolore", "cornice", "minimal")
+PALETTE_ETICHETTA = ("salvia", "bosco", "ambra", "terracotta", "ottanio", "lavanda", "bn", "personalizzata")
+PITTOGRAMMI_ETICHETTA = ("mortaio", "foglia", "goccia", "capsula", "crema")
+COLORI_ETICHETTA = ("colore_principale", "colore_secondario", "colore_testo_fascia", "colore_testo", "colore_sfondo", "colore_avviso")
+LOGO_MAX_BYTES = 150 * 1024
+_SVG_VIETATO = re.compile(r"<\s*script|<\s*foreignObject|<\s*iframe|<\s*embed|<\s*object|\bon[a-z]+\s*=|javascript:|data:text|"
+                          r"<!ENTITY|(?:xlink:)?href\s*=\s*[\"']\s*(?!#)|@import|url\(\s*[\"']?\s*(?!#)", re.I)
+
+
+def valida_logo(v: str) -> tuple[str, str | None]:
+    """Logo del modello come data URL base64: solo png/jpeg/svg, max 150 KB; gli SVG con script o riferimenti esterni sono rifiutati."""
+    import base64
+    import binascii
+    v = (v or "").strip()
+    if not v:
+        return "", None
+    m = re.fullmatch(r"data:image/(png|jpeg|svg\+xml);base64,([A-Za-z0-9+/=\s]+)", v)
+    if not m:
+        return "", "Logo non valido: sono ammessi solo PNG, JPEG o SVG."
+    try:
+        raw = base64.b64decode(re.sub(r"\s", "", m.group(2)), validate=True)
+    except (binascii.Error, ValueError):
+        return "", "Logo non valido: file danneggiato."
+    if len(raw) > LOGO_MAX_BYTES:
+        return "", "Logo troppo grande: massimo 150 KB."
+    tipo = m.group(1)
+    if tipo == "png" and not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "", "Logo non valido: il file non è un PNG."
+    if tipo == "jpeg" and not raw.startswith(b"\xff\xd8"):
+        return "", "Logo non valido: il file non è un JPEG."
+    if tipo == "svg+xml":
+        try:
+            txt = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return "", "Logo non valido: SVG non leggibile."
+        if "<svg" not in txt.lower() or _SVG_VIETATO.search(txt):
+            return "", "Logo SVG rifiutato: contiene script, eventi o riferimenti esterni."
+    return f"data:image/{tipo};base64," + base64.b64encode(raw).decode("ascii"), None
+
+
+def _stile_etichetta(f, cfg: dict, prec: dict | None) -> str | None:
+    """Aggiunge a cfg le chiavi v4 validate (whitelist, colori #rrggbb). Restituisce un eventuale errore sul logo."""
+    d = db.DEFAULT_LABEL_CONFIG
+    prec = prec or {}
+    cfg["stile"] = f.get("stile") if f.get("stile") in STILI_ETICHETTA else "classico"
+    cfg["palette"] = f.get("palette") if f.get("palette") in PALETTE_ETICHETTA else d["palette"]
+    for k in COLORI_ETICHETTA:
+        v = (f.get(k) or "").strip()
+        cfg[k] = v.upper() if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else (prec.get(k) if re.fullmatch(r"#[0-9a-fA-F]{6}", str(prec.get(k) or "")) else d[k])
+    cfg["testo_banda"] = re.sub(r"[\x00-\x1f<>]", "", f.get("testo_banda") or "").strip()[:40]
+    cfg["pittogramma"] = f.get("pittogramma") if f.get("pittogramma") in PITTOGRAMMI_ETICHETTA else ""
+    errore = None
+    if f.get("logo_rimuovi"):
+        cfg["logo"] = ""
+    elif "logo" in f:
+        cfg["logo"], errore = valida_logo(f.get("logo"))
+        if errore:
+            cfg["logo"] = prec.get("logo", "") if valida_logo(prec.get("logo", ""))[1] is None else ""
+    else:
+        cfg["logo"] = prec.get("logo", "") if valida_logo(prec.get("logo", ""))[1] is None else ""
+    return errore
 
 
 CAMPI_ETICHETTA = [

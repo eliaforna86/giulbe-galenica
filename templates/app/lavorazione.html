@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Foglio di lavorazione{% endblock %}
+{% block crumbs %}Impostazioni / Foglio di lavorazione{% endblock %}
+{% block content %}
+{% set puo = user.ruolo in ('titolare','farmacista') %}
+<div class="page-head">
+  <div><p class="eyebrow">Registro delle preparazioni</p><h1>Foglio di <em>lavorazione</em></h1>
+    <p class="sub">Intestazione del documento del sistema qualità, procedura operativa, controlli e valori predefiniti. Valgono per i fogli stampati da ora in poi e per le ristampe.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('lavorazione_anteprima') }}" target="_blank">{{ icon('print') }}Apri anteprima</a></div>
+</div>
+
+<div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)">
+  <form method="post" class="stack" id="lav-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <fieldset {{ 'disabled' if not puo }} style="border:0;padding:0;margin:0;min-width:0" class="stack">
+    <section class="card"><div class="card-h"><h2>Intestazione</h2><span class="r muted" style="font-size:12.5px">Riquadri in alto come nel modulo del sistema qualità</span></div>
+      <div class="card-b fields f4">
+        <label class="f span2">Titolo<input class="in" name="titolo" value="{{ cfg.titolo }}" maxlength="120"></label>
+        <label class="f span2">Sottotitolo<input class="in" name="sottotitolo" value="{{ cfg.sottotitolo }}" maxlength="120"></label>
+        <label class="f">Documento n.<input class="in" name="documento_n" value="{{ cfg.documento_n }}" maxlength="30" placeholder="es. 18"></label>
+        <label class="f">Versione<input class="in" name="versione" value="{{ cfg.versione }}" maxlength="30" placeholder="es. 5"></label>
+        <label class="f">Allegato n.<input class="in" name="allegato_n" value="{{ cfg.allegato_n }}" maxlength="30" placeholder="es. 2"></label>
+        <label class="f">Effettivo dal<input class="in" name="effettivo_dal" value="{{ cfg.effettivo_dal }}" maxlength="30" placeholder="es. 01/01/05"></label>
+        <p class="spanall muted" style="font-size:12.5px;margin:0">Farmacia e titolare/direttore vengono da <a href="{{ url_for('impostazioni') }}">Impostazioni</a>.</p>
+      </div></section>
+
+    <section class="card"><div class="card-h"><h2>Procedura e controlli</h2></div>
+      <div class="card-b fields f2">
+        <label class="f">Procedura operativa n. (predefinita)<input class="in" name="procedura_default" value="{{ cfg.procedura_default }}" maxlength="40"><span class="hint">modificabile in ogni preparazione</span></label>
+        <div></div>
+        <label class="f spanall">Controlli (uno per riga)<textarea class="in" name="controlli" rows="7">{{ cfg.controlli }}</textarea></label>
+        <label class="f spanall">Piè di pagina<input class="in" name="piede" value="{{ cfg.piede }}" maxlength="400"></label>
+      </div></section>
+
+    <section class="card"><div class="card-h"><h2>Valori predefiniti</h2><span class="r muted" style="font-size:12.5px">Proposti nell'editor, sempre modificabili</span></div>
+      <div class="card-b fields f3">
+        {% for k, t in [('def_pulizia_locali','Pulizia locali'),('def_pulizia_attrezzatura','Pulizia attrezzatura e utensili'),('def_pulizia_piano','Pulizia piano di lavoro (fine)'),('def_pulizia_attrezzatura_fine','Pulizia attrezzatura (fine)'),('def_accettazione','Accettazione preparazione')] %}
+        <label class="f">{{ t }}<select class="in" name="{{ k }}">{% for o in ['SI','NO'] %}<option {{ 'selected' if cfg[k] == o }}>{{ o }}</option>{% endfor %}</select></label>{% endfor %}
+        <label class="f">Esito controlli<select class="in" name="def_esito"><option value="conforme" {{ 'selected' if cfg.def_esito == 'conforme' }}>Conforme</option><option value="non_conforme" {{ 'selected' if cfg.def_esito == 'non_conforme' }}>Non conforme</option></select></label>
+      </div>
+      <div class="card-b" style="padding-top:0">
+        <div class="muted" style="font-size:13px;margin-bottom:6px">Simulazione lavorazione nell'editor: spunte iniziali</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px 18px">
+          {% for k, t in [('sim_scarica_magazzino','Scarica magazzino'),('sim_scarica_contenitori','Scarica contenitori'),('sim_registra','Copia registro'),('sim_stampa_etichetta','Stampa etichetta'),('sim_stampa_foglio','Stampa foglio lavorazione'),('sim_stampa_scheda','Stampa scheda tecnica')] %}
+          <label class="check"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if cfg[k] == '1' }}> {{ t }}</label>{% endfor %}
+        </div>
+      </div></section>
+    </fieldset>
+    {% if puo %}<div class="row" style="justify-content:flex-end"><button class="btn btn-blue">{{ icon('check') }}Salva impostazioni</button></div>
+    {% else %}<p class="muted">Le impostazioni le modifica il titolare o un farmacista.</p>{% endif %}
+  </form>
+
+  <aside class="stack sticky">
+    <section class="card"><div class="card-h"><h3>Anteprima</h3><span class="r muted" style="font-size:12.5px">ultima preparazione registrata</span></div>
+      <div style="background:#ECE9E3;border-radius:0 0 var(--radius) var(--radius);overflow:hidden;height:620px;position:relative">
+        <iframe id="lav-prev" src="{{ url_for('lavorazione_anteprima') }}" title="Anteprima del foglio di lavorazione" style="border:0;width:860px;height:1250px;transform:scale(.5);transform-origin:0 0;position:absolute;left:0;top:0"></iframe>
+      </div></section>
+
+    <section class="card" id="sigle"><div class="card-h"><h3>Sigle dei preparatori</h3><span class="r muted" style="font-size:12.5px">stampata in «Sigla del Preparatore»</span></div>
+      <form method="post" action="{{ url_for('lavorazione_sigle') }}" class="card-b">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <div class="list">{% for u in utenti %}{% set mod = u.id == user.id or user.ruolo == 'titolare' %}
+          <div class="li" style="{{ 'opacity:.55' if not u.attivo }}"><span style="flex:1;min-width:0"><b style="font-weight:600">{{ u.nome }}</b>{{ ' (tu)' if u.id == user.id }} <span class="faint" style="font-size:12px">{{ u.ruolo }}</span></span>
+            <input class="in" style="width:120px" name="sigla_{{ u.id }}" value="{{ u.sigla or '' }}" placeholder="{{ u.iniziali or '' }}" maxlength="20" aria-label="Sigla di {{ u.nome }}" {{ 'disabled' if not mod }}></div>{% endfor %}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-sm">Salva sigle</button></div>
+      </form></section>
+  </aside>
+</div>
+{% endblock %}

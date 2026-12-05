@@ -261,10 +261,33 @@ def verifica(payload: dict, fase: str = "salvataggio", prep_id: int | None = Non
             "avvertenze", azione={"tipo": "aggiungi_testo", "campo": "avvertenze", "testo": fr["pericolose"],
                                   "label": "Aggiungi avvertenza"})
 
+    # --- prezzo calcolato con valori di esempio non confermati (Configurazione prezzi)
+    if reg.get("prezzo_esempio", {}).get("attiva"):
+        esempi = prezzi_esempio(payload, fase, prep_id)
+        if esempi:
+            nomi = [e.get("nome") or "" for e in esempi]
+            elenco = ", ".join(nomi[:4]) + (f" e altri {len(nomi) - 4}" if len(nomi) > 4 else "")
+            add("prezzo_esempio", f"Il prezzo usa {len(nomi)} {'valore di esempio non ufficiale' if len(nomi) == 1 else 'valori di esempio non ufficiali'} "
+                                  f"({elenco}): sostituiscili o confermali in Configurazione prezzi.", None,
+                azione={"tipo": "link", "url": "/app/prezzi?stato=esempio", "label": "Apri Configurazione prezzi"})
+
     ordine = {"grave": 0, "attenzione": 1, "info": 2}
     out.sort(key=lambda a: (not a["bloccante"], ordine.get(a["livello"], 3)))
     cont = {k: sum(1 for a in out if a["livello"] == k) for k in ("grave", "attenzione", "info")}
     return {"avvisi": out, "bloccante": any(a["bloccante"] for a in out), "conteggi": cont}
+
+
+def prezzi_esempio(payload: dict, fase: str, prep_id: int | None) -> list[dict]:
+    """Voci del prezzo ancora «esempio»: dal prezzo salvato per una preparazione registrata in stampa,
+    altrimenti ricalcolando il prezzo del payload dell'editor."""
+    try:
+        if fase == "stampa" and prep_id:
+            p = _db().q("SELECT prezzo_json FROM preparazioni WHERE id=? AND farmacia_id=?", (prep_id, _fid()), one=True)
+            return (json.loads(p["prezzo_json"] or "{}").get("prezzi_esempio") or []) if p else []
+        res, _forma = _h().calcola_prezzo(json.loads(json.dumps(payload, default=str)))
+        return res.prezzi_esempio
+    except Exception:  # noqa: BLE001 — un avviso non deve mai impedire salvataggio o stampa
+        return []
 
 
 def payload_da_prep(pid: int, revisione: int | None = None, etichetta: dict | None = None) -> dict:
@@ -438,6 +461,8 @@ def register(app, h) -> None:
         if stato:
             where.append("p.stato=?")
             args.append(stato)
+        else:  # bozze (simulazioni) solo con il filtro «Bozze»
+            where.append("p.stato!='bozza'")
         w = " AND ".join(where)
         tot = db.q(f"SELECT COUNT(*) c FROM preparazioni p WHERE {w}", args, one=True)["c"]
         rows = db.q(f"SELECT p.*, u.nome AS operatore, (SELECT COUNT(*) FROM etichette e WHERE e.preparazione_id=p.id) AS revisioni "

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0F3B2C">
 <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}?v=11">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=11">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=12">
 {% block head %}{% endblock %}
 </head>
 <body>
@@ -54,8 +54,8 @@
   <button class="scrim" type="button" aria-label="Chiudi menu" tabindex="-1" onclick="document.getElementById('side').classList.remove('open')"></button>
   <div class="main">
     {% if abbonamento.stato == 'trialing' %}
-    <div class="banner"><span class="mono">PROVA</span> {% if abbonamento.giorni_prova is not none and abbonamento.giorni_prova >= 0 %}Ancora {{ abbonamento.giorni_prova }} giorni di prova gratuita.{% else %}La prova è scaduta.{% endif %} <a href="{{ url_for('abbonamento') }}">Scegli un piano</a>{% if dati_demo %}<span style="margin-left:auto">Tariffa e prezzi sono <b>dati dimostrativi</b>: <a href="{{ url_for('tariffa_view') }}">verificali</a></span>{% endif %}</div>
-    {% elif dati_demo %}<div class="banner">Tariffa e prezzi sostanze sono <b>dati dimostrativi</b>, da verificare sulle fonti ufficiali. <a href="{{ url_for('tariffa_view') }}">Apri la tariffa</a></div>{% endif %}
+    <div class="banner"><span class="mono">PROVA</span> {% if abbonamento.giorni_prova is not none and abbonamento.giorni_prova >= 0 %}Ancora {{ abbonamento.giorni_prova }} giorni di prova gratuita.{% else %}La prova è scaduta.{% endif %} <a href="{{ url_for('abbonamento') }}">Scegli un piano</a>{% if dati_demo %}<span style="margin-left:auto">{% if n_prezzi_esempio %}{{ n_prezzi_esempio }} prezzi sono <b>valori di esempio</b>{% else %}Tariffa e prezzi sono <b>dati dimostrativi</b>{% endif %}: <a href="/app/prezzi">verificali</a></span>{% endif %}</div>
+    {% elif dati_demo %}<div class="banner">{% if n_prezzi_esempio %}{{ n_prezzi_esempio }} prezzi sono ancora <b>valori di esempio</b>, non ufficiali: sostituiscili con i tuoi.{% else %}Tariffa e prezzi sostanze sono <b>dati dimostrativi</b>, da verificare sulle fonti ufficiali.{% endif %} <a href="/app/prezzi">Apri Configurazione prezzi</a></div>{% endif %}
     <header class="topbar" id="topbar">
       <button class="icon-btn menu-btn" type="button" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Apri il menu" aria-controls="side">{{ icon('menu') }}</button>
       <div class="crumbs">{% block crumbs %}{% endblock %}</div>
