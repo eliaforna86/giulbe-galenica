@@ -141,6 +141,11 @@ COLUMNS = [
     # componenti
     ("componenti", "perdita", "REAL DEFAULT 0"),
     ("componenti", "quantita_pesata", "REAL"),
+    # anagrafiche: campi importabili da altri gestionali (v5)
+    ("pazienti", "codice_fiscale", "TEXT"),
+    ("pazienti", "email", "TEXT"),
+    ("medici", "email", "TEXT"),
+    ("contenitori", "fornitore", "TEXT"),
 ]
 
 INDEXES = """

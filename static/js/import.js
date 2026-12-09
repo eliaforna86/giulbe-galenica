@@ -1,10 +1,20 @@
-/* Forma — import guidato */
+/* Giulbe — import guidato (file singolo + pacchetto migrazione) */
 (function () {
   const { api, toast, esc, num } = window.Forma;
   const $ = (id) => document.getElementById(id);
   const IMP = window.__IMP;
   let st = { token: null, kind: 'preparazioni', headers: [], mapping: {}, sorgente: 'generico' };
   const SRC = { magistra: 'Magistra', h2o: 'H2O Professional', generico: 'formato generico' };
+  const LBL = { preparazioni: 'preparazioni', sostanze: 'materie prime', onorari: 'onorari', contenitori: 'contenitori', pazienti: 'pazienti', medici: 'medici', lotti: 'lotti' };
+  const APRI = { preparazioni: ['/app/preparazioni', 'Apri il registro'], sostanze: ['/app/sostanze', 'Apri le materie prime'], lotti: ['/app/sostanze', 'Apri le materie prime'], onorari: ['/app/tariffa', 'Apri la tariffa'], contenitori: ['/app/prezzi', 'Apri la configurazione prezzi'], pazienti: ['/app/aggiornamenti', 'Vai agli aggiornamenti'], medici: ['/app/aggiornamenti', 'Vai agli aggiornamenti'] };
+
+  // ---- scelta della via (file / pacchetto / richiedi)
+  document.querySelectorAll('input[name=via]').forEach((r) => r.addEventListener('change', () => {
+    const v = document.querySelector('input[name=via]:checked').value;
+    $('via-file').hidden = v !== 'file';
+    $('via-pacchetto').hidden = v !== 'pacchetto';
+    $('via-richiedi').hidden = v !== 'richiedi';
+  }));
 
   function kind() { return document.querySelector('input[name=kind]:checked').value; }
   document.querySelectorAll('input[name=kind]').forEach((r) => r.addEventListener('change', () => { $('modalita-box').hidden = kind() !== 'sostanze'; }));
@@ -15,10 +25,15 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function dropzone(el, onFile) {
+    ['dragenter', 'dragover'].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.remove('over'); }));
+    el.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]); });
+  }
+
+  // ======================================================= via 1 · file singolo
   const drop = $('drop');
-  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+  dropzone(drop, upload);
   $('file').addEventListener('change', (e) => { if (e.target.files[0]) upload(e.target.files[0]); });
 
   async function upload(file) {
@@ -83,11 +98,61 @@
       const r = await api('/api/import/esegui', { method: 'POST', json: { token: st.token, kind: st.kind, mapping: st.mapping, sorgente: st.sorgente, modalita: $('magazzino').checked ? 'magazzino' : 'listino' } });
       if (st.kind === 'preparazioni') {
         $('done-txt').textContent = `${r.importate} preparazioni importate, ${r.duplicati} doppioni saltati, ${r.scartate} righe scartate.` + (r.rinumerate ? ` ${r.rinumerate} senza numero valido o in conflitto: hanno ricevuto un nuovo numero, quello originale è nelle note.` : '');
+      } else if (st.kind === 'sostanze') {
+        $('done-txt').textContent = `${r.nuove} materie prime nuove, ${r.aggiornate} aggiornate, ${r.duplicati} invariate${r.lotti ? `, ${r.lotti} lotti caricati` : ''}. I prezzi importati sono ora i prezzi reali della farmacia.`;
       } else {
-        $('done-txt').textContent = `${r.nuove} sostanze nuove, ${r.aggiornate} aggiornate, ${r.duplicati} invariate${r.lotti ? `, ${r.lotti} lotti caricati` : ''}. La versione precedente dei prezzi è ripristinabile da Tariffa › Versioni.`;
-        $('done-link').href = '/app/sostanze'; $('done-link').textContent = 'Apri le materie prime';
+        let t = `${r.nuove} ${LBL[st.kind]} nuovi, ${r.aggiornate || 0} aggiornati, ${r.duplicati} già presenti.`;
+        if (st.kind === 'lotti' && r.senza_sostanza) t += ` ${r.senza_sostanza} saltati: materia prima non trovata (${(r.mancanti || []).slice(0, 5).join(', ')}).`;
+        if (st.kind === 'onorari' || st.kind === 'contenitori') t += ' I prezzi importati sono ora i prezzi reali della farmacia.';
+        $('done-txt').textContent = t;
       }
+      const a = APRI[st.kind] || ['/app/aggiornamenti', 'Vai agli aggiornamenti'];
+      $('done-link').href = a[0]; $('done-link').textContent = a[1];
       step(4);
     } catch (e) { toast(e.message, 'err'); $('go-import').disabled = false; }
+  });
+
+  // ======================================================= via 2 · pacchetto zip
+  let bundleToken = null;
+  const dropZip = $('drop-zip');
+  if (dropZip) {
+    dropzone(dropZip, uploadZip);
+    $('file-zip').addEventListener('change', (e) => { if (e.target.files[0]) uploadZip(e.target.files[0]); });
+  }
+
+  async function uploadZip(file) {
+    const fd = new FormData(); fd.append('file', file);
+    dropZip.querySelector('.serif').textContent = 'Leggo ' + file.name + '…';
+    try {
+      const res = await fetch('/api/import/bundle/analizza', { method: 'POST', body: fd, headers: { 'X-CSRF-Token': Forma.csrf } });
+      const r = await res.json();
+      if (!res.ok) throw new Error(r.errore || 'Pacchetto non leggibile');
+      bundleToken = r.token;
+      $('bundle-file').textContent = r.filename;
+      $('bundle-rows').innerHTML = r.files.map((f) => `<tr>
+        <td>${esc(f.filename)}</td>
+        <td>${f.kind ? esc(LBL[f.kind] || f.kind) : '<span class="tag"><span class="dot"></span>non riconosciuto</span>'}</td>
+        <td class="r num">${num(f.totale)}</td>
+        <td class="r num">${f.kind ? num(f.nuove) : '—'}</td>
+        <td class="r num">${f.kind ? num(f.duplicati) : '—'}</td>
+        <td class="muted" style="font-size:12.5px">${f.errore ? esc(f.errore) : ''}</td></tr>`).join('');
+      $('bundle-res').hidden = false; $('bundle-done').hidden = true;
+      dropZip.querySelector('.serif').textContent = 'Trascina qui migrazione-giulbe.zip';
+      $('bundle-res').scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { toast(e.message, 'err'); dropZip.querySelector('.serif').textContent = 'Trascina qui migrazione-giulbe.zip'; }
+  }
+
+  if ($('go-bundle')) $('go-bundle').addEventListener('click', async () => {
+    $('go-bundle').disabled = true;
+    try {
+      const r = await api('/api/import/bundle/esegui', { method: 'POST', json: { token: bundleToken } });
+      const parti = Object.entries(r.riepilogo).map(([k, v]) => `${v.nuove} ${LBL[k] || k}`).filter((s) => !s.startsWith('0 '));
+      let t = parti.length ? 'Importati: ' + parti.join(', ') + '.' : 'Nessun dato nuovo da importare (già tutto presente).';
+      if (r.non_riconosciuti && r.non_riconosciuti.length) t += ` File non riconosciuti e saltati: ${r.non_riconosciuti.join(', ')}.`;
+      t += ' Puoi annullare questa migrazione dagli Aggiornamenti.';
+      $('bundle-done-txt').textContent = t;
+      $('bundle-res').hidden = true; $('bundle-done').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) { toast(e.message, 'err'); $('go-bundle').disabled = false; }
   });
 })();

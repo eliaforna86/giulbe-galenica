@@ -14,6 +14,7 @@ import re
 import secrets
 import time
 import uuid
+import zipfile
 from datetime import date, datetime, timedelta
 from functools import wraps
 
@@ -1350,6 +1351,14 @@ def register(app: Flask) -> None:
             for s in snap.get("sostanze", []):
                 conn.execute("UPDATE sostanze SET prezzo_grammo=?, pericolosa=?, stupefacente=? WHERE id=? AND farmacia_id=?",
                              (s["prezzo_grammo"], s["pericolosa"], s["stupefacente"], s["id"], fid()))
+        elif v["tipo"] == "bundle":
+            # annulla un'importazione da pacchetto: rimuove le righe inserite (id oltre il massimo prima dell'import)
+            mx = snap.get("max", {})
+            for tab in ("preparazioni", "lotti", "contenitori", "pazienti", "medici", "forme", "sostanze"):
+                conn.execute(f"DELETE FROM {tab} WHERE farmacia_id=? AND id>?", (fid(), mx.get(tab, 0)))
+            if "dati_demo" in snap:
+                conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?, 'dati_demo', ?) "
+                             "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore", (fid(), snap["dati_demo"]))
         conn.commit()
         db.audit(fid(), g.user["id"], "ripristino versione", v["tipo"], vid, {"versione": v["versione"]})
         flash(f"Ripristinata la versione {v['versione']}.", "ok")
@@ -1363,6 +1372,22 @@ def register(app: Flask) -> None:
                     "WHERE j.farmacia_id=? ORDER BY j.id DESC LIMIT 10", (fid(),))
         return render_template("app/import.html", jobs=jobs, campi=importer.TARGET_FIELDS, required=importer.REQUIRED,
                                modo=request.args.get("modo") or "preparazioni")
+
+    @app.get("/app/import/strumento-migrazione.zip")
+    @login_required
+    def strumento_migrazione():
+        # Strumento di migrazione (BETA, in validazione): dumper Firebird→zip di CSV da eseguire sul PC del gestionale.
+        base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strumento-migrazione")
+        wanted = ["dump_magistra.py", "README-cliente.txt", "COME-COSTRUIRE-EXE.md"]
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for name in wanted:
+                p = os.path.join(base, name)
+                if os.path.exists(p):
+                    with open(p, "rb") as fh:
+                        z.writestr(f"strumento-migrazione-giulbe/{name}", fh.read())
+        return Response(buf.getvalue(), mimetype="application/zip",
+                        headers={"Content-Disposition": "attachment; filename=strumento-migrazione-giulbe.zip"})
 
     @app.get("/app/aggiornamenti")
     @login_required
@@ -1442,6 +1467,25 @@ def register(app: Flask) -> None:
                                          "paziente": r["paziente"]}, kind)
                     for r in db.q("SELECT anno, numero, data_preparazione, nome, paziente FROM preparazioni WHERE farmacia_id=?", (fid(),))} | \
                 {r["chiave_import"] for r in db.q("SELECT chiave_import FROM preparazioni WHERE farmacia_id=? AND chiave_import IS NOT NULL", (fid(),))}
+        if kind == "onorari":
+            return {importer.dedupe_key({"codice": r["codice"], "nome": r["nome"]}, kind)
+                    for r in db.q("SELECT codice, nome FROM forme WHERE farmacia_id=?", (fid(),))}
+        if kind == "contenitori":
+            return {importer.dedupe_key({"nome": r["nome"], "capienza": r["capacita"]}, kind)
+                    for r in db.q("SELECT nome, capacita FROM contenitori WHERE farmacia_id=?", (fid(),))}
+        if kind == "pazienti":
+            return {importer.dedupe_key({"codice_fiscale": r["codice_fiscale"], "nome": r["nome"]}, kind)
+                    for r in db.q("SELECT nome, codice_fiscale FROM pazienti WHERE farmacia_id=?", (fid(),))}
+        if kind == "medici":
+            return {importer.dedupe_key({"albo": r["iscrizione"], "nome": r["nome"]}, kind)
+                    for r in db.q("SELECT nome, iscrizione FROM medici WHERE farmacia_id=?", (fid(),))}
+        if kind == "lotti":
+            keys = set()
+            for r in db.q("SELECT s.nome, s.cas, l.lotto FROM lotti l JOIN sostanze s ON s.id=l.sostanza_id WHERE l.farmacia_id=?", (fid(),)):
+                keys.add(importer.dedupe_key({"sostanza": r["nome"], "lotto": r["lotto"]}, kind))
+                if r["cas"]:
+                    keys.add(importer.dedupe_key({"sostanza": r["cas"], "lotto": r["lotto"]}, kind))
+            return keys
         keys = set()
         for r in db.q("SELECT s.nome, s.cas, l.lotto FROM sostanze s LEFT JOIN lotti l ON l.sostanza_id=s.id WHERE s.farmacia_id=?", (fid(),)):
             keys.add(importer.dedupe_key({"nome": r["nome"], "cas": r["cas"], "lotto": r["lotto"]}, kind))
@@ -1458,6 +1502,8 @@ def register(app: Flask) -> None:
         kind = p.get("kind") or "preparazioni"
         if kind not in importer.TARGET_FIELDS:
             return jsonify({"errore": "Tipo di import non valido"}), 400
+        if g.user["ruolo"] not in RUOLI_IMPORT[kind]:
+            return jsonify({"errore": "Questo tipo di dati può importarlo solo il titolare"}), 403
         mapping = p.get("mapping") or {}
         for req in importer.REQUIRED[kind]:
             if not mapping.get(req):
@@ -1468,8 +1514,10 @@ def register(app: Flask) -> None:
         modalita = p.get("modalita") or "listino"
         if kind == "preparazioni":
             res = importa_preparazioni(norm["rows"], sorgente)
-        else:
+        elif kind == "sostanze":
             res = importa_sostanze(norm["rows"], modalita, filename)
+        else:
+            res = IMPORT_EXECUTORS[kind](norm["rows"], sorgente)
         db.ex("INSERT INTO import_jobs (farmacia_id, tipo, sorgente, filename, righe, importate, duplicati, scartate, operatore_id) "
               "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), kind, sorgente, filename, len(rows), res["importate"], res["duplicati"],
                                              norm["skipped"], g.user["id"]))
@@ -1533,8 +1581,9 @@ def register(app: Flask) -> None:
         conn.commit()
         return {"importate": imp, "duplicati": dup, "rinumerate": senza_numero}
 
-    def importa_sostanze(rows: list[dict], modalita: str, filename: str) -> dict:
+    def importa_sostanze(rows: list[dict], modalita: str, filename: str, fonte: str | None = None) -> dict:
         conn = db.get_db()
+        fonte_val = fonte or f"listino:{filename}"
         snap = {"sostanze": [dict(r) for r in db.q("SELECT id, prezzo_grammo, pericolosa, stupefacente FROM sostanze WHERE farmacia_id=?", (fid(),))]}
         by_name = {r["nome"].lower(): dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=?", (fid(),))}
         by_cas = {r["cas"]: dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=? AND cas IS NOT NULL", (fid(),))}
@@ -1545,25 +1594,36 @@ def register(app: Flask) -> None:
                 changes = {}
                 if r.get("prezzo_grammo") is not None and abs((s["prezzo_grammo"] or 0) - r["prezzo_grammo"]) > 1e-9:
                     changes["prezzo_grammo"] = r["prezzo_grammo"]
+                if r.get("densita") is not None and abs((s["densita"] if s.get("densita") is not None else 1) - r["densita"]) > 1e-9:
+                    changes["densita"] = r["densita"]
                 if r.get("pericolosa") is not None and bool(s["pericolosa"]) != bool(r["pericolosa"]):
                     changes["pericolosa"] = 1 if r["pericolosa"] else 0
                 if r.get("stupefacente"):
                     changes["stupefacente"] = r["stupefacente"]
                 if r.get("cas") and not s["cas"]:
                     changes["cas"] = r["cas"]
-                if changes:
-                    sets = ", ".join(f"{k}=?" for k in changes)
-                    conn.execute(f"UPDATE sostanze SET {sets}, fonte=?, updated_at=? WHERE id=?",
-                                 list(changes.values()) + [f"listino:{filename}", db.now_iso(), s["id"]])
-                    agg += 1
+                # un prezzo importato è un prezzo reale della farmacia: non più «esempio»
+                prezzo_reale = r.get("prezzo_grammo") is not None
+                if changes or prezzo_reale:
+                    sets = [f"{k}=?" for k in changes]
+                    params = list(changes.values())
+                    if prezzo_reale:
+                        sets += ["prezzo_stato='confermato'", "prezzo_conferma=?"]
+                        params.append(db.now_iso())
+                    conn.execute(f"UPDATE sostanze SET {', '.join(sets)}, fonte=?, updated_at=? WHERE id=?",
+                                 params + [fonte_val, db.now_iso(), s["id"]])
+                    if changes:
+                        agg += 1
+                    else:
+                        dup += 1
                 else:
                     dup += 1
                 sid = s["id"]
             else:
-                cur = conn.execute("INSERT INTO sostanze (farmacia_id, nome, cas, prezzo_grammo, unita, pericolosa, stupefacente, fonte) "
-                                   "VALUES (?,?,?,?,?,?,?,?)", (fid(), r["nome"], r.get("cas"), r.get("prezzo_grammo") or 0,
-                                                                r.get("unita") or "g", 1 if r.get("pericolosa") else 0, r.get("stupefacente"),
-                                                                f"listino:{filename}"))
+                cur = conn.execute("INSERT INTO sostanze (farmacia_id, nome, cas, prezzo_grammo, unita, densita, pericolosa, stupefacente, fonte, prezzo_stato, prezzo_conferma) "
+                                   "VALUES (?,?,?,?,?,?,?,?,?,'confermato',?)", (fid(), r["nome"], r.get("cas"), r.get("prezzo_grammo") or 0,
+                                                                r.get("unita") or "g", r.get("densita") if r.get("densita") is not None else 1,
+                                                                1 if r.get("pericolosa") else 0, r.get("stupefacente"), fonte_val, db.now_iso()))
                 sid = cur.lastrowid
                 by_name[r["nome"].lower()] = {"id": sid, "nome": r["nome"], "cas": r.get("cas"), "prezzo_grammo": r.get("prezzo_grammo") or 0,
                                               "pericolosa": 0}
@@ -1585,6 +1645,252 @@ def register(app: Flask) -> None:
                                                     nuove, agg, json.dumps(snap), g.user["id"]))
         conn.commit()
         return {"importate": nuove + agg, "nuove": nuove, "aggiornate": agg, "duplicati": dup, "lotti": lotti}
+
+    def importa_onorari(rows: list[dict], sorgente: str) -> dict:
+        conn = db.get_db()
+        snap = {"forme": [dict(r) for r in db.q("SELECT id, nome, unita, quantita_base, onorario_base, quantita_incremento, "
+                                                "incremento, recipiente, validita_giorni FROM forme WHERE farmacia_id=?", (fid(),))],
+                "parametri": {"dati_demo": parametri().get("dati_demo", "1")}}
+        by_cod, by_nome = {}, {}
+        for r in db.q("SELECT * FROM forme WHERE farmacia_id=?", (fid(),)):
+            if r["codice"]:
+                by_cod[r["codice"].upper()] = dict(r)
+            by_nome[r["nome"].lower()] = dict(r)
+        nuove = agg = dup = 0
+        seen: set = set()
+        for r in rows:
+            key = importer.dedupe_key(r, "onorari")
+            if key in seen:
+                dup += 1
+                continue
+            seen.add(key)
+            nome = r["nome"]
+            codice = (r.get("codice") or "").strip().upper() or nome[:3].upper()
+            vals = (nome, r.get("unita") or "g",
+                    r.get("quantita_base") if r.get("quantita_base") is not None else 100,
+                    r.get("onorario_base") or 0, r.get("quantita_incremento") or 0, r.get("incremento") or 0,
+                    r.get("recipiente") or 0, int(r["validita_giorni"]) if r.get("validita_giorni") is not None else 30,
+                    r.get("uso") or "esterno")
+            existing = by_cod.get(codice) or by_nome.get(nome.lower())
+            if existing:
+                conn.execute("UPDATE forme SET nome=?, unita=?, quantita_base=?, onorario_base=?, quantita_incremento=?, incremento=?, "
+                             "recipiente=?, validita_giorni=?, uso=?, prezzo_stato='confermato', prezzo_conferma=? WHERE id=? AND farmacia_id=?",
+                             vals + (db.now_iso(), existing["id"], fid()))
+                agg += 1
+            else:
+                cur = conn.execute("INSERT INTO forme (farmacia_id, codice, nome, unita, quantita_base, onorario_base, quantita_incremento, "
+                                   "incremento, recipiente, validita_giorni, uso, prezzo_stato, prezzo_conferma) "
+                                   "VALUES (?,?,?,?,?,?,?,?,?,?,?,'confermato',?)", (fid(), codice) + vals + (db.now_iso(),))
+                by_cod[codice] = by_nome[nome.lower()] = {"id": cur.lastrowid}
+                nuove += 1
+        # onorari reali del titolare: la tariffa non è più dimostrativa (toglie il banner «valori di esempio»)
+        conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?, 'dati_demo', '0') "
+                     "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore='0'", (fid(),))
+        conn.execute("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, righe, nuove, aggiornate, snapshot_json, operatore_id) "
+                     "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), "tariffa", datetime.now().strftime("%Y.%m.%d-%H%M"), f"import:{sorgente}",
+                                                    len(rows), nuove, agg, json.dumps(snap), g.user["id"]))
+        conn.commit()
+        return {"importate": nuove + agg, "nuove": nuove, "aggiornate": agg, "duplicati": dup}
+
+    def importa_contenitori(rows: list[dict], sorgente: str) -> dict:
+        conn = db.get_db()
+        esistenti = {importer.dedupe_key({"nome": r["nome"], "capienza": r["capacita"]}, "contenitori"): dict(r)
+                     for r in db.q("SELECT * FROM contenitori WHERE farmacia_id=?", (fid(),))}
+        nuove = agg = dup = 0
+        seen: set = set()
+        for r in rows:
+            key = importer.dedupe_key(r, "contenitori")
+            if key in seen:
+                dup += 1
+                continue
+            seen.add(key)
+            prezzo = r.get("prezzo")
+            existing = esistenti.get(key)
+            if existing:
+                if prezzo is not None:
+                    conn.execute("UPDATE contenitori SET tipo=?, capacita=?, unita_capacita=?, prezzo=?, "
+                                 "fornitore=COALESCE(?, fornitore), prezzo_stato='confermato', prezzo_conferma=? WHERE id=? AND farmacia_id=?",
+                                 (r.get("tipo") or existing["tipo"], r.get("capienza"), r.get("unita") or existing["unita_capacita"],
+                                  prezzo, r.get("fornitore"), db.now_iso(), existing["id"], fid()))
+                    agg += 1
+                else:
+                    dup += 1
+            else:
+                cur = conn.execute("INSERT INTO contenitori (farmacia_id, nome, tipo, capacita, unita_capacita, prezzo, fornitore, "
+                                   "prezzo_stato, prezzo_conferma) VALUES (?,?,?,?,?,?,?,'confermato',?)",
+                                   (fid(), r["nome"], r.get("tipo") or "vasetto", r.get("capienza"), r.get("unita") or "ml",
+                                    prezzo or 0, r.get("fornitore"), db.now_iso()))
+                esistenti[key] = {"id": cur.lastrowid, "tipo": r.get("tipo") or "vasetto", "unita_capacita": r.get("unita") or "ml"}
+                nuove += 1
+        conn.commit()
+        return {"importate": nuove + agg, "nuove": nuove, "aggiornate": agg, "duplicati": dup}
+
+    def importa_pazienti(rows: list[dict], sorgente: str) -> dict:
+        conn = db.get_db()
+        esistenti = {importer.dedupe_key({"codice_fiscale": r["codice_fiscale"], "nome": r["nome"]}, "pazienti")
+                     for r in db.q("SELECT nome, codice_fiscale FROM pazienti WHERE farmacia_id=?", (fid(),))}
+        nuove = dup = 0
+        for r in rows:
+            key = importer.dedupe_key(r, "pazienti")
+            if key in esistenti:
+                dup += 1
+                continue
+            esistenti.add(key)
+            conn.execute("INSERT INTO pazienti (farmacia_id, nome, codice_fiscale, telefono, email, note) VALUES (?,?,?,?,?,?)",
+                         (fid(), r["nome"], r.get("codice_fiscale"), r.get("telefono"), r.get("email"), r.get("note")))
+            nuove += 1
+        conn.commit()
+        return {"importate": nuove, "nuove": nuove, "aggiornate": 0, "duplicati": dup}
+
+    def importa_medici(rows: list[dict], sorgente: str) -> dict:
+        conn = db.get_db()
+        esistenti = {importer.dedupe_key({"albo": r["iscrizione"], "nome": r["nome"]}, "medici")
+                     for r in db.q("SELECT nome, iscrizione FROM medici WHERE farmacia_id=?", (fid(),))}
+        nuove = dup = 0
+        for r in rows:
+            key = importer.dedupe_key(r, "medici")
+            if key in esistenti:
+                dup += 1
+                continue
+            esistenti.add(key)
+            conn.execute("INSERT INTO medici (farmacia_id, nome, specializzazione, iscrizione, telefono, email) VALUES (?,?,?,?,?,?)",
+                         (fid(), r["nome"], r.get("specializzazione"), r.get("albo"), r.get("telefono"), r.get("email")))
+            nuove += 1
+        conn.commit()
+        return {"importate": nuove, "nuove": nuove, "aggiornate": 0, "duplicati": dup}
+
+    def importa_lotti(rows: list[dict], sorgente: str) -> dict:
+        conn = db.get_db()
+        by_name = {r["nome"].lower(): dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=?", (fid(),))}
+        by_cas = {r["cas"]: dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=? AND cas IS NOT NULL", (fid(),))}
+        esistenti = chiavi_esistenti("lotti")
+        farmacista = g.user["ruolo"] in ("titolare", "farmacista")
+        nuove = dup = senza_sostanza = 0
+        mancanti: list = []
+        seen: set = set()
+        for r in rows:
+            ident = (r.get("sostanza") or "").strip()
+            s = (by_cas.get(ident) if ident else None) or by_name.get(ident.lower())
+            if not s:
+                senza_sostanza += 1
+                if ident and ident not in mancanti:
+                    mancanti.append(ident)
+                continue
+            key = importer.dedupe_key(r, "lotti")
+            if key in esistenti or key in seen:
+                dup += 1
+                continue
+            seen.add(key)
+            qta = r.get("quantita") or 0
+            conn.execute("INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua, "
+                         "stato, esito, controlli, data_accettazione, operatore_accettazione) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                         (fid(), s["id"], r["lotto"], r.get("fornitore"), r.get("scadenza"), qta, qta,
+                          "A" if farmacista else "Q", "conforme" if farmacista else None,
+                          f"Importato da {sorgente}" if farmacista else None,
+                          date.today().isoformat() if farmacista else None, g.user["nome"] if farmacista else None))
+            nuove += 1
+        if nuove:
+            import schema_magazzino as _sm
+            _sm.numera_lotti(conn, fid())
+            _sm.aggiorna_stati(conn, fid())
+        conn.commit()
+        return {"importate": nuove, "nuove": nuove, "aggiornate": 0, "duplicati": dup,
+                "senza_sostanza": senza_sostanza, "mancanti": mancanti[:20]}
+
+    # ruoli ammessi per tipo: prezzi/onorari/contenitori solo titolare; anagrafiche/registro anche farmacista
+    RUOLI_IMPORT = {"preparazioni": ("titolare", "farmacista"), "pazienti": ("titolare", "farmacista"),
+                    "medici": ("titolare", "farmacista"), "lotti": ("titolare", "farmacista"),
+                    "sostanze": ("titolare", "farmacista", "collaboratore"), "onorari": ("titolare",),
+                    "contenitori": ("titolare",)}
+    IMPORT_EXECUTORS = {"onorari": importa_onorari, "contenitori": importa_contenitori, "pazienti": importa_pazienti,
+                        "medici": importa_medici, "lotti": importa_lotti}
+    # ordine di importazione del pacchetto: prima le sostanze (i lotti vi si agganciano), poi tariffa e anagrafiche
+    BUNDLE_ORDINE = ["sostanze", "lotti", "onorari", "contenitori", "pazienti", "medici", "preparazioni"]
+    BUNDLE_TABELLE = {"sostanze": "sostanze", "lotti": "lotti", "onorari": "forme", "contenitori": "contenitori",
+                      "pazienti": "pazienti", "medici": "medici", "preparazioni": "preparazioni"}
+
+    def _esegui_kind(kind: str, rows: list[dict], sorgente: str, filename: str, modalita: str = "listino") -> dict:
+        if kind == "preparazioni":
+            return importa_preparazioni(rows, sorgente)
+        if kind == "sostanze":
+            return importa_sostanze(rows, modalita, filename, fonte=f"import:{sorgente}")
+        return IMPORT_EXECUTORS[kind](rows, sorgente)
+
+    @app.post("/api/import/bundle/analizza")
+    @role_required("titolare")
+    def api_import_bundle_analizza():
+        f = request.files.get("file")
+        if not f or not f.filename:
+            return jsonify({"errore": "Seleziona il pacchetto migrazione-giulbe.zip"}), 400
+        data = f.read()
+        try:
+            entries = importer.read_bundle(data)
+        except ValueError as e:
+            return jsonify({"errore": str(e)}), 422
+        token = uuid.uuid4().hex
+        with open(os.path.join(app.config["TMP_DIR"], f"{fid()}_{token}.bin"), "wb") as out:
+            out.write(data)
+        session["imports"] = dict(list({**session.get("imports", {}), token: f.filename[:120]}.items())[-5:])
+        files, totali = [], {}
+        for e in entries:
+            info = {"filename": e["filename"], "kind": e["kind"], "errore": e["errore"], "totale": len(e["rows"]),
+                    "valide": 0, "scartate": 0, "duplicati": 0, "nuove": 0}
+            if e["kind"]:
+                norm = importer.normalize(e["rows"], e["mapping"], e["kind"])
+                esist = chiavi_esistenti(e["kind"])
+                dup = sum(1 for r in norm["rows"] if importer.dedupe_key(r, e["kind"]) in esist)
+                info.update(valide=len(norm["rows"]), scartate=norm["skipped"], duplicati=dup, nuove=len(norm["rows"]) - dup)
+                totali[e["kind"]] = totali.get(e["kind"], 0) + info["nuove"]
+            files.append(info)
+        return jsonify({"token": token, "filename": f.filename, "files": files, "totali": totali})
+
+    @app.post("/api/import/bundle/esegui")
+    @role_required("titolare")
+    def api_import_bundle_esegui():
+        p = request.get_json(force=True) or {}
+        data, filename = _carica_import(p.get("token"))
+        if data is None:
+            return jsonify({"errore": "Pacchetto scaduto: ricaricalo"}), 410
+        try:
+            entries = importer.read_bundle(data)
+        except ValueError as e:
+            return jsonify({"errore": str(e)}), 422
+        conn = db.get_db()
+        snap = {"max": {}, "dati_demo": parametri().get("dati_demo", "1")}
+        for tab in set(BUNDLE_TABELLE.values()):
+            row = conn.execute(f"SELECT MAX(id) m FROM {tab} WHERE farmacia_id=?", (fid(),)).fetchone()
+            snap["max"][tab] = (row["m"] if row and row["m"] is not None else 0)
+        per_kind = {}
+        for e in entries:
+            if e["kind"]:
+                per_kind.setdefault(e["kind"], []).append(e)
+        riepilogo, dettaglio = {}, []
+        for kind in BUNDLE_ORDINE:
+            for e in per_kind.get(kind, []):
+                norm = importer.normalize(e["rows"], e["mapping"], kind)
+                res = _esegui_kind(kind, norm["rows"], e["sorgente"] or "generico", e["filename"])
+                res["scartate"] = norm["skipped"]
+                dettaglio.append({"filename": e["filename"], "kind": kind, **res})
+                agg = riepilogo.setdefault(kind, {"nuove": 0, "aggiornate": 0, "duplicati": 0})
+                agg["nuove"] += res.get("nuove", 0)
+                agg["aggiornate"] += res.get("aggiornate", 0)
+                agg["duplicati"] += res.get("duplicati", 0)
+        tot_nuove = sum(a["nuove"] for a in riepilogo.values())
+        vid = db.ex("INSERT INTO versioni_dati (farmacia_id, tipo, versione, fonte, righe, nuove, aggiornate, snapshot_json, operatore_id) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), "bundle", datetime.now().strftime("%Y.%m.%d-%H%M"), f"pacchetto:{filename}",
+                                                   sum(len(e["rows"]) for e in entries), tot_nuove,
+                                                   sum(a["aggiornate"] for a in riepilogo.values()), json.dumps(snap), g.user["id"]))
+        db.ex("INSERT INTO import_jobs (farmacia_id, tipo, sorgente, filename, righe, importate, duplicati, scartate, operatore_id) "
+              "VALUES (?,?,?,?,?,?,?,?,?)", (fid(), "bundle", "pacchetto", filename, sum(len(e["rows"]) for e in entries), tot_nuove,
+                                            sum(a["duplicati"] for a in riepilogo.values()), sum(d.get("scartate", 0) for d in dettaglio), g.user["id"]))
+        db.audit(fid(), g.user["id"], "import pacchetto", "import", vid, {"file": filename, "riepilogo": riepilogo})
+        try:
+            os.remove(os.path.join(app.config["TMP_DIR"], f"{fid()}_{p['token']}.bin"))
+        except OSError:
+            pass
+        session["imports"] = {k: v for k, v in session.get("imports", {}).items() if k != p["token"]}
+        return jsonify({"riepilogo": riepilogo, "dettaglio": dettaglio, "versione_id": vid,
+                        "non_riconosciuti": [e["filename"] for e in entries if not e["kind"]]})
 
     # ----------------------------------------------------------- template etichette
     @app.get("/app/etichette")

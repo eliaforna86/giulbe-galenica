@@ -1,0 +1,22 @@
+name: Strumento migrazione (exe)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa dipendenze
+        run: py -m pip install firebird-driver pyinstaller
+      - name: Compila exe
+        run: py -m PyInstaller --onefile --name migrazione-giulbe strumento-migrazione/dump_magistra.py
+      - name: Pubblica artefatto
+        uses: actions/upload-artifact@v4
+        with:
+          name: migrazione-giulbe-exe
+          path: dist/migrazione-giulbe.exe

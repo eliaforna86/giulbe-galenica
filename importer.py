@@ -16,12 +16,27 @@ from __future__ import annotations
 import csv
 import difflib
 import io
+import json
 import re
 import unicodedata
+import zipfile
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
 MAX_ROWS = 50_000
+MAX_BUNDLE_FILES = 200
+MAX_BUNDLE_UNCOMPRESSED = 200 * 1024 * 1024  # 200 MB totali decompressi
+
+# Campi "firma" che identificano con sicurezza un tipo di file (per detect_kind).
+_KIND_SIGNATURE: dict[str, set[str]] = {
+    "preparazioni": {"numero", "paziente", "medico", "composizione", "posologia", "forma"},
+    "sostanze": {"cas", "prezzo_grammo", "densita", "pericolosa", "stupefacente", "scadenza_lotto"},
+    "onorari": {"onorario_base", "quantita_base", "quantita_incremento", "incremento", "recipiente"},
+    "contenitori": {"capienza", "tipo"},
+    "pazienti": {"codice_fiscale"},
+    "medici": {"specializzazione", "albo"},
+    "lotti": {"sostanza", "lotto"},
+}
 
 TARGET_FIELDS: dict[str, list[tuple[str, str]]] = {
     "preparazioni": [
@@ -35,12 +50,38 @@ TARGET_FIELDS: dict[str, list[tuple[str, str]]] = {
     ],
     "sostanze": [
         ("nome", "Nome sostanza"), ("cas", "CAS"), ("prezzo_grammo", "Prezzo €/g"),
-        ("unita", "Unità"), ("fornitore", "Fornitore"), ("lotto", "Lotto"),
+        ("unita", "Unità"), ("densita", "Densità (g/ml)"), ("fornitore", "Fornitore"), ("lotto", "Lotto"),
         ("scadenza_lotto", "Scadenza lotto"), ("quantita", "Giacenza"),
         ("pericolosa", "Pericolosa (sì/no)"), ("stupefacente", "Tabella stupefacenti"),
     ],
+    "onorari": [
+        ("codice", "Codice"), ("nome", "Forma farmaceutica"), ("unita", "Unità"),
+        ("quantita_base", "Quantità base"), ("onorario_base", "Onorario base €"),
+        ("quantita_incremento", "Quantità incremento"), ("incremento", "Incremento €"),
+        ("recipiente", "Recipiente €"), ("validita_giorni", "Validità (giorni)"), ("uso", "Uso"),
+    ],
+    "contenitori": [
+        ("nome", "Nome contenitore"), ("tipo", "Tipo"), ("capienza", "Capienza"),
+        ("unita", "Unità"), ("prezzo", "Prezzo €"), ("fornitore", "Fornitore"),
+    ],
+    "pazienti": [
+        ("nome", "Nome e cognome"), ("codice_fiscale", "Codice fiscale"),
+        ("telefono", "Telefono"), ("email", "Email"), ("note", "Note"),
+    ],
+    "medici": [
+        ("nome", "Nome e cognome"), ("specializzazione", "Specializzazione"),
+        ("albo", "N. iscrizione albo"), ("telefono", "Telefono"), ("email", "Email"),
+    ],
+    "lotti": [
+        ("sostanza", "Sostanza (nome o CAS)"), ("lotto", "Lotto"), ("scadenza", "Scadenza"),
+        ("quantita", "Quantità"), ("fornitore", "Fornitore"),
+    ],
 }
-REQUIRED: dict[str, list[str]] = {"preparazioni": ["nome"], "sostanze": ["nome"]}
+REQUIRED: dict[str, list[str]] = {
+    "preparazioni": ["nome"], "sostanze": ["nome"], "onorari": ["nome"],
+    "contenitori": ["nome"], "pazienti": ["nome"], "medici": ["nome"],
+    "lotti": ["sostanza", "lotto"],
+}
 
 # Alias plausibili (NON ufficiali) per sorgente -> tipo -> campo.
 PRESETS: dict[str, dict[str, dict[str, list[str]]]] = {
@@ -67,12 +108,55 @@ PRESETS: dict[str, dict[str, dict[str, list[str]]]] = {
             "cas": ["Cod. CAS"],
             "prezzo_grammo": ["Costo/g", "Costo al grammo"],
             "unita": ["U.M. Mag."],
+            "densita": ["Densità Mag.", "Peso Specifico"],
             "fornitore": ["Fornitore Abituale"],
             "lotto": ["N. Lotto"],
             "scadenza_lotto": ["Scad. Lotto"],
             "quantita": ["Giacenza Attuale", "Q.tà Mag."],
             "pericolosa": ["Pericolosa", "Frasi H"],
             "stupefacente": ["Tab. Stupefacenti", "Tabella DPR 309"],
+        },
+        # Alias plausibili (NON ufficiali) per le anagrafiche/tariffa di Magistra.
+        "onorari": {
+            "codice": ["Cod. Forma", "Sigla Forma"],
+            "nome": ["Forma Farmaceutica", "Descrizione Forma"],
+            "unita": ["U.M. Forma"],
+            "quantita_base": ["Q.tà Base", "Quantità di Riferimento"],
+            "onorario_base": ["Onorario Base", "Tariffa Base"],
+            "quantita_incremento": ["Q.tà Incremento"],
+            "incremento": ["Onorario Incremento", "Incremento Tariffa"],
+            "recipiente": ["Recipiente", "Costo Recipiente"],
+            "validita_giorni": ["Validità gg", "Giorni Validità"],
+            "uso": ["Via di Somministrazione", "Uso"],
+        },
+        "contenitori": {
+            "nome": ["Descrizione Contenitore", "Recipiente"],
+            "tipo": ["Tipo Contenitore"],
+            "capienza": ["Capacità", "Capienza"],
+            "unita": ["U.M. Contenitore"],
+            "prezzo": ["Prezzo Contenitore", "Costo Recipiente"],
+            "fornitore": ["Fornitore Contenitore"],
+        },
+        "pazienti": {
+            "nome": ["Nominativo Cliente", "Cliente", "Ragione Sociale"],
+            "codice_fiscale": ["Codice Fiscale", "Cod. Fiscale", "C.F."],
+            "telefono": ["Telefono Cliente", "Recapito"],
+            "email": ["Email Cliente", "E-mail"],
+            "note": ["Annotazioni Cliente", "Note Cliente"],
+        },
+        "medici": {
+            "nome": ["Medico", "Nominativo Medico", "Dr. Prescrittore"],
+            "specializzazione": ["Specializzazione", "Branca"],
+            "albo": ["N. Albo", "Iscrizione Albo", "Ordine"],
+            "telefono": ["Telefono Medico"],
+            "email": ["Email Medico"],
+        },
+        "lotti": {
+            "sostanza": ["Materia Prima", "Descrizione Materia Prima", "Cod. CAS"],
+            "lotto": ["N. Lotto", "Lotto Fornitore"],
+            "scadenza": ["Scad. Lotto", "Scadenza"],
+            "quantita": ["Q.tà Lotto", "Giacenza Lotto"],
+            "fornitore": ["Fornitore Abituale", "Ditta"],
         },
     },
     "h2o": {
@@ -130,12 +214,54 @@ _GENERIC_EXTRA: dict[str, dict[str, list[str]]] = {
         "cas": ["cas", "n cas", "cas number"],
         "prezzo_grammo": ["prezzo", "prezzo euro g", "prezzo g", "prezzo al grammo", "costo g"],
         "unita": ["unita", "um"],
+        "densita": ["densita", "densita g ml", "peso specifico", "densita gml"],
         "fornitore": ["fornitore", "ditta"],
         "lotto": ["lotto", "n lotto"],
         "scadenza_lotto": ["scadenza lotto", "scadenza", "scad lotto"],
         "quantita": ["giacenza", "quantita", "scorta"],
         "pericolosa": ["pericolosa", "pericoloso", "pericolosa si no"],
         "stupefacente": ["tabella stupefacenti", "stupefacente", "tabella"],
+    },
+    "onorari": {
+        "codice": ["codice", "sigla", "cod forma"],
+        "nome": ["nome", "forma", "forma farmaceutica", "descrizione forma"],
+        "unita": ["unita", "um"],
+        "quantita_base": ["quantita base", "qta base", "quantita di riferimento"],
+        "onorario_base": ["onorario base", "onorario", "tariffa base", "tariffa"],
+        "quantita_incremento": ["quantita incremento", "qta incremento"],
+        "incremento": ["incremento", "onorario incremento"],
+        "recipiente": ["recipiente", "costo recipiente"],
+        "validita_giorni": ["validita giorni", "validita gg", "giorni validita"],
+        "uso": ["uso", "via di somministrazione"],
+    },
+    "contenitori": {
+        "nome": ["nome", "contenitore", "descrizione contenitore", "recipiente"],
+        "tipo": ["tipo", "tipo contenitore"],
+        "capienza": ["capienza", "capacita", "volume"],
+        "unita": ["unita", "um", "unita capacita"],
+        "prezzo": ["prezzo", "costo", "prezzo contenitore"],
+        "fornitore": ["fornitore", "ditta"],
+    },
+    "pazienti": {
+        "nome": ["nome", "paziente", "cliente", "nominativo", "nome cognome"],
+        "codice_fiscale": ["codice fiscale", "cf", "cod fiscale"],
+        "telefono": ["telefono", "cellulare", "recapito"],
+        "email": ["email", "e mail", "posta elettronica"],
+        "note": ["note", "annotazioni", "allergie"],
+    },
+    "medici": {
+        "nome": ["nome", "medico", "prescrittore", "nominativo", "nome cognome"],
+        "specializzazione": ["specializzazione", "branca", "reparto"],
+        "albo": ["albo", "n albo", "iscrizione albo", "ordine", "iscrizione"],
+        "telefono": ["telefono", "recapito"],
+        "email": ["email", "e mail"],
+    },
+    "lotti": {
+        "sostanza": ["sostanza", "materia prima", "nome sostanza", "cas"],
+        "lotto": ["lotto", "n lotto", "numero lotto"],
+        "scadenza": ["scadenza", "scad", "data scadenza"],
+        "quantita": ["quantita", "giacenza", "qta"],
+        "fornitore": ["fornitore", "ditta", "produttore"],
     },
 }
 
@@ -149,14 +275,15 @@ def _key(text: Any) -> str:
 
 def _generic_aliases(kind: str) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
+    extra = _GENERIC_EXTRA.get(kind, {})
     for field, label in TARGET_FIELDS[kind]:
         out[field] = {_key(field), _key(label)}
-        out[field] |= {_key(a) for a in _GENERIC_EXTRA[kind].get(field, [])}
+        out[field] |= {_key(a) for a in extra.get(field, [])}
     return out
 
 
 def _preset_aliases(source: str, kind: str) -> dict[str, set[str]]:
-    return {f: {_key(a) for a in al} for f, al in PRESETS[source][kind].items()}
+    return {f: {_key(a) for a in al} for f, al in PRESETS[source].get(kind, {}).items()}
 
 
 def _all_aliases(kind: str) -> dict[str, set[str]]:
@@ -575,7 +702,9 @@ def parse_composizione(text: Any) -> list[dict]:
 # --------------------------------------------------------------------------
 
 _DATE_FIELDS = {"data", "scadenza", "scadenza_lotto"}
-_NUM_FIELDS = {"quantita", "prezzo", "prezzo_grammo"}
+_NUM_FIELDS = {"quantita", "prezzo", "prezzo_grammo", "densita", "capienza",
+               "quantita_base", "onorario_base", "quantita_incremento", "incremento",
+               "recipiente", "validita_giorni"}
 
 
 def normalize(rows: list[dict], mapping: dict[str, str | None], kind: str) -> dict:
@@ -655,5 +784,135 @@ def dedupe_key(row: dict, kind: str) -> str:
             return f"prep|{row['anno']}|{_key(row['numero'])}"
         return "prep|{}|{}|{}".format(
             row.get("data") or "", _key(row.get("nome")), _key(row.get("paziente")))
+    if kind == "onorari":
+        base = _key(row.get("codice")) or _key(row.get("nome"))
+        return f"onor|{base}"
+    if kind == "contenitori":
+        return "cont|{}|{}".format(_key(row.get("nome")), _key(row.get("capienza")))
+    if kind == "pazienti":
+        base = _key(row.get("codice_fiscale")) or _key(row.get("nome"))
+        return f"paz|{base}"
+    if kind == "medici":
+        base = _key(row.get("albo")) or _key(row.get("nome"))
+        return f"med|{base}"
+    if kind == "lotti":
+        base = _key(row.get("sostanza"))
+        return f"lot|{base}|{_key(row.get('lotto'))}"
     base = _key(row.get("cas")) or _key(row.get("nome"))
     return f"sost|{base}|{_key(row.get('lotto'))}"
+
+
+# --------------------------------------------------------------------------
+# Riconoscimento del tipo di file e lettura pacchetto (zip)
+# --------------------------------------------------------------------------
+
+def detect_kind(headers: list[str]) -> str | None:
+    """Indovina il tipo (`sostanze`, `onorari`, `pazienti`, ...) dalle intestazioni.
+
+    Usa la mappatura proposta per ogni tipo: vince quello con piu' campi "firma"
+    riconosciuti, purche' i campi obbligatori siano abbinabili. Restituisce None
+    se nessun tipo e' plausibile (il file va saltato o indicato a mano).
+    """
+    hkeys = {_key(h) for h in headers if _key(h)}
+    if not hkeys:
+        return None
+    best: tuple[int, int, str] | None = None
+    for kind in TARGET_FIELDS:
+        mapping = suggest_mapping(headers, kind)
+        matched = {f for f, h in mapping.items() if h}
+        if any(r not in matched for r in REQUIRED[kind]):
+            continue
+        sig = len(matched & _KIND_SIGNATURE.get(kind, set()))
+        score = (sig, len(matched), kind)
+        if best is None or score > best:
+            best = score
+    if best is None:
+        return None
+    # serve almeno un campo-firma oppure una corrispondenza non banale
+    if best[0] == 0 and best[1] < 2:
+        return None
+    return best[2]
+
+
+def _safe_members(zf: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
+    out, totale = [], 0
+    for info in zf.infolist():
+        name = info.filename
+        if info.is_dir() or name.startswith("__MACOSX/") or "/." in ("/" + name):
+            continue
+        base = name.rsplit("/", 1)[-1]
+        if not base or base.startswith("."):
+            continue
+        totale += info.file_size
+        if totale > MAX_BUNDLE_UNCOMPRESSED:
+            raise ValueError("Pacchetto troppo grande una volta decompresso (oltre 200 MB).")
+        out.append(info)
+        if len(out) > MAX_BUNDLE_FILES:
+            raise ValueError(f"Il pacchetto contiene troppi file (oltre {MAX_BUNDLE_FILES}).")
+    return out
+
+
+def _load_manifest(zf: zipfile.ZipFile) -> dict[str, str]:
+    """Legge un eventuale manifest.json: {"files":[{"name":..,"kind":..}]} o {nome: kind}."""
+    name = next((n for n in zf.namelist() if n.rsplit("/", 1)[-1].lower() == "manifest.json"), None)
+    if not name:
+        return {}
+    try:
+        data = json.loads(_decode(zf.read(name)))
+    except (ValueError, OSError):
+        return {}
+    out: dict[str, str] = {}
+    if isinstance(data, dict) and isinstance(data.get("files"), list):
+        for item in data["files"]:
+            if isinstance(item, dict) and item.get("name") and isinstance(item.get("kind"), str) and item["kind"] in TARGET_FIELDS:
+                out[str(item["name"]).rsplit("/", 1)[-1].lower()] = item["kind"]
+    elif isinstance(data, dict):
+        for k, v in data.items():
+            if isinstance(v, str) and v in TARGET_FIELDS:
+                out[str(k).rsplit("/", 1)[-1].lower()] = v
+    return out
+
+
+def read_bundle(zip_bytes: bytes) -> list[dict]:
+    """Apre un pacchetto .zip di CSV/XLSX e, per ogni file, propone tipo e mappatura.
+
+    Ritorna una lista di dict {filename, kind, headers, rows, mapping, sorgente, errore}.
+    Il tipo viene preso dal manifest.json (se presente) o rilevato dagli header.
+    """
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
+    except zipfile.BadZipFile as exc:
+        raise ValueError("Il file non e' un pacchetto .zip valido.") from exc
+    out: list[dict] = []
+    with zf:
+        manifest = _load_manifest(zf)
+        members = _safe_members(zf)
+        tabellari = [m for m in members
+                     if m.filename.lower().endswith((".csv", ".txt", ".xlsx", ".xlsm"))]
+        if not tabellari:
+            raise ValueError("Il pacchetto non contiene file CSV o Excel.")
+        for info in tabellari:
+            base = info.filename.rsplit("/", 1)[-1]
+            entry: dict[str, Any] = {"filename": base, "kind": None, "headers": [], "rows": [],
+                                     "mapping": {}, "sorgente": "generico", "errore": None}
+            try:
+                headers, rows = read_table(zf.read(info), base)
+            except ValueError as exc:
+                entry["errore"] = str(exc)
+                out.append(entry)
+                continue
+            if not headers:
+                entry["errore"] = "Nessuna intestazione di colonna."
+                out.append(entry)
+                continue
+            kind = manifest.get(base.lower()) or detect_kind(headers)
+            entry["headers"] = headers
+            entry["rows"] = rows
+            entry["sorgente"] = detect_source(headers)["source"]
+            if kind is None:
+                entry["errore"] = "Tipo di dati non riconosciuto: indicalo a mano."
+            else:
+                entry["kind"] = kind
+                entry["mapping"] = suggest_mapping(headers, kind)
+            out.append(entry)
+    return out

@@ -3,33 +3,99 @@
 {% block crumbs %}Banca dati / Importa{% endblock %}
 {% block content %}
 <div class="page-head"><div><p class="eyebrow">Da Magistra, H2O Professional o qualunque CSV / Excel</p><h1>Porta qui <em>il tuo archivio.</em></h1>
-<p class="sub">Esporta dal vecchio programma le preparazioni (o le materie prime) in CSV o Excel. Giulbe Galenica riconosce le colonne, ti fa confermare l'abbinamento, ti mostra l'anteprima e salta i doppioni.</p></div></div>
+<p class="sub">Prezzi delle materie prime, onorari, contenitori, pazienti, medici, lotti e preparazioni: continui a lavorare da dove eri rimasto.</p></div></div>
+
+<div class="card card-b" style="border-color:var(--blue,#2f6df6);background:#f3f7ff;color:#1b335e">
+  <b>I prezzi che importi diventano i prezzi reali della tua farmacia.</b> Appena carichi onorari e listini, l'avviso
+  «valori di esempio» sparisce e la tariffa usa i tuoi numeri: controllali pure, ma non sono più dimostrativi.</div>
+
+<div class="seg path-seg" id="vie" role="tablist" style="margin:18px 0">
+  <label><input type="radio" name="via" value="file" checked><span>Ho un Excel / CSV</span></label>
+  <label><input type="radio" name="via" value="pacchetto"><span>Vengo da Magistra</span></label>
+  <label><input type="radio" name="via" value="richiedi"><span>Richiedi i tuoi dati</span></label>
+</div>
+
+<!-- ======================================================= VIA 1 · file singolo -->
+<div id="via-file">
 <div class="steps" id="steps"><div class="on"><b>1</b>File</div><div><b>2</b>Colonne</div><div><b>3</b>Anteprima</div><div><b>4</b>Fatto</div></div>
 
 <section id="s1" class="stack">
-  <div class="card card-b row" style="gap:16px"><span class="muted">Cosa importi?</span>
-    <div class="seg" role="radiogroup"><label><input type="radio" name="kind" value="preparazioni" {{ 'checked' if modo != 'sostanze' }}><span>Registro preparazioni</span></label><label><input type="radio" name="kind" value="sostanze" {{ 'checked' if modo == 'sostanze' }}><span>Materie prime / listino</span></label></div>
-    <span id="modalita-box" class="row" {{ 'hidden' if modo != 'sostanze' }}><span class="muted">·</span><label class="check"><input type="checkbox" id="magazzino"> Carica anche lotti e giacenze</label></span>
+  <div class="card card-b stack" style="gap:12px"><span class="muted">Cosa importi?</span>
+    <div class="seg wrap" role="radiogroup">
+      <label><input type="radio" name="kind" value="preparazioni" {{ 'checked' if modo == 'preparazioni' or modo not in campi }}><span>Registro preparazioni</span></label>
+      <label><input type="radio" name="kind" value="sostanze" {{ 'checked' if modo == 'sostanze' }}><span>Materie prime / listino</span></label>
+      <label><input type="radio" name="kind" value="onorari" {{ 'checked' if modo == 'onorari' }}><span>Onorari (tariffa)</span></label>
+      <label><input type="radio" name="kind" value="contenitori" {{ 'checked' if modo == 'contenitori' }}><span>Contenitori</span></label>
+      <label><input type="radio" name="kind" value="pazienti" {{ 'checked' if modo == 'pazienti' }}><span>Pazienti</span></label>
+      <label><input type="radio" name="kind" value="medici" {{ 'checked' if modo == 'medici' }}><span>Medici</span></label>
+      <label><input type="radio" name="kind" value="lotti" {{ 'checked' if modo == 'lotti' }}><span>Lotti materie prime</span></label>
+    </div>
+    <span id="modalita-box" class="row" {{ 'hidden' if modo != 'sostanze' }}><label class="check"><input type="checkbox" id="magazzino"> Carica anche lotti e giacenze</label></span>
   </div>
   <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.xlsx,.xlsm" hidden><span class="serif">Trascina qui il file</span><span class="muted">oppure clicca per sceglierlo · CSV (; , tab) o Excel .xlsx · fino a 50.000 righe</span></label>
-  <div class="card card-b muted" style="font-size:13.5px"><b style="color:var(--ink)">Come esportare dal vecchio programma.</b> In genere si trova in un menu «Esporta», «Stampa elenco» o «Salva come Excel» del registro preparazioni. Se il file ha nomi di colonna diversi da quelli che conosciamo, li abbini tu nel passo successivo: non serve un formato particolare.</div>
+  <div class="card card-b muted" style="font-size:13.5px"><b style="color:var(--ink)">Come esportare dal vecchio programma.</b> In genere c'è un menu «Esporta», «Stampa elenco» o «Salva come Excel». Se i nomi di colonna sono diversi dai nostri, li abbini tu nel passo successivo: non serve un formato particolare.</div>
 </section>
 
 <section id="s2" hidden class="stack">
   <div class="card"><div class="card-h"><h2>Abbina le colonne</h2><span class="r" id="src"></span></div>
-    <div class="card-b"><div class="map-row" style="border:0;padding-top:0"><b class="mono faint" style="font-size:11px">CAMPO DI FORMA</b><span></span><b class="mono faint" style="font-size:11px">COLONNA DEL TUO FILE</b></div><div id="map"></div></div></div>
+    <div class="card-b"><div class="map-row" style="border:0;padding-top:0"><b class="mono faint" style="font-size:11px">CAMPO DI GIULBE</b><span></span><b class="mono faint" style="font-size:11px">COLONNA DEL TUO FILE</b></div><div id="map"></div></div></div>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="back1">Indietro</button><button class="btn btn-ink" id="go-preview">Anteprima →</button></div>
 </section>
 
 <section id="s3" hidden class="stack">
   <div class="grid g4"><div class="card stat"><div class="k">Righe valide</div><div class="v" id="n-ok">0</div></div><div class="card stat"><div class="k">Doppioni</div><div class="v" id="n-dup">0</div><div class="d">già presenti: saltati</div></div><div class="card stat"><div class="k">Scartate</div><div class="v" id="n-skip">0</div><div class="d">senza campo obbligatorio</div></div><div class="card stat"><div class="k">Avvisi</div><div class="v" id="n-err">0</div><div class="d">campi non leggibili</div></div></div>
-  <div class="card"><div class="card-h"><h3>Prime righe come le vedrà Giulbe Galenica</h3></div><div class="table-wrap" id="prev"></div></div>
+  <div class="card"><div class="card-h"><h3>Prime righe come le vedrà Giulbe</h3></div><div class="table-wrap" id="prev"></div></div>
   <div class="card" id="err-card" hidden><div class="card-h"><h3>Avvisi</h3></div><div class="list" id="errs"></div></div>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="back2">Indietro</button><button class="btn btn-blue" id="go-import">{{ icon('import') }}Importa</button></div>
 </section>
 
-<section id="s4" hidden><div class="card card-b" style="text-align:center;padding:48px 20px"><span class="serif" style="font-size:44px;display:block;line-height:1">Archivio importato.</span><p class="muted" id="done-txt"></p>
+<section id="s4" hidden><div class="card card-b" style="text-align:center;padding:48px 20px"><span class="serif" style="font-size:44px;display:block;line-height:1">Importato.</span><p class="muted" id="done-txt"></p>
   <div class="row" style="justify-content:center"><a class="btn" href="{{ url_for('import_view') }}">Importa un altro file</a><a class="btn btn-ink" id="done-link" href="{{ url_for('preparazioni') }}">Apri il registro</a></div></div></section>
+</div>
+
+<!-- ======================================================= VIA 2 · pacchetto Magistra -->
+<div id="via-pacchetto" hidden>
+  <div class="card card-b stack" style="gap:14px">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+      <h2 style="margin:0">Migra tutto in un colpo solo</h2>
+      <span class="tag" data-beta style="background:#fff3e0;color:#9a5b00;border:1px solid #f0c889"><span class="dot" style="background:#e08a00"></span>BETA · in validazione</span>
+    </div>
+    <p class="muted" style="margin:0">Il file di Magistra sul tuo computer è cifrato e noi non possiamo leggerlo da qui. Lo strumento Giulbe, da eseguire sul PC dove c'è il gestionale, esporta i tuoi dati in chiaro dentro un pacchetto <b>migrazione-giulbe.zip</b> che poi carichi qui.</p>
+    <ol class="steps-num" style="margin:0;padding-left:18px;line-height:1.8">
+      <li><b>Scarica lo strumento</b> qui sotto sul PC dove è installato Magistra.</li>
+      <li><b>Doppio clic</b> sullo strumento: crea un file <span class="mono">migrazione-giulbe.zip</span> sul desktop.</li>
+      <li><b>Carica qui</b> quel pacchetto: ti mostriamo quanti dati contiene e confermi tu.</li>
+    </ol>
+    <div class="row"><a class="btn" id="dl-strumento" data-beta href="{{ url_for('strumento_migrazione') }}" download>{{ icon('import') }}Scarica lo strumento (BETA)</a>
+      <span class="faint" style="font-size:12.5px">In validazione: provalo e segnalaci com'è andata prima di usarlo sull'archivio definitivo.</span></div>
+  </div>
+
+  <label class="drop" id="drop-zip" style="margin-top:16px"><input type="file" id="file-zip" accept=".zip" hidden><span class="serif">Trascina qui migrazione-giulbe.zip</span><span class="muted">oppure clicca per sceglierlo · un unico pacchetto .zip</span></label>
+
+  <section id="bundle-res" hidden class="stack" style="margin-top:16px">
+    <div class="card"><div class="card-h"><h3>Cosa contiene il pacchetto</h3><span class="r muted" id="bundle-file"></span></div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>File</th><th>Dati</th><th class="r">Righe</th><th class="r">Nuovi</th><th class="r">Già presenti</th><th></th></tr></thead><tbody id="bundle-rows"></tbody></table></div></div>
+    <div class="card card-b" style="background:#f3f7ff;border-color:#bcd0ff;color:#1b335e">I prezzi contenuti nel pacchetto diventano i prezzi reali della farmacia. Potrai annullare l'intera importazione da <b>Aggiornamenti</b>.</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn btn-blue" id="go-bundle">{{ icon('import') }}Importa tutto il pacchetto</button></div>
+  </section>
+
+  <section id="bundle-done" hidden><div class="card card-b" style="text-align:center;padding:40px 20px"><span class="serif" style="font-size:40px;display:block;line-height:1">Archivio migrato.</span><p class="muted" id="bundle-done-txt"></p>
+    <div class="row" style="justify-content:center"><a class="btn btn-ink" href="{{ url_for('aggiornamenti') }}">Vai agli aggiornamenti</a></div></div></section>
+</div>
+
+<!-- ======================================================= VIA 3 · richiedi i dati -->
+<div id="via-richiedi" hidden>
+  <div class="card card-b stack" style="gap:12px">
+    <h2 style="margin:0">I dati sono tuoi: puoi chiederli</h2>
+    <p class="muted" style="margin:0">L'archivio della tua farmacia (preparazioni, anagrafiche, listini) ti appartiene. Se non riesci a esportarlo da solo, hai diritto di riceverlo dal fornitore del gestionale in un formato leggibile e riutilizzabile (portabilità dei dati).</p>
+    <ul style="margin:0;padding-left:18px;line-height:1.8">
+      <li>Scrivi all'assistenza del tuo software chiedendo <b>l'esportazione completa in CSV o Excel</b> dei tuoi dati.</li>
+      <li>Indica che ti servono: registro preparazioni, materie prime con prezzi, onorari/tariffa, contenitori, pazienti, medici e lotti.</li>
+      <li>Ricevuti i file, torna qui su «Ho un Excel / CSV» (uno per volta) o chiedici una mano a comporre il pacchetto.</li>
+    </ul>
+    <p class="faint" style="margin:0;font-size:12.5px">Se preferisci, inoltraci i file e li prepariamo noi per l'importazione.</p>
+  </div>
+</div>
 
 {% if jobs %}<section class="card" style="margin-top:22px"><div class="card-h"><h3>Import recenti</h3></div><div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>File</th><th>Tipo</th><th>Sorgente</th><th class="r">Righe</th><th class="r">Importate</th><th class="r">Doppioni</th><th class="r">Scartate</th><th>Operatore</th></tr></thead><tbody>
 {% for j in jobs %}<tr><td class="n">{{ j.created_at[:16] }}</td><td>{{ j.filename }}</td><td>{{ j.tipo }}</td><td>{{ j.sorgente }}</td><td class="r num">{{ j.righe }}</td><td class="r num">{{ j.importate }}</td><td class="r num">{{ j.duplicati }}</td><td class="r num">{{ j.scartate }}</td><td class="muted">{{ j.operatore }}</td></tr>{% endfor %}
@@ -37,5 +103,5 @@
 {% endblock %}
 {% block scripts %}
 <script>window.__IMP = {{ {'campi': campi, 'required': required}|tojson }};</script>
-<script src="{{ url_for('static', filename='js/import.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/import.js') }}?v=5"></script>
 {% endblock %}
