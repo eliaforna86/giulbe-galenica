@@ -3,6 +3,9 @@ name: Strumento migrazione (exe)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -20,3 +23,13 @@ jobs:
         with:
           name: migrazione-giulbe-exe
           path: dist/migrazione-giulbe.exe
+      - name: Deposita l'exe nel repo (servito da Giulbe)
+        shell: bash
+        run: |
+          mkdir -p static/download
+          cp dist/migrazione-giulbe.exe static/download/migrazione-giulbe.exe
+          git config user.name "giulbe-ci"
+          git config user.email "ci@giulbe.local"
+          git add -f static/download/migrazione-giulbe.exe
+          git commit -m "CI: build strumento-migrazione exe" || echo "nessuna modifica"
+          git push origin HEAD:main

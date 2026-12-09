@@ -1377,7 +1377,15 @@ def register(app: Flask) -> None:
     @login_required
     def strumento_migrazione():
         # Strumento di migrazione (BETA, in validazione): dumper Firebird→zip di CSV da eseguire sul PC del gestionale.
-        base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strumento-migrazione")
+        root = os.path.dirname(os.path.abspath(__file__))
+        # Se è presente l'eseguibile Windows compilato, servilo (doppio clic, nessuna installazione).
+        exe = os.path.join(root, "static", "download", "migrazione-giulbe.exe")
+        if os.path.exists(exe):
+            with open(exe, "rb") as fh:
+                data = fh.read()
+            return Response(data, mimetype="application/vnd.microsoft.portable-executable",
+                            headers={"Content-Disposition": "attachment; filename=migrazione-giulbe.exe"})
+        base = os.path.join(root, "strumento-migrazione")
         wanted = ["dump_magistra.py", "README-cliente.txt", "COME-COSTRUIRE-EXE.md"]
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
