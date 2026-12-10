@@ -43,7 +43,7 @@ import os
 import sys
 import zipfile
 
-VERSIONE = "0.9.7-beta"
+VERSIONE = "0.9.8-beta"
 OUTPUT_ZIP = "migrazione-giulbe.zip"
 # Cartella da cui è stato lanciato: lì scriviamo lo zip (prima di spostarci nel motore).
 START_DIR = os.getcwd()

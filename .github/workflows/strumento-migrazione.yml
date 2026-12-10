@@ -14,10 +14,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          architecture: "x86"   # 32 bit: deve caricare il fbclient.dll a 32 bit di Magistra
       - name: Installa dipendenze
-        run: py -m pip install fdb pyinstaller
-      - name: Compila exe
-        run: py -m PyInstaller --onefile --name migrazione-giulbe --hidden-import fdb --collect-submodules fdb strumento-migrazione/dump_magistra.py
+        run: python -m pip install fdb pyinstaller
+      - name: Compila exe (32 bit)
+        run: python -m PyInstaller --onefile --name migrazione-giulbe --hidden-import fdb --collect-submodules fdb strumento-migrazione/dump_magistra.py
       - name: Pubblica artefatto
         uses: actions/upload-artifact@v4
         with:
