@@ -43,7 +43,7 @@ import os
 import sys
 import zipfile
 
-VERSIONE = "0.9.6-beta"
+VERSIONE = "0.9.7-beta"
 OUTPUT_ZIP = "migrazione-giulbe.zip"
 # Cartella da cui è stato lanciato: lì scriviamo lo zip (prima di spostarci nel motore).
 START_DIR = os.getcwd()
@@ -114,9 +114,34 @@ def _prepara_motore(engine_dir: str):
         pass
 
 
+def _precarica_dipendenze(engine_dir: str):
+    """Pre-carica le DLL del motore con ricerca 'alterata' così fbclient trova le sue
+    dipendenze nella propria cartella (necessario su Python 3.8+ e in modalità frozen)."""
+    import ctypes
+    LOAD_WITH_ALTERED_SEARCH_PATH = 0x00000008
+    deps = [
+        "msvcr100.dll", "msvcp100.dll", "msvcr120.dll",
+        "icudt52.dll", "icuuc52.dll", "icuin52.dll",
+        "libcrypto-1_1.dll", "libssl-1_1.dll", "ib_util.dll",
+    ]
+    for d in deps:
+        p = os.path.join(engine_dir, d)
+        if os.path.exists(p):
+            try:
+                ctypes.WinDLL(p, winmode=LOAD_WITH_ALTERED_SEARCH_PATH)
+            except Exception:
+                pass
+    fbclient = os.path.join(engine_dir, "fbclient.dll")
+    try:
+        ctypes.WinDLL(fbclient, winmode=LOAD_WITH_ALTERED_SEARCH_PATH)
+    except Exception:
+        pass
+
+
 def _connetti(engine_dir: str, database: str):
     """Connessione embedded al database cifrato usando il motore di Magistra."""
     import fdb
+    _precarica_dipendenze(engine_dir)
     fbclient = os.path.join(engine_dir, "fbclient.dll")
     # Carica ESATTAMENTE il client di Magistra (quello col plugin della chiave).
     fdb.load_api(fbclient)
