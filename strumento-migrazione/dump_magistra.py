@@ -43,8 +43,10 @@ import os
 import sys
 import zipfile
 
-VERSIONE = "0.9.5-beta"
+VERSIONE = "0.9.6-beta"
 OUTPUT_ZIP = "migrazione-giulbe.zip"
+# Cartella da cui è stato lanciato: lì scriviamo lo zip (prima di spostarci nel motore).
+START_DIR = os.getcwd()
 
 # Percorsi tipici dell'installazione Magistra 3 (Galeno Sistemi).
 RADICI_GALENO = [
@@ -93,24 +95,34 @@ def _trova_installazione(engine_arg, db_arg):
 
 
 def _prepara_motore(engine_dir: str):
-    """Fa in modo che fbclient carichi il motore, i plugin e la chiave di Magistra."""
+    """Fa in modo che fbclient carichi il motore, i plugin e la chiave di Magistra.
+
+    La chiave è far trovare a fbclient.dll le sue DLL vicine (icu, libcrypto,
+    msvcr, plugin keyholder/DbCrypt): per questo ci spostiamo DENTRO la cartella
+    del motore (CWD) e la aggiungiamo alla ricerca DLL. Lo zip verrà comunque
+    scritto in START_DIR.
+    """
     os.environ["FIREBIRD"] = engine_dir
-    # Aggiungi la cartella del motore alla ricerca DLL (icu, libcrypto, keyholder...).
     try:
         os.add_dll_directory(engine_dir)  # Python 3.8+ Windows
     except Exception:
         pass
     os.environ["PATH"] = engine_dir + os.pathsep + os.environ.get("PATH", "")
+    try:
+        os.chdir(engine_dir)  # così le dipendenze di fbclient.dll si risolvono dalla CWD
+    except Exception:
+        pass
 
 
 def _connetti(engine_dir: str, database: str):
     """Connessione embedded al database cifrato usando il motore di Magistra."""
-    import firebird.driver as fb
-    from firebird.driver import driver_config
+    import fdb
     fbclient = os.path.join(engine_dir, "fbclient.dll")
-    driver_config.fb_client_library.value = fbclient
-    # DSN senza host = embedded. L'utente SYSDBA in embedded è fidato (nessuna password reale).
-    return fb.connect(database, user="SYSDBA", charset="WIN1252")
+    # Carica ESATTAMENTE il client di Magistra (quello col plugin della chiave).
+    fdb.load_api(fbclient)
+    # host=None + database = connessione embedded (locale). In embedded SYSDBA è fidato.
+    return fdb.connect(database=database, user="SYSDBA", password="masterkey",
+                       charset="WIN1252")
 
 
 def _tabelle(cur) -> list[str]:
@@ -184,10 +196,11 @@ def esporta(engine_dir, database, solo_diagnostica=False) -> int:
     manifest = {"strumento": "giulbe-migrazione", "versione": VERSIONE,
                 "generato": _dt.datetime.now().isoformat(timespec="seconds"),
                 "database": os.path.basename(database), "tabelle": []}
-    tmp = "giulbe_export_tmp"
+    zip_path = os.path.join(START_DIR, OUTPUT_ZIP)
+    tmp = os.path.join(START_DIR, "giulbe_export_tmp")
     os.makedirs(tmp, exist_ok=True)
     totale = 0
-    with zipfile.ZipFile(OUTPUT_ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for t in tabelle:
             try:
                 cur.execute(f"SELECT * FROM {_q(t)}")
@@ -223,7 +236,7 @@ def esporta(engine_dir, database, solo_diagnostica=False) -> int:
         pass
     _log("")
     _log(f"FATTO. {len(manifest['tabelle'])} tabelle, {totale} righe in tutto.")
-    _log(f"File creato: {os.path.abspath(OUTPUT_ZIP)}")
+    _log(f"File creato: {zip_path}")
     _log("Ora carica questo file nella sezione «Importa archivio» di Giulbe.")
     return 0
 

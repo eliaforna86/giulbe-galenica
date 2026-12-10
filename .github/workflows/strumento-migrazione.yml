@@ -15,9 +15,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Installa dipendenze
-        run: py -m pip install firebird-driver pyinstaller
+        run: py -m pip install fdb pyinstaller
       - name: Compila exe
-        run: py -m PyInstaller --onefile --name migrazione-giulbe strumento-migrazione/dump_magistra.py
+        run: py -m PyInstaller --onefile --name migrazione-giulbe --hidden-import fdb --collect-submodules fdb strumento-migrazione/dump_magistra.py
       - name: Pubblica artefatto
         uses: actions/upload-artifact@v4
         with:
