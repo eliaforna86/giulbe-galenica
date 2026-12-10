@@ -1,296 +1,258 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Strumento di migrazione Giulbe — estrattore generico per database Firebird.
+Strumento di migrazione Giulbe — estrattore per Magistra 3 (Galeno Sistemi).
 
-A COSA SERVE
-------------
-Gira sul PC dove è installato il gestionale galenico (Magistra o altri che usano
-Firebird). Su quel PC il database è leggibile in chiaro, perché la chiave di
-cifratura e il plugin sono già presenti e caricati dal motore del gestionale.
-Lo strumento si collega al database ATTIVO, legge tutte le tabelle dell'utente e
-le salva in un unico archivio `migrazione-giulbe.zip` (un CSV per tabella + un
-manifest.json). Quell'archivio si carica poi nella sezione «Importa archivio» di
-Giulbe, che riconosce i dati (prezzi materie prime, onorari, contenitori,
-pazienti, medici, lotti, preparazioni) e li importa.
+COME FUNZIONA
+-------------
+Magistra 3 tiene i dati in un database Firebird 3 CIFRATO
+(`...\\Magistra3\\data\\MAGISTRA.FDB`). La chiave di cifratura è sul PC e viene
+fornita automaticamente dal motore Firebird di Magistra (plugin KeyHolder):
+infatti Magistra apre il database senza chiedere nulla.
 
-PRINCIPI
---------
-- Sola lettura. Non scrive e non modifica nulla nel gestionale.
-- Schema-agnostico: non deve conoscere in anticipo i nomi delle tabelle; le
-  scopre da RDB$RELATIONS e scarica tutte le tabelle utente.
-- Nessun aggiramento della cifratura: usa il motore Firebird GIÀ presente sul PC,
-  che decifra da sé. Se non riesce a leggere in chiaro, lo dice e si ferma.
+Questo strumento usa **lo stesso motore Firebird di Magistra** (la cartella
+`...\\Magistra3\\bin\\firebird3`) per aprire il database in modalità *embedded*
+(locale, senza server e senza password). Così ottiene i dati **già decifrati**,
+li legge in sola lettura e li salva in `migrazione-giulbe.zip` (un CSV per
+tabella + manifest.json), pronto per la sezione «Importa archivio» di Giulbe.
 
-STATO: BETA — da validare una volta su un gestionale reale prima della
-distribuzione ai clienti (vedi README-cliente.txt).
+IMPORTANTE
+----------
+- Sola lettura: non modifica né cancella nulla.
+- **Chiudi Magistra prima di avviarlo**: in modalità embedded il database dev'essere
+  libero. Se Magistra è aperto, il file è occupato e la lettura non parte.
+- Non aggira nessuna protezione: usa il motore e la chiave già presenti sul PC,
+  come fa Magistra stesso.
 
 USO
 ---
-    python dump_magistra.py                 # modalità guidata (chiede ciò che serve)
-    python dump_magistra.py --database "localhost:C:\\...\\MAGISTRA.FDB" \\
-        --user SYSDBA --password masterkey  # modalità esplicita
-    python dump_magistra.py --diagnostica   # solo diagnosi, non esporta
+    migrazione-giulbe.exe                      # automatico
+    migrazione-giulbe.exe --engine "C:\\...\\bin\\firebird3" --database "C:\\...\\MAGISTRA.FDB"
+    migrazione-giulbe.exe --diagnostica        # prova solo la connessione
 
-Richiede il pacchetto `firebird-driver` (incluso nella versione .exe distribuita).
+STATO: BETA.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import datetime as _dt
+import glob
 import json
 import os
 import sys
 import zipfile
 
-VERSIONE = "0.9.0-beta"
+VERSIONE = "0.9.5-beta"
 OUTPUT_ZIP = "migrazione-giulbe.zip"
 
-# Tabelle di sistema / tecniche da NON esportare (oltre a tutte le RDB$/MON$).
-SALTA_PREFISSI = ("RDB$", "MON$", "SEC$", "SQLSELECT")
-
-# Credenziali di uso più comune nelle installazioni Firebird incorporate.
-# Non è "indovinare una password altrui": sono i valori predefiniti pubblici del
-# motore sul PC del cliente stesso, usati per leggere i dati della sua farmacia.
-CREDENZIALI_DEFAULT = [
-    ("SYSDBA", "masterkey"),
-    ("SYSDBA", "masterke"),
+# Percorsi tipici dell'installazione Magistra 3 (Galeno Sistemi).
+RADICI_GALENO = [
+    r"C:\Galeno Sistemi\Magistra3",
+    r"D:\Galeno Sistemi\Magistra3",
+    r"C:\Program Files (x86)\Galeno Sistemi\Magistra3",
+    r"C:\Program Files\Galeno Sistemi\Magistra3",
 ]
 
-
-def _log(msg: str) -> None:
-    print(msg, flush=True)
+SALTA_PREFISSI = ("RDB$", "MON$", "SEC$")
 
 
-def _import_driver():
-    try:
-        import firebird.driver as fb  # type: ignore
-        return fb
-    except Exception:
-        _log("ERRORE: manca il componente 'firebird-driver'.")
-        _log("Nella versione .exe distribuita ai clienti è già incluso.")
-        _log("Per lanciarlo dai sorgenti:  pip install firebird-driver")
-        sys.exit(2)
+def _log(m: str) -> None:
+    print(m, flush=True)
 
 
-def _trova_database(esplicito: str | None) -> list[str]:
-    """Elenco di percorsi/stringhe di connessione da provare."""
-    if esplicito:
-        return [esplicito]
-    candidati: list[str] = []
-    # 1) percorsi tipici di installazione dei gestionali galenici
-    basi = [
-        os.environ.get("ProgramFiles", r"C:\Program Files"),
-        os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
-        r"C:\\",
-        os.path.expanduser("~"),
-    ]
-    nomi = ("MAGISTRA.FDB", "MAGISTRA_2.FDB", "DATI.FDB", "DATABASE.FDB")
-    for base in basi:
-        if not base or not os.path.isdir(base):
-            continue
-        for radice, _dirs, files in os.walk(base):
-            prof = radice[len(base):].count(os.sep)
-            if prof > 4:
-                _dirs[:] = []
+def _trova_installazione(engine_arg, db_arg):
+    """Ritorna (engine_dir, database_path) individuando l'installazione Magistra."""
+    engine = engine_arg
+    database = db_arg
+    if not engine or not database:
+        for radice in RADICI_GALENO:
+            if os.path.isdir(radice):
+                e = os.path.join(radice, "bin", "firebird3")
+                d = os.path.join(radice, "data", "MAGISTRA.FDB")
+                if os.path.exists(os.path.join(e, "fbclient.dll")) and os.path.exists(d):
+                    engine = engine or e
+                    database = database or d
+                    break
+    # Ricerca più ampia se non trovato nei percorsi tipici
+    if not engine or not database:
+        for base in (r"C:\\", r"D:\\"):
+            if not os.path.isdir(base):
                 continue
-            for f in files:
-                if f.upper() in nomi or f.upper().endswith(".FDB"):
-                    candidati.append(os.path.join(radice, f))
-        if candidati:
-            break
-    # dedup mantenendo l'ordine
-    visti: set[str] = set()
-    out: list[str] = []
-    for c in candidati:
-        if c not in visti:
-            visti.add(c)
-            out.append(c)
-    return out
+            for fb in glob.glob(os.path.join(base, "**", "firebird3", "fbclient.dll"), recursive=True):
+                e = os.path.dirname(fb)
+                root = os.path.dirname(os.path.dirname(e))  # ...\Magistra3
+                d = os.path.join(root, "data", "MAGISTRA.FDB")
+                if os.path.exists(d):
+                    engine = engine or e
+                    database = database or d
+                    break
+            if engine and database:
+                break
+    return engine, database
 
 
-def _tenta_connessione(fb, database: str, user: str | None, password: str | None):
-    """Ritorna una connessione aperta o solleva l'ultima eccezione.
-
-    Prova, nell'ordine: credenziali fornite → credenziali predefinite pubbliche
-    sul server locale → connessione incorporata (senza server).
-    """
-    tentativi: list[tuple[str | None, str | None]] = []
-    if user:
-        tentativi.append((user, password))
-    tentativi.extend(CREDENZIALI_DEFAULT)
-    tentativi.append((None, None))  # embedded
-
-    ultimo = None
-    for u, p in tentativi:
-        try:
-            if u:
-                return fb.connect(database=database, user=u, password=p, charset="WIN1252")
-            return fb.connect(database=database, charset="WIN1252")
-        except Exception as e:  # noqa: BLE001 — proviamo la strategia successiva
-            ultimo = e
-    raise ultimo if ultimo else RuntimeError("Connessione non riuscita")
+def _prepara_motore(engine_dir: str):
+    """Fa in modo che fbclient carichi il motore, i plugin e la chiave di Magistra."""
+    os.environ["FIREBIRD"] = engine_dir
+    # Aggiungi la cartella del motore alla ricerca DLL (icu, libcrypto, keyholder...).
+    try:
+        os.add_dll_directory(engine_dir)  # Python 3.8+ Windows
+    except Exception:
+        pass
+    os.environ["PATH"] = engine_dir + os.pathsep + os.environ.get("PATH", "")
 
 
-def _tabelle_utente(cur) -> list[str]:
+def _connetti(engine_dir: str, database: str):
+    """Connessione embedded al database cifrato usando il motore di Magistra."""
+    import firebird.driver as fb
+    from firebird.driver import driver_config
+    fbclient = os.path.join(engine_dir, "fbclient.dll")
+    driver_config.fb_client_library.value = fbclient
+    # DSN senza host = embedded. L'utente SYSDBA in embedded è fidato (nessuna password reale).
+    return fb.connect(database, user="SYSDBA", charset="WIN1252")
+
+
+def _tabelle(cur) -> list[str]:
     cur.execute(
         "SELECT TRIM(RDB$RELATION_NAME) FROM RDB$RELATIONS "
         "WHERE COALESCE(RDB$SYSTEM_FLAG,0)=0 AND RDB$VIEW_BLR IS NULL "
-        "ORDER BY RDB$RELATION_NAME"
-    )
-    nomi = []
-    for (nome,) in cur.fetchall():
-        n = (nome or "").strip()
+        "ORDER BY RDB$RELATION_NAME")
+    out = []
+    for (n,) in cur.fetchall():
+        n = (n or "").strip()
         if n and not n.upper().startswith(SALTA_PREFISSI):
-            nomi.append(n)
-    return nomi
+            out.append(n)
+    return out
 
 
-def _valore_cella(v):
+def _cell(v):
     if v is None:
         return ""
     if isinstance(v, (bytes, bytearray)):
-        # BLOB testuale → prova a decodificare; BLOB binario → segnaposto
-        try:
-            return v.decode("utf-8")
-        except Exception:
+        for enc in ("utf-8", "latin-1"):
             try:
-                return v.decode("latin-1")
+                return v.decode(enc)
             except Exception:
-                return f"[blob {len(v)} byte]"
+                pass
+        return f"[blob {len(v)} byte]"
     if isinstance(v, (_dt.datetime, _dt.date)):
         return v.isoformat()
     return v
 
 
-def _quota(nome: str) -> str:
+def _q(nome: str) -> str:
     return '"' + nome.replace('"', '""') + '"'
 
 
-def esporta(database: str, user: str | None, password: str | None,
-            solo_diagnostica: bool = False) -> int:
-    fb = _import_driver()
-    _log(f"Connessione a: {database}")
+def esporta(engine_dir, database, solo_diagnostica=False) -> int:
+    _log(f"Motore Firebird: {engine_dir}")
+    _log(f"Database:        {database}")
+    _prepara_motore(engine_dir)
     try:
-        con = _tenta_connessione(fb, database, user, password)
+        con = _connetti(engine_dir, database)
     except Exception as e:  # noqa: BLE001
+        msg = str(e)
         _log("")
-        _log("NON È STATO POSSIBILE COLLEGARSI AL DATABASE.")
-        _log(f"Dettaglio tecnico: {e}")
+        _log("NON È STATO POSSIBILE APRIRE IL DATABASE.")
+        _log(f"Dettaglio tecnico: {msg}")
         _log("")
-        _log("Cosa fare:")
-        _log(" • assicurati che il gestionale (Magistra) sia APERTO sul PC;")
-        _log(" • lancia lo strumento sullo STESSO PC dove è installato il gestionale;")
-        _log(" • se conosci utente e password di Firebird, rilancia con")
-        _log('   --user SYSDBA --password LA_TUA_PASSWORD')
+        if "lock" in msg.lower() or "in use" in msg.lower() or "332" in msg or "shutdown" in msg.lower():
+            _log("Sembra che il database sia OCCUPATO: CHIUDI MAGISTRA e riprova.")
+        elif "crypt" in msg.lower() or "key" in msg.lower():
+            _log("Il motore non ha trovato la chiave di cifratura. Scrivimi questo messaggio.")
+        else:
+            _log("Chiudi Magistra e riprova. Se persiste, mandami una foto di questa finestra.")
         return 3
 
     cur = con.cursor()
     try:
-        tabelle = _tabelle_utente(cur)
+        tabelle = _tabelle(cur)
     except Exception as e:  # noqa: BLE001
-        _log("Collegato, ma non riesco a leggere l'elenco delle tabelle.")
-        _log(f"Dettaglio: {e}")
-        _log("Spesso significa che il database è cifrato e questo motore non ha la")
-        _log("chiave: deve essere il gestionale stesso, aperto, a fornirla.")
+        _log(f"Collegato, ma non riesco a leggere l'elenco tabelle: {e}")
         con.close()
         return 4
 
-    _log(f"Trovate {len(tabelle)} tabelle utente.")
+    _log(f"Database aperto e leggibile. Trovate {len(tabelle)} tabelle.")
     if solo_diagnostica:
-        for t in tabelle:
+        for t in tabelle[:60]:
             _log(f"  · {t}")
         con.close()
+        _log("DIAGNOSTICA OK: la lettura funziona. Rilancia senza --diagnostica per esportare.")
         return 0
 
-    manifest = {
-        "strumento": "giulbe-migrazione",
-        "versione": VERSIONE,
-        "generato": _dt.datetime.now().isoformat(timespec="seconds"),
-        "database": os.path.basename(database.split(":")[-1]),
-        "tabelle": [],
-    }
-
-    tmp_dir = "giulbe_export_tmp"
-    os.makedirs(tmp_dir, exist_ok=True)
-    totale_righe = 0
+    manifest = {"strumento": "giulbe-migrazione", "versione": VERSIONE,
+                "generato": _dt.datetime.now().isoformat(timespec="seconds"),
+                "database": os.path.basename(database), "tabelle": []}
+    tmp = "giulbe_export_tmp"
+    os.makedirs(tmp, exist_ok=True)
+    totale = 0
     with zipfile.ZipFile(OUTPUT_ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
         for t in tabelle:
             try:
-                cur.execute(f"SELECT * FROM {_quota(t)}")
-            except Exception as e:  # noqa: BLE001 — tabella illeggibile, si prosegue
+                cur.execute(f"SELECT * FROM {_q(t)}")
+            except Exception as e:  # noqa: BLE001
                 _log(f"  salto {t} ({e})")
                 continue
-            colonne = [d[0] for d in cur.description]
-            csv_path = os.path.join(tmp_dir, f"{t}.csv")
+            cols = [d[0] for d in cur.description]
+            p = os.path.join(tmp, f"{t}.csv")
             n = 0
-            with open(csv_path, "w", newline="", encoding="utf-8-sig") as fcsv:
-                w = csv.writer(fcsv, delimiter=";")
-                w.writerow(colonne)
+            with open(p, "w", newline="", encoding="utf-8-sig") as f:
+                w = csv.writer(f, delimiter=";")
+                w.writerow(cols)
                 while True:
-                    righe = cur.fetchmany(1000)
-                    if not righe:
+                    rows = cur.fetchmany(1000)
+                    if not rows:
                         break
-                    for r in righe:
-                        w.writerow([_valore_cella(v) for v in r])
+                    for r in rows:
+                        w.writerow([_cell(v) for v in r])
                         n += 1
-            zf.write(csv_path, arcname=f"tabelle/{t}.csv")
-            manifest["tabelle"].append({"nome": t, "colonne": colonne, "righe": n})
-            totale_righe += n
+            zf.write(p, arcname=f"tabelle/{t}.csv")
+            manifest["tabelle"].append({"nome": t, "colonne": cols, "righe": n})
+            totale += n
             _log(f"  {t}: {n} righe")
         zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
-
     con.close()
-    # pulizia file temporanei
     for t in tabelle:
-        p = os.path.join(tmp_dir, f"{t}.csv")
-        if os.path.exists(p):
-            os.remove(p)
+        fp = os.path.join(tmp, f"{t}.csv")
+        if os.path.exists(fp):
+            os.remove(fp)
     try:
-        os.rmdir(tmp_dir)
+        os.rmdir(tmp)
     except OSError:
         pass
-
     _log("")
-    _log(f"FATTO. Esportate {len(manifest['tabelle'])} tabelle, {totale_righe} righe in tutto.")
+    _log(f"FATTO. {len(manifest['tabelle'])} tabelle, {totale} righe in tutto.")
     _log(f"File creato: {os.path.abspath(OUTPUT_ZIP)}")
     _log("Ora carica questo file nella sezione «Importa archivio» di Giulbe.")
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Estrattore dati Giulbe per Firebird")
-    ap.add_argument("--database", help="Percorso o stringa di connessione al .fdb")
-    ap.add_argument("--user", help="Utente Firebird (es. SYSDBA)")
-    ap.add_argument("--password", help="Password Firebird")
-    ap.add_argument("--diagnostica", action="store_true",
-                    help="Mostra solo cosa troverebbe, senza esportare")
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Estrattore dati Giulbe per Magistra 3")
+    ap.add_argument("--engine", help="Cartella del motore Firebird di Magistra (bin\\firebird3)")
+    ap.add_argument("--database", help="Percorso di MAGISTRA.FDB")
+    ap.add_argument("--diagnostica", action="store_true")
     args = ap.parse_args(argv)
 
     _log(f"Strumento di migrazione Giulbe  v{VERSIONE}")
-    _log("Sola lettura — non modifica nulla nel tuo gestionale.")
+    _log("Sola lettura. CHIUDI MAGISTRA prima di continuare.")
     _log("")
 
-    candidati = _trova_database(args.database)
-    if not candidati:
-        _log("Non ho trovato nessun file .fdb in automatico.")
-        _log('Rilancia indicando il percorso, es.:')
-        _log('  python dump_magistra.py --database "localhost:C:\\...\\MAGISTRA.FDB"')
+    engine, database = _trova_installazione(args.engine, args.database)
+    if not engine or not database:
+        _log("Non ho trovato l'installazione di Magistra in automatico.")
+        _log("Rilancia indicando le due cartelle, es.:")
+        _log('  migrazione-giulbe.exe --engine "C:\\Galeno Sistemi\\Magistra3\\bin\\firebird3" '
+             '--database "C:\\Galeno Sistemi\\Magistra3\\data\\MAGISTRA.FDB"')
         return 1
 
-    if not args.database and len(candidati) > 1:
-        _log("Ho trovato più database. Userò il primo; per sceglierne un altro usa --database.")
-        for c in candidati[:8]:
-            _log(f"  · {c}")
-
-    database = args.database or candidati[0]
-    # Preferisci la connessione tramite server locale (più compatibile con la
-    # cifratura, perché usa il motore già in esecuzione del gestionale).
-    if not args.database and not database.lower().startswith(("localhost:", "127.0.0.1:")):
-        database = "localhost:" + database
-
-    return esporta(database, args.user, args.password, args.diagnostica)
+    try:
+        return esporta(engine, database, args.diagnostica)
+    except Exception as e:  # noqa: BLE001
+        _log(f"Errore imprevisto: {e}")
+        _log("Mandami una foto di questa finestra.")
+        return 5
 
 
 if __name__ == "__main__":
