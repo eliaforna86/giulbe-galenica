@@ -28,7 +28,9 @@
     const q = $('#pz-q').value.trim().toLowerCase();
     const f = filtroVal();
     const panel = panels.find((p) => p.dataset.panel === tab);
-    panel.querySelectorAll('.card').forEach((card) => {
+    if (!panel) return;
+    const cards = panel.classList.contains('card') ? [panel] : $$('.card', panel);
+    cards.forEach((card) => {
       const rows = $$('tbody tr[data-stato]', card);
       let vis = 0;
       rows.forEach((tr) => {
