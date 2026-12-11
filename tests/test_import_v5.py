@@ -343,9 +343,15 @@ def test_pagina_import_tre_vie_e_strumento(app, client):
     assert 'value="onorari"' in html and 'value="pazienti"' in html and 'value="lotti"' in html
     assert "prezzi reali della" in html  # avviso prezzi importati
     z = client.get("/app/import/strumento-migrazione.zip")
-    assert z.status_code == 200 and z.mimetype == "application/zip"
-    zf = zipfile.ZipFile(io.BytesIO(z.data))
-    assert any("dump_magistra.py" in n for n in zf.namelist())
+    assert z.status_code == 200
+    assert "attachment" in (z.headers.get("Content-Disposition") or "")
+    if z.data[:2] == b"MZ":
+        # l'eseguibile Windows compilato è presente: viene servito quello
+        assert "migrazione-giulbe.exe" in (z.headers.get("Content-Disposition") or "")
+    else:
+        # fallback: pacchetto sorgente con lo script
+        zf = zipfile.ZipFile(io.BytesIO(z.data))
+        assert any("dump_magistra.py" in n for n in zf.namelist())
 
 
 def test_bundle_solo_titolare(app, client):

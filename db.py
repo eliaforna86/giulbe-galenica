@@ -236,7 +236,7 @@ def close_db(_exc=None) -> None:
 #   COLUMNS: lista di (tabella, colonna, dichiarazione SQL) da aggiungere se mancano
 #   seed_farmacia(conn, farmacia_id) opzionale: dati iniziali per una nuova farmacia
 #   backfill(conn) opzionale: completa i dati delle farmacie esistenti (deve essere idempotente)
-SCHEMA_MODULES = ["schema_avvisi_stampa", "schema_magazzino", "schema_prezzi", "schema_lavorazione"]
+SCHEMA_MODULES = ["schema_avvisi_stampa", "schema_magazzino", "schema_prezzi", "schema_lavorazione", "schema_catalogo"]
 
 
 def _extensions():

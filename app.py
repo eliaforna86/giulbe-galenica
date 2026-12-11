@@ -25,9 +25,33 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import db
 import importer
 import integrations as ext
+import schema_catalogo
 import tariffa
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+
+
+def catalogo_upsert(nome: str, prezzo_ufficiale: float | None = None, fonte: str = "community") -> None:
+    """Fa crescere il catalogo nazionale GLOBALE: inserisce il NOME della sostanza se non presente.
+
+    Mai sovrascrive una voce esistente (INSERT OR IGNORE su nome_norm): in particolare una voce
+    'ufficiale' resta 'ufficiale' e col suo prezzo. Mai salva i prezzi privati delle farmacie:
+    prezzo_ufficiale viene scritto solo per voci 'ufficiale'. Non deve mai bloccare il flusso.
+    """
+    nome = (nome or "").strip()
+    if not nome:
+        return
+    nn = schema_catalogo.norm(nome)
+    if not nn:
+        return
+    prezzo = prezzo_ufficiale if fonte == "ufficiale" else None
+    try:
+        conn = db.get_db()
+        conn.execute(
+            "INSERT OR IGNORE INTO catalogo_sostanze (nome, nome_norm, prezzo_ufficiale, fonte) VALUES (?,?,?,?)",
+            (nome, nn, prezzo, fonte if fonte in ("ufficiale", "community") else "community"))
+    except Exception:  # noqa: BLE001 — l'upsert del catalogo non deve mai interrompere l'operazione principale
+        pass
 
 
 # =============================================================== app factory
@@ -1210,6 +1234,9 @@ def register(app: Flask) -> None:
             return sid
         sid = db.ex("INSERT INTO sostanze (nome, cas, prezzo_grammo, unita, densita, pericolosa, stupefacente, dopante, scorta_minima, "
                     "ruolo_tipico, note, fonte, farmacia_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'manuale',?)", vals + (fid(),))
+        # nuova sostanza manuale: il suo nome entra nel catalogo nazionale (community, senza prezzo privato).
+        # Prima dell'audit, così il commit dell'audit rende persistente anche l'upsert del catalogo.
+        catalogo_upsert(nome, fonte="community")
         db.audit(fid(), g.user["id"], "sostanza creata", "sostanza", sid, {"nome": nome})
         return sid
 
@@ -1269,6 +1296,50 @@ def register(app: Flask) -> None:
         if not l:
             abort(404)
         return render_template("app/etichetta_lotto.html", l=l)
+
+    # ----------------------------------------------------------- catalogo nazionale (globale)
+    def _nomi_norm_farmacia() -> set:
+        """Insieme dei nomi normalizzati delle sostanze della farmacia corrente (per gia_presente / dedup)."""
+        return {schema_catalogo.norm(r["nome"]) for r in db.q("SELECT nome FROM sostanze WHERE farmacia_id=?", (fid(),))}
+
+    @app.get("/api/catalogo")
+    @login_required
+    def api_catalogo():
+        qtxt = (request.args.get("q") or "").strip()
+        if len(qtxt) < 2:
+            return jsonify({"risultati": []})
+        # i metacaratteri LIKE (%, _, \) nel testo digitato vanno trattati come lettere, non come jolly
+        safe = schema_catalogo.norm(qtxt).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = f"%{safe}%"
+        voci = db.q("SELECT id, nome, prezzo_ufficiale, fonte FROM catalogo_sostanze WHERE nome_norm LIKE ? ESCAPE '\\' "
+                    "ORDER BY (fonte='ufficiale') DESC, nome_norm LIMIT 30", (like,))
+        presenti = _nomi_norm_farmacia()
+        out = [{"id": v["id"], "nome": v["nome"], "prezzo_ufficiale": v["prezzo_ufficiale"], "fonte": v["fonte"],
+                "gia_presente": schema_catalogo.norm(v["nome"]) in presenti} for v in voci]
+        return jsonify({"risultati": out})
+
+    @app.post("/api/catalogo/aggiungi")
+    @role_required("titolare", "farmacista")
+    def api_catalogo_aggiungi():
+        payload = request.get_json(force=True, silent=True) or {}
+        try:
+            cid = int(payload.get("catalogo_id"))
+        except (TypeError, ValueError):
+            return jsonify({"errore": "Voce di catalogo non valida"}), 400
+        voce = db.q("SELECT id, nome, prezzo_ufficiale, fonte FROM catalogo_sostanze WHERE id=?", (cid,), one=True)
+        if not voce:
+            return jsonify({"errore": "Voce di catalogo non trovata"}), 404
+        nn = schema_catalogo.norm(voce["nome"])
+        if nn in _nomi_norm_farmacia():
+            return jsonify({"gia_presente": True, "messaggio": f"«{voce['nome']}» è già in archivio."}), 200
+        prezzo = voce["prezzo_ufficiale"] if voce["prezzo_ufficiale"] is not None else 0
+        # il prezzo del catalogo è un riferimento, non il prezzo reale della farmacia: resta «esempio» da verificare
+        sid = db.ex("INSERT INTO sostanze (farmacia_id, nome, prezzo_grammo, unita, fonte, prezzo_stato, prezzo_conferma) "
+                    "VALUES (?,?,?,?, 'catalogo', 'esempio', NULL)", (fid(), voce["nome"], prezzo, "g"))
+        db.audit(fid(), g.user["id"], "sostanza da catalogo", "sostanza", sid,
+                 {"nome": voce["nome"], "catalogo_id": cid, "prezzo_riferimento": prezzo, "fonte": voce["fonte"]})
+        return jsonify({"ok": True, "id": sid, "nome": voce["nome"], "prezzo_grammo": prezzo,
+                        "da_verificare": True, "messaggio": f"«{voce['nome']}» aggiunta all'archivio."}), 200
 
     # ----------------------------------------------------------- tariffa
     @app.route("/app/tariffa", methods=["GET", "POST"])
@@ -1597,6 +1668,8 @@ def register(app: Flask) -> None:
         by_cas = {r["cas"]: dict(r) for r in db.q("SELECT * FROM sostanze WHERE farmacia_id=? AND cas IS NOT NULL", (fid(),))}
         nuove = agg = dup = lotti = 0
         for r in rows:
+            # il catalogo nazionale cresce: entra solo il NOME (fonte community, senza prezzo privato)
+            catalogo_upsert(r.get("nome") or "", fonte="community")
             s = (by_cas.get(r.get("cas")) if r.get("cas") else None) or by_name.get(r["nome"].lower())
             if s:
                 changes = {}

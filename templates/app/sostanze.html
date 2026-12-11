@@ -7,6 +7,16 @@
   <div class="actions"><a class="btn" href="{{ url_for('aggiornamenti') }}">{{ icon('refresh') }}Aggiorna da listino</a><a class="btn btn-blue" href="{{ url_for('nuova_sostanza') }}">{{ icon('plus') }}Nuova sostanza</a></div>
 </div>
 {{ tabs_magazzino('sostanze') }}
+<div class="card card-b" id="catalogo-box" data-can-add="{{ '1' if user.ruolo in ('titolare','farmacista') else '0' }}" style="margin-bottom:14px">
+  <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0;font-size:16px">Aggiungi dal <em>catalogo nazionale</em></h2>
+    <span class="faint" style="font-size:12.5px">Il prezzo ufficiale è un riferimento (Tariffa Nazionale): va sempre verificato e sostituito con il prezzo reale della farmacia.</span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <input class="in" id="cat-q" type="search" placeholder="Cerca una sostanza nel catalogo (min. 2 lettere)" autocomplete="off" style="flex:1;min-width:240px" aria-label="Cerca nel catalogo nazionale">
+  </div>
+  <div id="cat-ris" class="cat-ris" hidden style="margin-top:10px"></div>
+</div>
 <form class="card card-b row" style="margin-bottom:14px">
   <input class="in" name="q" value="{{ qtxt }}" placeholder="Nome o CAS" style="flex:1;min-width:220px" aria-label="Cerca">
   <div class="seg">{% for k,l in [('','Tutte'),('scorta','Sotto scorta'),('scadenza','In scadenza'),('pericolose','Pericolose / stup.')] %}<label><input type="radio" name="filtro" value="{{ k }}" {{ 'checked' if filtro==k }} onchange="this.form.submit()"><span>{{ l }}</span></label>{% endfor %}</div>
@@ -23,4 +33,7 @@
   <td class="muted" style="font-size:12.5px">{{ s.fonte }}</td></tr>
 {% else %}<tr><td colspan="8"><div class="empty">Nessuna sostanza trovata.</div></td></tr>{% endfor %}
 </tbody></table></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/catalogo.js') }}?v=1"></script>
 {% endblock %}
