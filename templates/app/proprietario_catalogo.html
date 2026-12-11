@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Catalogo nazionale · Proprietario{% endblock %}
+{% block crumbs %}Proprietario / Catalogo nazionale{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">{{ totale }} voci · globale</p><h1>Catalogo <em>nazionale</em></h1><p class="sub">Le modifiche qui sono globali e raggiungono tutte le farmacie. Nessun prezzo privato di farmacia viene mai toccato.</p></div></div>
+
+<div class="card" style="margin-bottom:16px"><form method="post" action="{{ url_for('proprietario_catalogo') }}" style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="aggiungi"><input type="hidden" name="q" value="{{ q }}">
+  <label>Nome sostanza<input name="nome" required placeholder="Es. Acido mandelico"></label>
+  <label>Prezzo ufficiale €/g<input name="prezzo_ufficiale" inputmode="decimal" placeholder="0,00"></label>
+  <label>Fonte<select name="fonte"><option value="ufficiale">ufficiale</option><option value="community">community</option></select></label>
+  <button class="btn btn-blue" type="submit">Aggiungi</button>
+</form></div>
+
+<form class="search" method="get" action="{{ url_for('proprietario_catalogo') }}" style="margin-bottom:12px">{{ icon('search') }}<input name="q" value="{{ q }}" placeholder="Cerca nel catalogo…"></form>
+
+{# Una form per riga, fuori dalla tabella; i campi la referenziano con l'attributo HTML5 form= (markup valido). #}
+{% for v in voci %}<form id="catf{{ v.id }}" method="post" action="{{ url_for('proprietario_catalogo') }}" hidden>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="q" value="{{ q }}">
+</form>{% endfor %}
+
+<div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Nome</th><th class="n">Prezzo ufficiale €/g</th><th>Fonte</th><th style="width:1%">Azioni</th></tr></thead><tbody>
+{% for v in voci %}<tr>
+  <td><input form="catf{{ v.id }}" name="nome" value="{{ v.nome }}" style="width:100%"></td>
+  <td class="n"><input form="catf{{ v.id }}" name="prezzo_ufficiale" value="{{ v.prezzo_ufficiale if v.prezzo_ufficiale is not none else '' }}" inputmode="decimal" style="width:90px;text-align:right"></td>
+  <td><select form="catf{{ v.id }}" name="fonte"><option value="ufficiale" {{ 'selected' if v.fonte=='ufficiale' }}>ufficiale</option><option value="community" {{ 'selected' if v.fonte=='community' }}>community</option></select></td>
+  <td style="white-space:nowrap">
+    <button class="btn btn-sm" form="catf{{ v.id }}" type="submit" name="azione" value="modifica">Salva</button>
+    <button class="btn btn-sm btn-ghost" form="catf{{ v.id }}" type="submit" name="azione" value="elimina" onclick="return confirm('Eliminare «{{ v.nome }}» dal catalogo nazionale?')">Elimina</button>
+  </td>
+</tr>{% else %}<tr><td colspan="4" class="muted" style="text-align:center;padding:24px">Nessuna voce trovata.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

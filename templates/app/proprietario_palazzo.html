@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Palazzo · Proprietario{% endblock %}
+{% block crumbs %}Proprietario / Palazzo{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Account proprietario · sola lettura</p><h1>Il <em>palazzo</em></h1><p class="sub">Tutte le farmacie di Giulbe e i loro numeri. Questa vista non modifica alcun dato privato delle farmacie.</p></div></div>
+<div class="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px">
+  <div class="card" style="padding:14px"><p class="eyebrow">Farmacie</p><b style="font-size:26px">{{ tot.farmacie }}</b></div>
+  <div class="card" style="padding:14px"><p class="eyebrow">Utenti</p><b style="font-size:26px">{{ tot.utenti }}</b></div>
+  <div class="card" style="padding:14px"><p class="eyebrow">Sostanze</p><b style="font-size:26px">{{ tot.sostanze }}</b></div>
+  <div class="card" style="padding:14px"><p class="eyebrow">Preparazioni</p><b style="font-size:26px">{{ tot.preparazioni }}</b></div>
+</div>
+<div class="card"><div class="table-wrap"><table class="t"><thead><tr>
+  <th>Farmacia</th><th>Città</th><th>Piano</th><th>Stato</th><th class="n">Utenti</th><th class="n">Sostanze</th><th class="n">Preparazioni</th><th>Creata</th><th>Ultimo accesso</th>
+</tr></thead><tbody>
+{% for f in farmacie %}<tr>
+  <td><b style="font-weight:600">{{ f.nome }}</b></td>
+  <td class="muted">{{ f.citta or '—' }}</td>
+  <td class="mono">{{ f.piano }}</td>
+  <td class="mono">{{ f.stato_abbonamento }}</td>
+  <td class="n">{{ f.n_utenti }}</td>
+  <td class="n">{{ f.n_sostanze }}</td>
+  <td class="n">{{ f.n_prep }}</td>
+  <td class="n muted">{{ f.created_at[:10] if f.created_at }}</td>
+  <td class="n muted">{{ f.ultimo_accesso[:19] if f.ultimo_accesso else '—' }}</td>
+</tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

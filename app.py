@@ -26,6 +26,7 @@ import db
 import importer
 import integrations as ext
 import schema_catalogo
+import schema_proprietario  # noqa: F401 — registrato in db.SCHEMA_MODULES; importato per chiarezza
 import tariffa
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -79,6 +80,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     register(app)
     register_modules(app)
     ensure_admin(app)
+    ensure_proprietario(app)
     return app
 
 
@@ -110,6 +112,40 @@ def ensure_admin(app: Flask) -> None:
             db.ex("UPDATE utenti SET ruolo='titolare', attivo=1 WHERE id=?", (u["id"],))
             db.ex("UPDATE farmacie SET piano='illimitato', stato_abbonamento='active', prova_fino=NULL WHERE id=?", (u["farmacia_id"],))
             if os.environ.get("FORMA_ADMIN_RESET") == "1":
+                db.ex("UPDATE utenti SET password_hash=? WHERE id=?", (generate_password_hash(pwd), u["id"]))
+
+
+def ensure_proprietario(app: Flask) -> None:
+    """Crea o aggiorna l'account PROPRIETARIO (super-admin / «padrone del palazzo»), idempotente.
+
+    Variabili d'ambiente: FORMA_OWNER_EMAIL, FORMA_OWNER_PASSWORD, FORMA_OWNER_NOME
+    (+ FORMA_OWNER_RESET=1 per reimpostare la password). Se non ci sono, non fa nulla.
+
+    Modellato su ensure_admin: crea una farmacia dedicata («Giulbe — Proprietario», piano
+    «illimitato», stato «active») e un utente titolare con proprietario=1. Le credenziali reali
+    arrivano SOLO da env in produzione: nessun valore hardcodato.
+    """
+    email = (os.environ.get("FORMA_OWNER_EMAIL") or "").strip().lower()
+    pwd = os.environ.get("FORMA_OWNER_PASSWORD") or ""
+    if not email or len(pwd) < 10:
+        return
+    nome = os.environ.get("FORMA_OWNER_NOME") or "Proprietario"
+    farm_nome = "Giulbe — Proprietario"
+    with app.app_context():
+        u = db.q("SELECT * FROM utenti WHERE email=?", (email,), one=True)
+        if not u:
+            fid_ = db.ex("INSERT INTO farmacie (nome, email, direttore, piano, stato_abbonamento, prova_fino) VALUES (?,?,?,?,?,NULL)",
+                         (farm_nome, email, nome, "illimitato", "active"))
+            ini = "".join(p[0] for p in nome.split()[:2]).upper()
+            uid = db.ex("INSERT INTO utenti (farmacia_id, nome, email, password_hash, ruolo, iniziali, proprietario) VALUES (?,?,?,?,?,?,1)",
+                        (fid_, nome, email, generate_password_hash(pwd), "titolare", ini))
+            db.seed_farmacia(fid_)
+            db.audit(fid_, uid, "account proprietario creato", "utente", uid)
+            app.logger.warning("Giulbe: account proprietario creato per %s", email)
+        else:
+            db.ex("UPDATE utenti SET ruolo='titolare', attivo=1, proprietario=1 WHERE id=?", (u["id"],))
+            db.ex("UPDATE farmacie SET piano='illimitato', stato_abbonamento='active', prova_fino=NULL WHERE id=?", (u["farmacia_id"],))
+            if os.environ.get("FORMA_OWNER_RESET") == "1":
                 db.ex("UPDATE utenti SET password_hash=? WHERE id=?", (generate_password_hash(pwd), u["id"]))
 
 
@@ -241,6 +277,21 @@ def role_required(*roles):
             return view(*a, **kw)
         return wrapped
     return deco
+
+
+def proprietario_required(view):
+    """Riserva la rotta all'account proprietario (super-admin). 403 per chiunque altro.
+
+    Va usato insieme a @login_required (login_required prima, per gestire la sessione scaduta).
+    """
+    @wraps(view)
+    def wrapped(*a, **kw):
+        if not g.get("user") or not g.user.get("proprietario"):
+            if request.path.startswith("/api/"):
+                return jsonify({"errore": "Area riservata al proprietario"}), 403
+            abort(403, "Area riservata al proprietario")
+        return view(*a, **kw)
+    return wrapped
 
 
 def parametri() -> dict:
@@ -501,6 +552,13 @@ def register(app: Flask) -> None:
             out["farmacia"] = farm
             out["abbonamento"] = stato_abbonamento(farm)
             out["dati_demo"] = parametri().get("dati_demo") == "1"
+            # Banner comunicazioni lato farmacia: le comunicazioni attive che QUESTA farmacia non
+            # ha ancora letto/chiuso. Query leggera (una sola, indicizzata) e MAI nelle pagine /proprietario.
+            if not (request.path or "").startswith("/proprietario"):
+                out["comunicazioni_banner"] = db.q(
+                    "SELECT id, titolo, testo, richiedi_conferma FROM comunicazioni c WHERE c.attiva=1 "
+                    "AND NOT EXISTS (SELECT 1 FROM comunicazioni_lette l WHERE l.comunicazione_id=c.id AND l.farmacia_id=?) "
+                    "ORDER BY c.id DESC", (g.user["farmacia_id"],))
         return out
 
     @app.errorhandler(404)
@@ -514,6 +572,12 @@ def register(app: Flask) -> None:
         if request.path.startswith("/api/"):
             return jsonify({"errore": str(getattr(e, "description", e))}), 400
         return render_template("errore.html", codice=400, messaggio=getattr(e, "description", "Richiesta non valida")), 400
+
+    @app.errorhandler(403)
+    def forbidden(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"errore": str(getattr(e, "description", e))}), 403
+        return render_template("errore.html", codice=403, messaggio=getattr(e, "description", "Accesso negato")), 403
 
     @app.errorhandler(OverflowError)
     def numero_fuori_scala(_e):
@@ -2232,6 +2296,159 @@ def register(app: Flask) -> None:
         elif tipo == "invoice.paid" and obj.get("subscription"):
             db.ex("UPDATE farmacie SET stato_abbonamento='active' WHERE stripe_subscription_id=?", (obj.get("subscription"),))
         db.ex("INSERT OR IGNORE INTO stripe_eventi (id, tipo) VALUES (?,?)", (evento.get("id"), evento.get("type")))
+        return jsonify({"ok": True})
+
+    # ======================================================= Account Proprietario (v7)
+    # «Padrone del palazzo»: governa SOLO i dati condivisi/globali (catalogo nazionale,
+    # comunicazioni). Non modifica mai i dati privati delle farmacie. Ogni rotta è riservata.
+
+    def log_prop(azione: str, dettagli=None) -> None:
+        """Registra un'azione nel registro globale del proprietario (attivita_proprietario)."""
+        if isinstance(dettagli, dict):
+            dettagli = json.dumps(dettagli, ensure_ascii=False)
+        db.ex("INSERT INTO attivita_proprietario (utente_id, azione, dettagli) VALUES (?,?,?)",
+              (g.user["id"], azione, dettagli))
+
+    @app.get("/proprietario")
+    @login_required
+    @proprietario_required
+    def proprietario_palazzo():
+        farmacie = db.q(
+            "SELECT f.id, f.nome, f.citta, f.piano, f.stato_abbonamento, f.created_at, "
+            "(SELECT COUNT(*) FROM utenti u WHERE u.farmacia_id=f.id) n_utenti, "
+            "(SELECT COUNT(*) FROM sostanze s WHERE s.farmacia_id=f.id) n_sostanze, "
+            "(SELECT COUNT(*) FROM preparazioni p WHERE p.farmacia_id=f.id) n_prep, "
+            "(SELECT MAX(u.last_login) FROM utenti u WHERE u.farmacia_id=f.id) ultimo_accesso "
+            "FROM farmacie f ORDER BY f.id")
+        tot = {
+            "farmacie": len(farmacie),
+            "utenti": sum(f["n_utenti"] for f in farmacie),
+            "sostanze": sum(f["n_sostanze"] for f in farmacie),
+            "preparazioni": sum(f["n_prep"] for f in farmacie),
+        }
+        return render_template("app/proprietario_palazzo.html", farmacie=farmacie, tot=tot)
+
+    @app.route("/proprietario/catalogo", methods=["GET", "POST"])
+    @login_required
+    @proprietario_required
+    def proprietario_catalogo():
+        if request.method == "POST":
+            azione = request.form.get("azione")
+            nome = (request.form.get("nome") or "").strip()
+            fonte = request.form.get("fonte") or "ufficiale"
+            if fonte not in ("ufficiale", "community"):
+                fonte = "ufficiale"
+            prezzo = parse_float(request.form.get("prezzo_ufficiale"))
+            if azione == "elimina":
+                cid = parse_int(request.form.get("id"))
+                voce = db.q("SELECT * FROM catalogo_sostanze WHERE id=?", (cid,), one=True) if cid else None
+                if not voce:
+                    flash("Voce di catalogo non trovata.", "errore")
+                else:
+                    db.ex("DELETE FROM catalogo_sostanze WHERE id=?", (cid,))
+                    log_prop("catalogo: eliminata voce", {"id": cid, "nome": voce["nome"], "fonte": voce["fonte"]})
+                    flash(f"Voce «{voce['nome']}» eliminata dal catalogo nazionale.", "ok")
+            elif azione == "modifica":
+                cid = parse_int(request.form.get("id"))
+                voce = db.q("SELECT * FROM catalogo_sostanze WHERE id=?", (cid,), one=True) if cid else None
+                if not voce or not nome:
+                    flash("Dati non validi per la modifica.", "errore")
+                else:
+                    nn = schema_catalogo.norm(nome)
+                    clash = db.q("SELECT id FROM catalogo_sostanze WHERE nome_norm=? AND id<>?", (nn, cid), one=True)
+                    if clash:
+                        flash(f"Esiste già una voce di catalogo «{nome}».", "errore")
+                    else:
+                        db.ex("UPDATE catalogo_sostanze SET nome=?, nome_norm=?, prezzo_ufficiale=?, fonte=? WHERE id=?",
+                              (nome, nn, prezzo, fonte, cid))
+                        log_prop("catalogo: modificata voce", {"id": cid, "nome": nome, "prezzo_ufficiale": prezzo, "fonte": fonte})
+                        flash(f"Voce «{nome}» aggiornata (modifica globale).", "ok")
+            else:  # aggiungi
+                if not nome:
+                    flash("Inserisci il nome della sostanza.", "errore")
+                else:
+                    nn = schema_catalogo.norm(nome)
+                    if db.q("SELECT id FROM catalogo_sostanze WHERE nome_norm=?", (nn,), one=True):
+                        flash(f"La sostanza «{nome}» è già nel catalogo nazionale.", "errore")
+                    else:
+                        cid = db.ex("INSERT INTO catalogo_sostanze (nome, nome_norm, prezzo_ufficiale, fonte) VALUES (?,?,?,?)",
+                                    (nome, nn, prezzo if fonte == "ufficiale" else None, fonte))
+                        log_prop("catalogo: aggiunta voce", {"id": cid, "nome": nome, "prezzo_ufficiale": prezzo, "fonte": fonte})
+                        flash(f"Voce «{nome}» aggiunta al catalogo nazionale (vale per tutte le farmacie).", "ok")
+            return redirect(url_for("proprietario_catalogo", q=request.form.get("q") or None))
+        qtxt = (request.args.get("q") or "").strip()
+        if qtxt:
+            safe = schema_catalogo.norm(qtxt).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            voci = db.q("SELECT * FROM catalogo_sostanze WHERE nome_norm LIKE ? ESCAPE '\\' "
+                        "ORDER BY (fonte='ufficiale') DESC, nome LIMIT 200", (f"%{safe}%",))
+        else:
+            voci = db.q("SELECT * FROM catalogo_sostanze ORDER BY (fonte='ufficiale') DESC, nome LIMIT 200")
+        totale = db.q("SELECT COUNT(*) c FROM catalogo_sostanze", one=True)["c"]
+        return render_template("app/proprietario_catalogo.html", voci=voci, q=qtxt, totale=totale)
+
+    @app.route("/proprietario/comunicazioni", methods=["GET", "POST"])
+    @login_required
+    @proprietario_required
+    def proprietario_comunicazioni():
+        if request.method == "POST":
+            azione = request.form.get("azione")
+            if azione == "disattiva":
+                cid = parse_int(request.form.get("id"))
+                c = db.q("SELECT * FROM comunicazioni WHERE id=?", (cid,), one=True) if cid else None
+                if c:
+                    db.ex("UPDATE comunicazioni SET attiva=0 WHERE id=?", (cid,))
+                    log_prop("comunicazione: disattivata", {"id": cid, "titolo": c["titolo"]})
+                    flash("Comunicazione disattivata.", "ok")
+            else:  # crea
+                titolo = (request.form.get("titolo") or "").strip()
+                testo = (request.form.get("testo") or "").strip()
+                conferma = 1 if request.form.get("richiedi_conferma") else 0
+                if len(titolo) < 2 or len(testo) < 2:
+                    flash("Titolo e testo sono obbligatori.", "errore")
+                else:
+                    cid = db.ex("INSERT INTO comunicazioni (titolo, testo, richiedi_conferma, autore_utente_id) VALUES (?,?,?,?)",
+                                (titolo, testo, conferma, g.user["id"]))
+                    log_prop("comunicazione: creata", {"id": cid, "titolo": titolo, "richiedi_conferma": conferma})
+                    flash("Comunicazione inviata a tutte le farmacie.", "ok")
+            return redirect(url_for("proprietario_comunicazioni"))
+        n_farmacie = db.q("SELECT COUNT(*) c FROM farmacie", one=True)["c"]
+        righe = db.q("SELECT * FROM comunicazioni ORDER BY id DESC")
+        comunicazioni = []
+        for c in righe:
+            lette = db.q("SELECT l.farmacia_id, l.letta_at, f.nome FROM comunicazioni_lette l "
+                         "JOIN farmacie f ON f.id=l.farmacia_id WHERE l.comunicazione_id=? ORDER BY l.letta_at", (c["id"],))
+            lette_ids = {r["farmacia_id"] for r in lette}
+            mancanti = db.q("SELECT id, nome FROM farmacie WHERE id NOT IN (%s) ORDER BY nome" %
+                            (",".join(str(i) for i in lette_ids) if lette_ids else "0"))
+            d = dict(c)
+            d["n_lette"] = len(lette)
+            d["n_farmacie"] = n_farmacie
+            d["lette"] = lette
+            d["mancanti"] = mancanti
+            comunicazioni.append(d)
+        return render_template("app/proprietario_comunicazioni.html", comunicazioni=comunicazioni, n_farmacie=n_farmacie)
+
+    @app.get("/proprietario/registro")
+    @login_required
+    @proprietario_required
+    def proprietario_registro():
+        rows = db.q("SELECT a.*, u.nome operatore FROM attivita_proprietario a "
+                    "LEFT JOIN utenti u ON u.id=a.utente_id ORDER BY a.id DESC LIMIT 500")
+        return render_template("app/proprietario_registro.html", rows=rows)
+
+    @app.post("/api/comunicazioni/<int:cid>/letta")
+    @login_required
+    def api_comunicazione_letta(cid):
+        """Lato farmacia: registra che QUESTA farmacia ha letto/chiuso la comunicazione.
+
+        Vale sia per «Ho letto» (richiedi_conferma=1) sia per «Chiudi» (richiedi_conferma=0):
+        in entrambi i casi scrive una riga in comunicazioni_lette, così il banner non riappare.
+        """
+        c = db.q("SELECT id FROM comunicazioni WHERE id=?", (cid,), one=True)
+        if not c:
+            return jsonify({"errore": "Comunicazione non trovata"}), 404
+        db.ex("INSERT OR IGNORE INTO comunicazioni_lette (comunicazione_id, farmacia_id, utente_id) VALUES (?,?,?)",
+              (cid, fid(), g.user["id"]))
         return jsonify({"ok": True})
 
 

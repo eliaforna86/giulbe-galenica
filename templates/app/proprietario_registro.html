@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Registro attività · Proprietario{% endblock %}
+{% block crumbs %}Proprietario / Registro attività{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Ultime {{ rows|length }} azioni</p><h1>Registro <em>attività</em></h1><p class="sub">Tutte le azioni del proprietario sul catalogo nazionale e sulle comunicazioni: cosa, quando, dettagli.</p></div></div>
+<div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Quando</th><th>Operatore</th><th>Azione</th><th>Dettagli</th></tr></thead><tbody>
+{% for a in rows %}<tr>
+  <td class="n">{{ a.created_at[:19] if a.created_at }}</td>
+  <td>{{ a.operatore or '—' }}</td>
+  <td><b style="font-weight:600">{{ a.azione }}</b></td>
+  <td class="mono muted" style="font-size:12px;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ a.dettagli or '' }}">{{ a.dettagli or '' }}</td>
+</tr>{% else %}<tr><td colspan="4" class="muted" style="text-align:center;padding:24px">Nessuna azione registrata.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

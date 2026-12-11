@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Comunicazioni · Proprietario{% endblock %}
+{% block crumbs %}Proprietario / Comunicazioni{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Globali · {{ n_farmacie }} farmacie</p><h1>Comunicazioni</h1><p class="sub">Messaggi mostrati come banner in tutte le farmacie. Con «richiedi conferma» puoi vedere chi ha confermato la lettura.</p></div></div>
+
+<div class="card" style="margin-bottom:18px"><form method="post" action="{{ url_for('proprietario_comunicazioni') }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="crea">
+  <label>Titolo<input name="titolo" required maxlength="200" placeholder="Es. Aggiornamento tariffa 2027"></label>
+  <label>Testo<textarea name="testo" required rows="3" placeholder="Il testo della comunicazione…"></textarea></label>
+  <label class="check" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" name="richiedi_conferma" value="1"> Richiedi conferma di lettura</label>
+  <button class="btn btn-blue" type="submit">Invia a tutte le farmacie</button>
+</form></div>
+
+{% for c in comunicazioni %}
+<div class="card" style="margin-bottom:12px">
+  <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+    <div>
+      <b style="font-weight:600;font-size:16px">{{ c.titolo }}</b>
+      {% if not c.attiva %}<span class="chip" style="margin-left:8px">disattivata</span>{% endif %}
+      {% if c.richiedi_conferma %}<span class="chip" style="margin-left:8px">conferma richiesta</span>{% endif %}
+      <p class="muted" style="margin:6px 0 0;white-space:pre-wrap">{{ c.testo }}</p>
+      <p class="eyebrow" style="margin-top:8px">{{ c.created_at[:19] if c.created_at }} · letta da {{ c.n_lette }} farmacie su {{ c.n_farmacie }}</p>
+    </div>
+    <div style="white-space:nowrap">
+      {% if c.attiva %}<form method="post" action="{{ url_for('proprietario_comunicazioni') }}" style="display:inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="azione" value="disattiva"><input type="hidden" name="id" value="{{ c.id }}">
+        <button class="btn btn-sm btn-ghost" type="submit">Disattiva</button>
+      </form>{% endif %}
+    </div>
+  </div>
+  {% if c.richiedi_conferma %}
+  <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Chi ha confermato / chi manca</summary>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">
+      <div><p class="eyebrow">Confermato ({{ c.lette|length }})</p><ul style="margin:4px 0;padding-left:18px">{% for l in c.lette %}<li>{{ l.nome }} <span class="muted mono" style="font-size:12px">{{ l.letta_at[:19] if l.letta_at }}</span></li>{% else %}<li class="muted">Nessuna ancora</li>{% endfor %}</ul></div>
+      <div><p class="eyebrow">Manca ({{ c.mancanti|length }})</p><ul style="margin:4px 0;padding-left:18px">{% for m in c.mancanti %}<li>{{ m.nome }}</li>{% else %}<li class="muted">Tutte hanno confermato</li>{% endfor %}</ul></div>
+    </div>
+  </details>
+  {% endif %}
+</div>
+{% else %}<div class="card"><p class="muted" style="text-align:center;padding:24px">Nessuna comunicazione inviata.</p></div>{% endfor %}
+{% endblock %}

@@ -41,6 +41,11 @@
       <a href="{{ url_for('impostazioni') }}" class="{{ 'on' if ep=='impostazioni' }}">{{ icon('settings') }}Farmacia e operatori</a>
       {% if user.ruolo == 'titolare' %}<a href="{{ url_for('attivita') }}" class="{{ 'on' if ep=='attivita' }}">{{ icon('shield') }}Registro attività</a>{% endif %}
       <a href="{{ url_for('abbonamento') }}" class="{{ 'on' if ep=='abbonamento' }}">{{ icon('card') }}Abbonamento</a>
+      {% if user.proprietario %}<div class="nav-sec">Proprietario</div>
+      <a href="{{ url_for('proprietario_palazzo') }}" class="{{ 'on' if ep=='proprietario_palazzo' }}">{{ icon('store') }}Palazzo</a>
+      <a href="{{ url_for('proprietario_catalogo') }}" class="{{ 'on' if ep=='proprietario_catalogo' }}">{{ icon('jar') }}Catalogo nazionale</a>
+      <a href="{{ url_for('proprietario_comunicazioni') }}" class="{{ 'on' if ep=='proprietario_comunicazioni' }}">{{ icon('bell') }}Comunicazioni</a>
+      <a href="{{ url_for('proprietario_registro') }}" class="{{ 'on' if ep=='proprietario_registro' }}">{{ icon('shield') }}Registro proprietario</a>{% endif %}
     </nav>
     <div class="side-foot">
       <a class="farm-pick" href="{{ url_for('impostazioni') }}" title="Dati della farmacia">{{ icon('store') }}<span><b>{{ farmacia.nome }}</b><small>{{ farmacia.citta or 'Dati della farmacia' }}</small></span>{{ icon('chevron') }}</a>
@@ -53,6 +58,10 @@
   </aside>
   <button class="scrim" type="button" aria-label="Chiudi menu" tabindex="-1" onclick="document.getElementById('side').classList.remove('open')"></button>
   <div class="main">
+    {% if comunicazioni_banner %}{% for c in comunicazioni_banner %}
+    <div class="banner com-banner" data-com="{{ c.id }}"><span class="mono">AVVISO</span> <b>{{ c.titolo }}</b> — {{ c.testo }}
+      <button type="button" class="btn btn-sm{{ ' btn-blue' if c.richiedi_conferma }}" style="margin-left:auto" data-com-letta="{{ c.id }}">{{ 'Ho letto' if c.richiedi_conferma else 'Chiudi' }}</button>
+    </div>{% endfor %}{% endif %}
     {% if abbonamento.stato == 'trialing' %}
     <div class="banner"><span class="mono">PROVA</span> {% if abbonamento.giorni_prova is not none and abbonamento.giorni_prova >= 0 %}Ancora {{ abbonamento.giorni_prova }} giorni di prova gratuita.{% else %}La prova è scaduta.{% endif %} <a href="{{ url_for('abbonamento') }}">Scegli un piano</a>{% if dati_demo %}<span style="margin-left:auto">{% if n_prezzi_esempio %}{{ n_prezzi_esempio }} prezzi sono <b>valori di esempio</b>{% else %}Tariffa e prezzi sono <b>dati dimostrativi</b>{% endif %}: <a href="/app/prezzi">verificali</a></span>{% endif %}</div>
     {% elif dati_demo %}<div class="banner">{% if n_prezzi_esempio %}{{ n_prezzi_esempio }} prezzi sono ancora <b>valori di esempio</b>, non ufficiali: sostituiscili con i tuoi.{% else %}Tariffa e prezzi sostanze sono <b>dati dimostrativi</b>, da verificare sulle fonti ufficiali.{% endif %} <a href="/app/prezzi">Apri Configurazione prezzi</a></div>{% endif %}
@@ -78,6 +87,9 @@
 (function(){var t=document.getElementById('topbar');if(!t)return;var f=function(){t.classList.toggle('stuck',window.scrollY>4)};addEventListener('scroll',f,{passive:true});f();
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.getElementById('side').classList.remove('open')}});
 if(matchMedia('(max-width:860px)').matches){var m=document.getElementById('msearch');if(m)m.style.display=''}})();
+(function(){var tok=(document.querySelector('meta[name=csrf-token]')||{}).content||'';
+document.querySelectorAll('[data-com-letta]').forEach(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-com-letta');b.disabled=true;
+fetch('/api/comunicazioni/'+id+'/letta',{method:'POST',headers:{'X-CSRF-Token':tok}}).then(function(r){if(r.ok){var el=document.querySelector('.com-banner[data-com="'+id+'"]');if(el)el.remove();}else{b.disabled=false;}}).catch(function(){b.disabled=false;});});});})();
 </script>
 <script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
 {% block scripts %}{% endblock %}
