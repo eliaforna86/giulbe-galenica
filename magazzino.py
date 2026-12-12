@@ -822,6 +822,49 @@ def register(app, h):
                     f"WHERE p.farmacia_id=? AND p.{col}=? ORDER BY p.data_preparazione DESC, p.id DESC LIMIT 300", (fid(), aid))
         return render_template("app/anagrafiche_dettaglio.html", tipo=tipo, a=a, storico=storico)
 
+    # ------------------------------------------------------- fornitori
+    @app.route("/app/fornitori", methods=["GET", "POST"])
+    @login_required
+    def fornitori():
+        if request.method == "POST":
+            if request.form.get("azione") == "elimina":
+                if g.user["ruolo"] not in ("titolare", "farmacista"):
+                    flash("Solo un farmacista può eliminare un fornitore.", "errore")
+                else:
+                    try:
+                        fid_del = int(request.form.get("id") or 0)
+                    except ValueError:
+                        fid_del = 0
+                    ex("DELETE FROM fornitori WHERE id=? AND farmacia_id=?", (fid_del, fid()))
+                    db.audit(fid(), g.user["id"], "fornitore eliminato", "fornitori", fid_del)
+                    flash("Fornitore eliminato.", "ok")
+                return redirect(url_for("fornitori"))
+            nome = _s(request.form.get("nome"), 120)
+            if not nome:
+                flash("Il nome del fornitore è obbligatorio.", "errore")
+                return redirect(url_for("fornitori"))
+            fid_new = request.form.get("id")
+            if fid_new:
+                ex("UPDATE fornitori SET nome=?, referente=?, telefono=?, email=?, indirizzo=?, piva=?, note=? WHERE id=? AND farmacia_id=?",
+                   (nome, _s(request.form.get("referente"), 120), _s(request.form.get("telefono"), 40),
+                    _s(request.form.get("email"), 120), _s(request.form.get("indirizzo"), 200),
+                    _s(request.form.get("piva"), 40), _s(request.form.get("note"), 600), int(fid_new), fid()))
+                db.audit(fid(), g.user["id"], "fornitore modificato", "fornitori", int(fid_new))
+                flash("Fornitore aggiornato.", "ok")
+            else:
+                nid = ex("INSERT INTO fornitori (farmacia_id, nome, referente, telefono, email, indirizzo, piva, note) VALUES (?,?,?,?,?,?,?,?)",
+                         (fid(), nome, _s(request.form.get("referente"), 120), _s(request.form.get("telefono"), 40),
+                          _s(request.form.get("email"), 120), _s(request.form.get("indirizzo"), 200),
+                          _s(request.form.get("piva"), 40), _s(request.form.get("note"), 600)))
+                db.audit(fid(), g.user["id"], "fornitore creato", "fornitori", nid)
+                flash(f"Fornitore «{nome}» aggiunto.", "ok")
+            return redirect(url_for("fornitori"))
+        cerca = (request.args.get("q") or "").strip()
+        like = f"%{cerca}%"
+        rows = q("SELECT * FROM fornitori WHERE farmacia_id=? AND (nome LIKE ? OR IFNULL(referente,'') LIKE ?) ORDER BY nome LIMIT 500",
+                 (fid(), like, like))
+        return render_template("app/fornitori.html", rows=rows, cerca=cerca)
+
     # ------------------------------------------------------- API per l'editor
     @app.get("/api/magazzino/bootstrap")
     @login_required

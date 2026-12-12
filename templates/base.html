@@ -33,6 +33,7 @@
       <a href="{{ url_for('import_view') }}" class="{{ 'on' if ep=='import_view' }}">{{ icon('import') }}Importa archivio</a>
       <div class="nav-sec">Farmacia</div>
       <a href="/app/anagrafiche" class="{{ 'on' if path.startswith('/app/anagrafiche') }}">{{ icon('users') }}Pazienti e medici</a>
+      <a href="/app/fornitori" class="{{ 'on' if path.startswith('/app/fornitori') }}">{{ icon('store') }}Fornitori</a>
       <a href="/app/resoconto" class="{{ 'on' if path.startswith('/app/resoconto') }}">{{ icon('report') }}Resoconto</a>
       <a href="/app/avvisi" class="{{ 'on' if path.startswith('/app/avvisi') }}">{{ icon('shield-check') }}Avvisi e controlli</a>
       <a href="/app/fogli" class="{{ 'on' if path.startswith('/app/fogli') }}">{{ icon('sheet') }}Fogli etichette</a>

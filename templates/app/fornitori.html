@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}
+{% block title %}Fornitori{% endblock %}
+{% block crumbs %}Fornitori{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ rows|length }} fornitori</p><h1>Fornitori</h1>
+  <p class="sub">Grossisti e produttori di materie prime e contenitori.</p></div>
+</div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+  <div>
+    <form class="card card-b row" method="get" style="margin-bottom:14px">
+      <input class="in" name="q" value="{{ cerca }}" placeholder="Cerca per nome o referente" style="flex:1" aria-label="Cerca">
+      <button class="btn btn-ink">Cerca</button>
+    </form>
+    <div class="card"><div class="table-wrap"><table class="t"><thead><tr>
+      <th>Fornitore</th><th>Referente</th><th>Telefono</th><th>Email</th><th></th></tr></thead><tbody>
+    {% for a in rows %}<tr>
+      <td><b>{{ a.nome }}</b>{% if a.piva %}<br><span class="faint mono">P.IVA {{ a.piva }}</span>{% endif %}</td>
+      <td class="muted">{{ a.referente or '—' }}</td>
+      <td class="muted">{{ a.telefono or '—' }}</td>
+      <td class="muted">{{ a.email or '—' }}</td>
+      <td class="r"><button type="button" class="btn btn-ghost btn-sm js-edit"
+        data-id="{{ a.id }}" data-nome="{{ a.nome }}" data-referente="{{ a.referente or '' }}"
+        data-telefono="{{ a.telefono or '' }}" data-email="{{ a.email or '' }}"
+        data-indirizzo="{{ a.indirizzo or '' }}" data-piva="{{ a.piva or '' }}" data-note="{{ a.note or '' }}">Modifica</button></td>
+    </tr>{% else %}<tr><td colspan="5"><div class="empty">Nessun fornitore{{ ' trovato' if cerca }}.</div></td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+  <form class="card" method="post" id="form-fornitore">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="id" id="f-id" value="">
+    <div class="card-h"><h3 id="f-titolo">Nuovo fornitore</h3></div>
+    <div class="grid2" style="padding:14px;gap:10px">
+      <label class="f spanall">Nome <span class="hint">obbligatorio</span><input class="in" name="nome" id="f-nome" required></label>
+      <label class="f">Referente<input class="in" name="referente" id="f-referente"></label>
+      <label class="f">Telefono<input class="in" name="telefono" id="f-telefono"></label>
+      <label class="f spanall">Email<input class="in" name="email" id="f-email"></label>
+      <label class="f spanall">Indirizzo<input class="in" name="indirizzo" id="f-indirizzo"></label>
+      <label class="f">P.IVA<input class="in mono" name="piva" id="f-piva"></label>
+      <label class="f spanall">Note<input class="in" name="note" id="f-note"></label>
+    </div>
+    <div class="card-f row" style="gap:8px">
+      <button class="btn btn-blue">Salva</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="f-reset" hidden>Annulla modifica</button>
+      {% if user.ruolo in ('titolare','farmacista') %}
+      <button type="submit" class="btn btn-ghost btn-sm" id="f-del" name="azione" value="elimina" hidden
+        data-confirm="Eliminare questo fornitore?">{{ icon('trash') }}Elimina</button>{% endif %}
+    </div>
+  </form>
+</div>
+<script>
+(function(){
+  const g=id=>document.getElementById(id);
+  const campi=['id','nome','referente','telefono','email','indirizzo','piva','note'];
+  function reset(){campi.forEach(k=>g('f-'+k).value='');g('f-titolo').textContent='Nuovo fornitore';
+    g('f-reset').hidden=true; if(g('f-del'))g('f-del').hidden=true;}
+  document.querySelectorAll('.js-edit').forEach(b=>b.addEventListener('click',()=>{
+    campi.forEach(k=>g('f-'+k).value=b.dataset[k]||'');
+    g('f-titolo').textContent='Modifica fornitore';g('f-reset').hidden=false;
+    if(g('f-del'))g('f-del').hidden=false; g('f-nome').focus();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }));
+  g('f-reset').addEventListener('click',reset);
+})();
+</script>
+{% endblock %}

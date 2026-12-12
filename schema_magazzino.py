@@ -73,6 +73,15 @@ CREATE TABLE IF NOT EXISTS medici (
 );
 CREATE INDEX IF NOT EXISTS ix_medici_f ON medici(farmacia_id, nome);
 
+CREATE TABLE IF NOT EXISTS fornitori (
+  id INTEGER PRIMARY KEY,
+  farmacia_id INTEGER NOT NULL REFERENCES farmacie(id) ON DELETE CASCADE,
+  nome TEXT NOT NULL,
+  referente TEXT, telefono TEXT, email TEXT, indirizzo TEXT, piva TEXT, note TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_fornitori_f ON fornitori(farmacia_id, nome);
+
 CREATE TABLE IF NOT EXISTS ritariffazioni (
   id INTEGER PRIMARY KEY,
   farmacia_id INTEGER NOT NULL REFERENCES farmacie(id) ON DELETE CASCADE,
