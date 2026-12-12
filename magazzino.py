@@ -268,6 +268,7 @@ def _n(v) -> str:
 def payload_da_preparazione(p, comps) -> dict:
     """Ricostruisce il payload di calcolo prezzo da una preparazione salvata (per la ri-tariffazione)."""
     pl = {"forma_id": p["forma_id"], "quantita": p["quantita"], "unita": p["unita"], "n_confezioni": p.get("n_confezioni") or 1,
+          "tn_operazioni": p.get("tn_operazioni") or 0,
           "componenti": [{"nome": c["nome"], "sostanza_id": c["sostanza_id"], "quantita": c["quantita"], "unita": c["unita"],
                           "qb": c["qb"], "perdita": c.get("perdita") or 0} for c in comps],
           "supplementi_manuali": json.loads(p["supplementi_manuali"] or "[]")}

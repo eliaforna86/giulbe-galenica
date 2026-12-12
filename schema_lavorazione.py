@@ -43,6 +43,7 @@ CREATE INDEX IF NOT EXISTS ix_lavorazioni_f ON lavorazioni(farmacia_id);
 COLUMNS = [
     ("preparazioni", "scarico_magazzino", "INTEGER NOT NULL DEFAULT 1"),
     ("preparazioni", "scarico_contenitori", "INTEGER NOT NULL DEFAULT 1"),
+    ("preparazioni", "tn_operazioni", "INTEGER NOT NULL DEFAULT 0"),
     ("utenti", "sigla", "TEXT"),
 ]
 

@@ -845,6 +845,7 @@ def register(app: Flask) -> None:
                 iniziale["componenti"] = json.loads(fr["componenti_json"])
                 iniziale["origine_txt"] = f"Dal formulario: {fr['nome']}"
         return render_template("app/editor.html", iniziale=iniziale, prep=None,
+                               tn2017=(parametri().get("motore_tariffa") == "tn2017"),
                                prossimo=f"{next_numero(date.today().year):04d}/{date.today().year}")
 
     @app.get("/app/preparazioni/<int:pid>/modifica")
@@ -856,7 +857,8 @@ def register(app: Flask) -> None:
                                    "unita": c["unita"], "qb": c["qb"], "lotto": c["lotto_txt"], "perdita": c.get("perdita") or 0}
                                   for c in comps_of(pid)]
         iniziale["supplementi_manuali"] = json.loads(p["supplementi_manuali"] or "[]")
-        return render_template("app/editor.html", iniziale=iniziale, prep=p, prossimo=numero_txt(p))
+        return render_template("app/editor.html", iniziale=iniziale, prep=p, prossimo=numero_txt(p),
+                               tn2017=(parametri().get("motore_tariffa") == "tn2017"))
 
     @app.get("/app/preparazioni/<int:pid>")
     @login_required
@@ -1021,15 +1023,16 @@ def register(app: Flask) -> None:
         cur = conn.execute(
             "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
             "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
-            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
              payload.get("avvertenze"), payload.get("conservazione"), payload.get("uso") or "esterno", dprep, scad,
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []), g.user["id"],
              payload.get("controllore"), payload.get("note"), "allestita" if registra else "bozza",
-             1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0))
+             1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0,
+             max(0, parse_int(payload.get("tn_operazioni")) or 0)))
         pid = cur.lastrowid
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
         try:

@@ -52,6 +52,7 @@
           <div class="stack" id="conts" style="gap:8px"></div>
           <button class="btn btn-sm" type="button" id="add-cont" style="margin-top:8px">{{ icon('plus') }}Aggiungi contenitore</button></div>
         <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Operazioni tecnologiche</div><div class="chips" id="ops"></div></div>
+        {% if tn2017 %}<label class="f span2" id="tn-op-wrap">Operazioni tecnologiche (Tariffa 2017) <span class="hint">pesate, miscelazioni, ecc.: 2,30 € l'una nel costo di preparazione</span><input class="in num" id="tn_operazioni" inputmode="numeric" value="0"></label>{% endif %}
       </div>
     </section>
 
@@ -164,5 +165,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=7"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=8"></script>
 {% endblock %}

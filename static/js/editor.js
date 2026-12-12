@@ -152,6 +152,7 @@
       supplementi_manuali: suppManuali, costi_extra: costiExtra.slice(), template_id: v('tpl') || null,
       paziente_id: pazienteId, medico_id: medicoId, data_ricetta: v('data_ricetta'), data_consegna: v('data_consegna'),
       n_confezioni: v('n_confezioni') || 1, q_confezione: v('q_confezione').replace(',', '.'),
+      tn_operazioni: ($('tn_operazioni') ? (+$('tn_operazioni').value || 0) : 0),
       contenitori: conts.filter((c) => c.contenitore_id && +c.quantita > 0).map((c) => ({ contenitore_id: +c.contenitore_id, quantita: +c.quantita })),
       operazioni: ops.slice(),
       formula_id: (new URLSearchParams(location.search)).get('formula'),
@@ -485,6 +486,7 @@
     // confezionamento, contenitori, operazioni, anagrafiche
     const pj = (x, d) => { try { return x ? JSON.parse(x) : d; } catch (_) { return d; } };
     if (I.n_confezioni) $('n_confezioni').value = I.n_confezioni;
+    if ($('tn_operazioni') && I.tn_operazioni != null) $('tn_operazioni').value = I.tn_operazioni;
     if (I.q_confezione) { $('q_confezione').value = String(I.q_confezione).replace('.', ','); }
     ['data_ricetta', 'data_consegna'].forEach((k) => { if (I[k]) $(k).value = String(I[k]).slice(0, 10); });
     conts = pj(I.contenitori_json, []).filter((c) => M.contenitori.some((x) => x.id === +c.contenitore_id));
