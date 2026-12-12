@@ -11,8 +11,80 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import tariffa_tn2017 as TN
+
 UNITA_MASSA = {"g": 1.0, "mg": 0.001, "mcg": 0.000001, "µg": 0.000001, "kg": 1000.0}
 UNITA_VOLUME = {"ml": 1.0, "l": 1000.0, "gtt": 0.05}
+
+# Mappa delle forme di Giulbe (codice o nome) verso le righe dell'Allegato B (Tariffa 2017).
+TN_FORMA_B = {
+    "CPS": "CPS", "CRT": "CAR", "CRM": "SEM", "UNG": "SEM", "GEL": "SEM", "PST": "SEM",
+    "LOZ": "LIQ", "SOL": "LIQ", "SCI": "LIQ", "SOS": "EMU", "SUP": "SUP", "OVU": "SUP", "COL": "COL",
+}
+TN_FORMA_B_NOME = {
+    "capsule": "CPS", "cartine": "CAR", "crema": "SEM", "unguento": "SEM", "pomata": "SEM",
+    "gel": "SEM", "pasta": "SEM", "lozione": "LIQ", "soluzione": "LIQ", "liquida": "LIQ",
+    "sciroppo": "LIQ", "sospensione": "EMU", "emulsione": "EMU", "supposte": "SUP",
+    "suppositori": "SUP", "ovuli": "SUP", "collirio": "COL", "polvere": "POL", "cartina": "CAR",
+    "capsula": "CPS", "compresse": "CPR", "pillole": "PIL",
+}
+# forme di Giulbe le cui quantità del totale sono "unità" (capsule, cartine, ecc.) e non grammi
+TN_FORME_A_UNITA = {"CPS", "CAR", "CPR", "PIL", "SUP"}
+
+
+def _tn_int(valore, default: int) -> int:
+    try:
+        if valore in (None, ""):
+            return int(default)
+        return max(0, int(float(valore)))
+    except (TypeError, ValueError):
+        return int(default)
+
+
+def tn_forma_key(forma: dict) -> str | None:
+    """Restituisce la chiave Allegato B per una forma di Giulbe (per codice, poi per nome)."""
+    cod = (forma.get("codice") or "").upper()
+    if cod in TN_FORMA_B:
+        return TN_FORMA_B[cod]
+    nome = (forma.get("nome") or "").lower()
+    for parola, key in TN_FORMA_B_NOME.items():
+        if parola in nome:
+            return key
+    return None
+
+
+def _tn_unita(prep: dict, forma: dict, totale_q: float):
+    """Numero di unità/grammi della confezione, per gli aggiustamenti dell'Allegato B."""
+    key = tn_forma_key(forma)
+    forzato = prep.get("tn_unita")
+    if forzato not in (None, ""):
+        try:
+            return float(forzato)
+        except (TypeError, ValueError):
+            pass
+    if key in TN_FORME_A_UNITA:
+        # per le forme a unità serve il numero di pezzi: usa tn_unita o il totale se in pezzi
+        return None
+    return totale_q or None
+
+
+def tn_costo_preparazione(forma: dict, n_componenti: int, n_operazioni: int, n_unita):
+    """Costo di preparazione (Allegato B) PRIMA del +40%, più la stringa di dettaglio.
+    Ritorna (costo|None, dettaglio)."""
+    key = tn_forma_key(forma)
+    if key is None or key not in TN.ALLEGATO_B:
+        return None, ""
+    b = TN.ALLEGATO_B[key]
+    costo = TN.costo_preparazione(b, n_componenti, n_operazioni, n_unita)
+    dett = f"{b.nome}: base {b.base:.2f}"
+    extra = max(0, n_componenti - b.comp_inclusi)
+    if b.max_componenti_extra is not None:
+        extra = min(extra, b.max_componenti_extra)
+    if extra:
+        dett += f" + {extra}×{b.per_componente:.2f} comp."
+    if n_operazioni:
+        dett += f" + {n_operazioni}×{b.costo_operazione:.2f} op."
+    return costo, dett
 
 
 @dataclass
@@ -153,6 +225,7 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
 
     ha_pericolose = False
     ha_stupefacenti = False
+    ha_dopanti = False
     for c in componenti:
         nome = (c.get("nome") or "").strip()
         if not nome:
@@ -195,11 +268,35 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             ha_pericolose = True
         if s.get("stupefacente"):
             ha_stupefacenti = True
+        if s.get("dopante"):
+            ha_dopanti = True
         r.righe.append(Riga(nome, f"{_fmt(q_conv)} {s.get('unita','g')} × {_euro(_f(s.get('prezzo_grammo')))}/{s.get('unita','g')}"
                             + (f" (incl. perdita {_fmt(perdita)}%)" if perdita else ""),
                             round(costo, 4), "materia"))
 
-    if forma:
+    motore = (parametri.get("motore_tariffa") or "classico").lower()
+
+    if forma and motore == "tn2017":
+        # Tariffa Nazionale 2017 (DM 22/9/2017): costo di preparazione da Allegato B,
+        # incremento del 40% (art. 7). I componenti/operazioni possono essere forzati dal
+        # preparato (tn_componenti / tn_operazioni) altrimenti sono dedotti dalla composizione.
+        n_comp_eff = _tn_int(prep.get("tn_componenti"), sum(1 for c in componenti if (c.get("nome") or "").strip()))
+        n_op_eff = _tn_int(prep.get("tn_operazioni"), len(operazioni or []))
+        n_unita = _tn_unita(prep, forma, totale_q)
+        prep_b, dett_b = tn_costo_preparazione(forma, n_comp_eff, n_op_eff, n_unita)
+        if prep_b is None:
+            r.avvisi.append(f"Forma «{forma.get('nome')}» non mappata nella Tariffa 2017: costo di preparazione non calcolato")
+        else:
+            onor = prep_b * TN.INCREMENTO
+            r.onorario = onor
+            _esempio(r, forma, "forma", f"Costo di preparazione · {forma.get('nome')}")
+            r.righe.append(Riga("Costo di preparazione (TN2017)", dett_b + f" ×1,40", round(onor, 2), "onorario"))
+        rec = _f(forma.get("recipiente"))
+        if rec and not contenitori:
+            r.recipiente = rec * n_conf
+            r.righe.append(Riga("Recipiente", "Contenitore e chiusura" + (f" × {n_conf} confezioni" if n_conf > 1 else ""),
+                                round(rec * n_conf, 2), "recipiente"))
+    elif forma:
         base = _f(forma.get("onorario_base"))
         qb = _f(forma.get("quantita_base"))
         qi = _f(forma.get("quantita_incremento"))
@@ -237,7 +334,20 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             r.operazioni += imp
             r.righe.append(Riga("Operazione tecnologica", op.get("nome", ""), round(imp, 2), "operazione"))
 
-    for s in supplementi:
+    if motore == "tn2017":
+        # Art. 8: 2,50 € per ciascuna categoria presente (pericolosa / stupefacente / doping), max 3.
+        categorie = []
+        if ha_pericolose:
+            categorie.append("sostanza pericolosa")
+        if ha_stupefacenti:
+            categorie.append("stupefacente")
+        if ha_dopanti:
+            categorie.append("doping")
+        for etichetta in categorie[:3]:
+            r.supplementi += TN.SUPPLEMENTO
+            r.righe.append(Riga("Supplemento", f"{etichetta} (art. 8)", TN.SUPPLEMENTO, "supplemento"))
+    else:
+      for s in supplementi:
         cond = s.get("condizione")
         applica = (cond == "pericolosa" and ha_pericolose) or (cond == "stupefacente" and ha_stupefacenti) \
             or (s.get("codice") in supplementi_manuali)
@@ -271,7 +381,8 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
 
     lordo = r.materie + r.onorario + r.operazioni + r.supplementi + r.recipiente + r.extra
     iva_pct = _f(parametri.get("iva"), 10)
-    if str(parametri.get("iva_inclusa", "1")) == "1":
+    # TN2017 (art. 3 c.2): l'IVA 10% si aggiunge SEMPRE al prezzo netto calcolato.
+    if motore != "tn2017" and str(parametri.get("iva_inclusa", "1")) == "1":
         r.totale = arrotonda(lordo, passo)
     else:
         r.totale = arrotonda(lordo * (1 + iva_pct / 100), passo)
