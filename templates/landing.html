@@ -3,631 +3,530 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giulbe Galenica — il software per il laboratorio galenico della farmacia</title>
-<meta name="description" content="Giulbe Galenica: scrivi la ricetta e il prezzo si calcola sulla Tariffa, l'etichetta è pronta da stampare, il registro si numera da sé. Avvisi in compilazione, fogli A4 dalla casella che vuoi, lotti tracciati.">
+<title>Giulbe Galenica — la galenica, semplificata</title>
+<meta name="description" content="Giulbe Galenica ripensa il laboratorio galenico dalle fondamenta. Più semplice di quanto immagini, più veloce di quanto ricordi.">
 <meta name="theme-color" content="#F6F2E8">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="it_IT">
-<meta property="og:title" content="Giulbe Galenica — l'officina galenica, in ordine">
+<meta property="og:title" content="Giulbe Galenica — la galenica, semplificata">
 <meta property="og:description" content="Prezzo da tariffa, etichetta, registro, lotti e avvisi in compilazione. Il software per il laboratorio galenico della farmacia.">
 <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
 <link rel="stylesheet" href="/static/fonts/fonts.css?v=11">
-<link rel="stylesheet" href="/static/css/app.css?v=11">
 <style>
-/* Landing «Officina» — stesso sistema di app.css (palette, Instrument Serif + Inter + JetBrains Mono, cartiglio a doppio filetto) */
-:root{--pad:clamp(20px,4.5vw,64px);--max:1220px}
-html{scroll-behavior:smooth;scroll-padding-top:84px}
-body{overflow-x:hidden;font-size:16px;line-height:1.55}
-img,svg{display:block;max-width:100%}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
-.skip{position:absolute;left:12px;top:-60px}
-/* nav */
-.lnav{position:sticky;top:0;z-index:40;background:rgba(246,242,232,.94);border-bottom:1px solid transparent;transition:border-color .2s}
-.lnav.stuck{border-bottom-color:var(--line)}
-.lnav .wrap{display:flex;align-items:center;gap:22px;height:72px}
-.lbrand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--forest)}
-.lbrand .bm{width:38px;height:38px;border-radius:11px;background:var(--forest);color:#F4EEDF;display:grid;place-items:center;--mark-cut:#0F3B2C}
-.lbrand .bm svg{width:24px;height:24px}
-.lbrand b{font:400 26px/1 var(--serif);letter-spacing:-.005em}
-.lbrand small{display:block;font:600 9px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--sage-ink);margin-top:5px}
-.lnav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
-.lnav ul a{display:block;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--ink-2);font-size:14.5px;font-weight:500}
-.lnav ul a:hover{background:rgba(15,59,44,.06);color:var(--forest)}
-.lnav .cta{display:flex;gap:8px}
-/* tipografia */
-.kick{display:flex;align-items:center;gap:12px;font:500 12px var(--mono);letter-spacing:.06em;color:var(--terra);margin:0 0 16px}
-.kick::after{content:"";height:1px;width:48px;background:currentColor;opacity:.5}
-.kick b{font-weight:500;color:var(--muted);letter-spacing:.16em;text-transform:uppercase;font-family:var(--sans);font-size:11px}
-h1.hx,h2.hx{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacing:-.012em;margin:0;text-wrap:balance}
-h1.hx{font-size:clamp(52px,7.2vw,104px);line-height:.95}
-h2.hx{font-size:clamp(40px,5vw,68px);line-height:1}
-.hx em{font-style:italic;color:var(--primary);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .04em;
-  background:linear-gradient(transparent 72%,rgba(127,164,138,.3) 72%,rgba(127,164,138,.3) 90%,transparent 90%)}
-.lede{font-size:clamp(17px,1.5vw,19.5px);line-height:1.55;color:var(--ink-2);max-width:40ch;margin:22px 0 0}
-.lede-s{font-size:17px;color:var(--ink-2);max-width:52ch;margin:18px 0 0;line-height:1.6}
-.fine{font-size:13px;color:var(--muted)}
-/* hero */
-.hero{padding:44px 0 40px;position:relative}
-.hero-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
-.hero .btns{display:flex;gap:10px;flex-wrap:wrap;margin:32px 0 16px}
-.scene{position:relative;aspect-ratio:640/520}
-.plate{position:absolute;inset:0 0 14% 0;border-radius:32px;background:radial-gradient(70% 70% at 60% 38%,#FFFCF4,#EFE7D6);box-shadow:var(--shadow-lg);overflow:hidden}
-.plate::before{content:"";position:absolute;inset:8px;border:1px solid rgba(15,59,44,.12);border-radius:25px;pointer-events:none;z-index:2}
-.plate img{position:absolute;left:0;bottom:-2%;width:100%;height:auto}
-.plate .nlab{position:absolute;left:28px;top:24px;font:500 11.5px var(--mono);color:var(--terra);letter-spacing:.06em;z-index:3}
-.scene .lbl{position:absolute;right:-2%;bottom:0;transform:rotate(-2.5deg);z-index:4;box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 3px 6px rgba(40,34,18,.12),0 40px 70px -30px rgba(40,34,18,.55);animation:float 9s ease-in-out infinite}
-@keyframes float{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(-1.8deg) translateY(-6px)}}
-.pchip{position:absolute;left:-3%;bottom:6%;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px;box-shadow:var(--shadow-lg);min-width:210px}
-.pchip .t{font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.pchip .v{font:400 44px/1 var(--serif);color:var(--forest);margin:6px 0 8px}
-.pchip .r{display:flex;justify-content:space-between;gap:14px;font:12px var(--mono);color:var(--ink-2);padding:3px 0;border-top:1px dashed var(--line-2)}
-.facts{margin-top:46px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);position:relative}
-.facts::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--line)}
-.facts ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr)}
-.facts li{padding:18px 18px 16px;border-left:1px solid var(--line);font-size:14px;color:var(--ink-2);line-height:1.35}
-.facts li:first-child{border-left:0;padding-left:0}
-.facts li b{display:block;font:500 11px var(--mono);color:var(--terra);margin-bottom:6px;letter-spacing:.04em}
-/* sezioni */
-.sec{padding:110px 0 30px}
-.sec-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:24px 60px;align-items:end;margin-bottom:44px}
-.sec-h .lede-s{margin:0}
-.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-.panel.cart::before{content:"";position:absolute;inset:6px;border:1px solid rgba(15,59,44,.1);border-radius:18px;pointer-events:none}
-.panel-h{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--line);font-weight:650;font-size:15px}
-.panel-h .r{margin-left:auto}
-.panel-b{padding:22px}
-.pts{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
-.pts li{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.pts li:first-child{border-top:0}
-.pts .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--sage-wash);color:var(--sage-ink)}
-.pts .ic svg{width:21px;height:21px}
-.pts b{display:block;font-weight:650;font-size:15px}
-.pts span{color:var(--muted);font-size:14px}
-/* editor demo */
-.erow{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px}
-.erow:first-child{border-top:0}
-.erow i{font:600 11px var(--mono);font-style:normal;color:var(--terra)}
-.erow .q{font-family:var(--mono);font-size:13px;color:var(--ink-2)}
-.totline{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line-2)}
-.totline .v{font:400 64px/1 var(--serif);color:var(--forest)}
-.brk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
-.brk div{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.brk small{display:block;font-size:12px;color:var(--muted)}
-.brk b{font:500 15px var(--mono)}
-/* avvisi demo */
-.av{display:grid;grid-template-columns:4px 1fr;gap:12px;padding:12px 14px 12px 0;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:10px;transition:opacity .25s,transform .25s}
-.av::before{content:"";border-radius:4px 0 0 4px;background:var(--c)}
-.av.g{--c:var(--red)} .av.a{--c:var(--amber)} .av.i{--c:var(--sky)}
-.av b{display:block;font-size:14px;font-weight:650}
-.av .k{font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--c);margin-right:6px}
-.av p{margin:3px 0 0;font-size:13.5px;color:var(--muted)}
-.av.off{opacity:.0;transform:translateY(-4px);height:0;padding:0;margin:0;border:0;overflow:hidden}
-.dopa{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border-radius:14px;background:var(--amber-wash);color:var(--amber-ink);font-size:13.5px;line-height:1.45}
-.dopa svg{width:40px;height:40px;flex:none}
-.tg{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px}
-.tg:first-of-type{border-top:0}
-.sw{position:relative;width:44px;height:26px;flex:none}
-.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
-.sw span{position:absolute;inset:0;border-radius:99px;background:var(--ivory-3);transition:background .2s}
-.sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
-.sw input:checked+span{background:var(--primary)}
-.sw input:checked+span::after{transform:translateX(18px)}
-.sw input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
-/* etichetta + revisioni */
-.lstage{padding:36px 20px;display:grid;place-items:center;border-radius:24px;border:1px solid var(--line);
-  background:linear-gradient(rgba(15,59,44,.05) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(15,59,44,.05) 1px,transparent 1px) 0 0/20px 20px,#EEF2EB}
-.lstage .lbl{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 22px 40px -20px rgba(40,34,18,.45)}
-.revs{list-style:none;margin:0;padding:0}
-.revs li{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
-.revs li:first-child{border-top:0}
-.revs .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--mono);background:var(--ivory-2);border:1px solid var(--line-2)}
-.revs li.cur .n{background:var(--primary);color:#fff;border-color:transparent;box-shadow:0 0 0 3px var(--blue-wash)}
-.revs b{font-weight:650}
-.revs p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
-.revs .m{font:11.5px var(--mono);color:var(--faint);margin-top:3px}
-.revs del{background:var(--red-wash);color:var(--red-ink);text-decoration:line-through;border-radius:4px;padding:0 3px}
-.revs ins{background:var(--green-wash);color:var(--green-ink);text-decoration:none;border-radius:4px;padding:0 3px}
-/* foglio A4 */
-.a4w{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:center}
-.a4{position:relative;width:min(100%,420px);aspect-ratio:210/297;margin:0 auto;background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 40px 70px -30px rgba(40,34,18,.5);padding:4.2% 3.2%;
-  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(8,1fr);gap:1.4%}
-.a4::after{content:"A4 · 3 × 8 · 70 × 37 mm";position:absolute;left:0;right:0;bottom:-30px;text-align:center;font:11.5px var(--mono);color:var(--muted)}
-.cell{border:1px dashed rgba(23,38,30,.25);border-radius:3px;background:transparent;cursor:pointer;position:relative;padding:0;transition:background .15s,border-color .15s}
-.cell:hover{background:var(--blue-wash);border-color:var(--primary)}
-.cell .cn{position:absolute;left:5%;top:6%;font:9px var(--mono);color:var(--faint)}
-.cell.used{cursor:not-allowed;border-style:solid;border-color:#D6CDBB;background:repeating-linear-gradient(135deg,#EFE9DC 0 5px,#E6DECD 5px 10px)}
-.cell.used .cn{color:#A79C86}
-.cell.sel{background:#E5EFE7;border:1.5px solid var(--primary)}
-.cell.sel::before{content:"";position:absolute;left:10%;right:10%;top:34%;height:8%;border-radius:2px;background:var(--forest);opacity:.75;box-shadow:0 0 0 0 transparent}
-.cell.sel::after{content:"";position:absolute;left:10%;right:30%;top:56%;height:6%;border-radius:2px;background:var(--forest);opacity:.3}
-.cell.first{box-shadow:0 0 0 3px rgba(27,94,69,.18)}
-.a4ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}
-.a4ctl .seg span{padding:6px 12px}
-.leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:13px;color:var(--muted)}
-.leg i{display:inline-block;width:16px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:6px;border:1px dashed rgba(23,38,30,.35)}
-.leg i.u{border-style:solid;border-color:#D6CDBB;background:repeating-linear-gradient(135deg,#EFE9DC 0 3px,#E0D7C4 3px 6px)}
-.leg i.s{background:#E5EFE7;border:1.5px solid var(--primary)}
-.a4msg{margin-top:14px;font-size:14px;color:var(--ink-2);min-height:22px}
-.a4msg b{color:var(--forest)}
-/* magazzino */
-.lots{display:grid;gap:10px}
-.lot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:#fff}
-.lot .lc{font:600 13px var(--mono);color:var(--terra)}
-.lot b{display:block;font-weight:650;font-size:14.5px}
-.lot small{color:var(--muted);font-size:12.5px}
-.trace{margin-top:16px;padding:16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
-.trace .q{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line-2);font:13.5px var(--mono);color:var(--ink)}
-.trace .q svg{width:18px;height:18px;color:var(--muted)}
-.trace ul{list-style:none;margin:10px 0 0;padding:0}
-.trace li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-top:1px dashed var(--line-2);font-size:13.5px}
-.trace li:first-child{border-top:0}
-.trace li span:first-child{font-family:var(--mono);color:var(--terra);font-size:12.5px}
-.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
-.mini{padding:22px;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.mini .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:16px}
-.mini .ic svg{width:24px;height:24px}
-.mini h3{font:400 26px/1.05 var(--serif);color:var(--forest);margin:0 0 8px}
-.mini p{margin:0;font-size:14.5px;color:var(--muted)}
-/* registro */
-.reg{width:100%;border-collapse:collapse;font-size:14px}
-.reg th{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:11px 18px;background:var(--surface-2);border-bottom:1px solid var(--line)}
-.reg td{padding:12px 18px;border-bottom:1px solid var(--line)}
-.reg tr:last-child td{border-bottom:0}
-.reg td:first-child{font:12.5px var(--mono);color:var(--terra);white-space:nowrap}
-/* import */
-.steps4{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;counter-reset:s}
-.steps4 li{counter-increment:s;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-.steps4 li::before{content:"Nº " counter(s);display:block;font:500 11px var(--mono);color:var(--terra);margin-bottom:8px}
-.steps4 b{display:block;font-weight:650}
-.steps4 span{font-size:13.5px;color:var(--muted)}
-.mapc{display:grid;grid-template-columns:1fr 30px 1fr;gap:8px 6px;align-items:center;font-size:13.5px}
-.mapc .c{padding:9px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
-.mapc .f{padding:9px 12px;border-radius:10px;background:var(--blue-wash);color:var(--blue-ink);font-weight:600}
-.mapc .ar{color:var(--sage);text-align:center}
-/* contatti */
-.hero h1.hx{font-size:clamp(42px,5vw,74px);line-height:1.02;text-wrap:balance}
-.prov-k s{text-decoration-thickness:1.5px;text-decoration-color:var(--terra,#B8603C);opacity:.75}
-.prov-b{color:var(--forest);font-weight:600}
-.btn-tel svg{flex:none}
-.ct-g{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;align-items:stretch}
-.ct-call{display:flex;flex-direction:column;gap:14px;padding:36px 32px;border-radius:24px;background:var(--forest);color:#F1EBDC;text-decoration:none;position:relative;box-shadow:0 40px 80px -40px rgba(15,59,44,.7);transition:transform .2s ease}
-.ct-call:hover{transform:translateY(-3px)}
-.ct-call::before{content:"";position:absolute;inset:7px;border:1px solid rgba(244,238,223,.16);border-radius:18px;pointer-events:none}
-.ct-k{font:500 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#E4A27F}
-.ct-n{font:400 clamp(40px,5.2vw,64px)/1 var(--serif);color:#fff;letter-spacing:-.01em;white-space:nowrap}
-.ct-d{color:rgba(241,235,220,.75);font-size:15.5px;max-width:38ch}
-.ct-btn{margin-top:auto;align-self:flex-start;background:#F6F1E3;color:var(--forest);border-color:#F6F1E3}
-.ct-demo{padding:34px 32px;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
-.ct-demo .ct-k{color:var(--terra,#B8603C)}
-.ct-demo h3{margin:0;font:400 40px/1.05 var(--serif);color:var(--forest)}
-.ct-demo h3 em{font-style:italic}
-.ct-demo p{margin:0;color:var(--muted);font-size:15.5px}
-.ct-demo .row{display:flex;gap:10px;flex-wrap:wrap}
-.ct-l{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px}
-.ct-l li{padding-left:22px;position:relative}
-.ct-l li::before{content:"";position:absolute;left:2px;top:.55em;width:10px;height:6px;border-left:2px solid var(--forest);border-bottom:2px solid var(--forest);transform:rotate(-45deg)}
-@media (max-width:860px){.ct-g{grid-template-columns:1fr}.ct-call,.ct-demo{padding:28px 22px}}
-/* prezzi (non più usati in pagina) */
-.plans3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
-.pl3{padding:30px 28px;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;position:relative}
-.pl3::before{content:"";position:absolute;inset:6px;border:1px solid rgba(15,59,44,.08);border-radius:18px;pointer-events:none}
-.pl3.on{background:var(--forest);color:#F1EBDC;border-color:var(--forest);box-shadow:0 40px 80px -40px rgba(15,59,44,.7)}
-.pl3.on::before{border-color:rgba(244,238,223,.16)}
-.pl3 h3{margin:0;font:400 34px/1 var(--serif);color:var(--forest)}
-.pl3.on h3{color:#F6F1E3}
-.pl3 .d{margin:0;font-size:14.5px;color:var(--muted)}
-.pl3.on .d,.pl3.on .iva{color:rgba(241,235,220,.7)}
-.pl3 .p{font:400 64px/1 var(--serif);color:var(--forest);margin-top:8px}
-.pl3.on .p{color:#fff}
-.pl3 .p small{font:500 15px var(--sans);color:var(--muted);margin-left:4px}
-.pl3.on .p small{color:rgba(241,235,220,.7)}
-.pl3 .iva{font-size:12.5px;color:var(--muted);margin-top:-8px}
-.pl3 ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1}
-.pl3 li{display:flex;gap:10px;font-size:14.5px}
-.pl3 li svg{width:18px;height:18px;flex:none;color:var(--primary);margin-top:2px}
-.pl3.on li svg{color:#A9C2AE}
-.pl3 .badge{position:absolute;top:22px;right:22px;font:600 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:8px;background:#A9C2AE;color:var(--forest)}
-.pl3.on .btn-blue{background:#F4EEDF;color:var(--forest);border-color:#F4EEDF}
-.pl3.on .btn-blue:hover{background:#fff}
-.pnotes{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;margin-top:24px;font-size:13.5px;color:var(--muted)}
-.pnotes span{display:inline-flex;gap:8px;align-items:center}
-.pnotes span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--sage)}
-/* faq */
-.faq{max-width:860px}
-.faq details{border-top:1px solid var(--line-2)}
-.faq details:last-child{border-bottom:1px solid var(--line-2)}
-.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;font:400 clamp(22px,2.2vw,27px)/1.2 var(--serif);color:var(--forest)}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";font:300 26px var(--sans);color:var(--primary);transition:transform .2s;flex:none}
-.faq details[open] summary::after{transform:rotate(45deg)}
-.faq p{margin:-6px 0 24px;color:var(--ink-2);max-width:70ch;font-size:15.5px;line-height:1.65}
-/* chiusura */
-.close{margin:110px 0 0;padding:0 var(--pad)}
-.close-in{max-width:var(--max);margin:0 auto;border-radius:36px;background:radial-gradient(600px 400px at 85% 30%,rgba(127,164,138,.22),transparent 70%),linear-gradient(180deg,#123F2F,#0C3426);color:#F1EBDC;
-  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;padding:clamp(34px,5vw,70px);position:relative;overflow:hidden}
-.close-in::before{content:"";position:absolute;inset:10px;border:1px solid rgba(244,238,223,.14);border-radius:27px;pointer-events:none}
-.close h2{font:400 clamp(44px,5.4vw,76px)/.98 var(--serif);margin:0;color:#F6F1E3;letter-spacing:-.012em}
-.close h2 em{color:#B9D3BE}
-.close p{color:rgba(241,235,220,.78);font-size:17px;max-width:44ch;margin:18px 0 28px}
-.close .btn-blue{background:#F4EEDF;color:var(--forest);border-color:#F4EEDF}
-.close .btn-blue:hover{background:#fff;color:var(--forest)}
-.close .btn-g{color:#F1EBDC;background:transparent;border-color:rgba(244,238,223,.3)}
-.close .btn-g:hover{background:rgba(255,255,255,.06);color:#fff}
-.close .art{position:relative}
-.close .art .plate2 img{width:100%;height:auto}
-.close .art .plate2{border-radius:24px;background:radial-gradient(70% 70% at 60% 38%,#FFFCF4,#EFE7D6);overflow:hidden;aspect-ratio:640/420}
+:root{
+  --ivory:#F6F2E8; --ivory-2:#EFE9DC; --ivory-3:#E7DFCD; --paper:#FFFEFB;
+  --forest:#0F3B2C; --forest-2:#164A38; --forest-deep:#0A2D21; --primary:#1B5E45; --primary-hi:#154D38;
+  --sage:#7FA48A; --sage-ink:#3F6B4E; --sage-wash:#E7EFE5;
+  --amber:#B7701F; --amber-ink:#87500F; --amber-wash:#FBEED6;
+  --terra:#B8603C; --sky:#3B7AA0; --sky-wash:#E3EEF5;
+  --ink:#17261E; --ink-2:#33443A; --muted:#66756C; --faint:#98A299;
+  --line:#E7E1D3; --line-2:#DAD2C1;
+  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif;
+  --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --shadow:0 1px 2px rgba(23,38,30,.04),0 8px 30px rgba(23,38,30,.07);
+  --shadow-lg:0 2px 6px rgba(23,38,30,.05),0 30px 70px rgba(15,59,44,.14);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;line-height:1.02;margin:0}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.eyebrow{font:600 11.5px/1 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:var(--sage-ink)}
+.eyebrow .dash{color:var(--terra);margin:0 .5em}
+.serif-it{font-family:var(--serif);font-style:italic;color:var(--primary)}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .4s ease,border-color .4s ease,backdrop-filter .4s;
+  border-bottom:1px solid transparent}
+.nav.solid{background:rgba(246,242,232,.82);backdrop-filter:saturate(1.2) blur(14px);border-bottom-color:var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand .mk{width:38px;height:38px;border-radius:11px;background:linear-gradient(160deg,#22684E,#1B5E45 60%,#174A38);
+  display:grid;place-items:center;color:#F4EEDF;box-shadow:0 2px 8px rgba(15,59,44,.28);flex:none}
+.brand .mk svg{width:23px;height:23px}
+.brand .nm{display:flex;flex-direction:column;line-height:.86}
+.brand .nm b{font-family:var(--serif);font-weight:400;font-size:25px;color:var(--forest);letter-spacing:0}
+.brand .nm small{font:600 8.5px/1 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--sage-ink);margin-top:5px}
+.nav-right{display:flex;align-items:center;gap:22px}
+.nav-right a.lnk{font-size:14.5px;color:var(--ink-2);font-weight:500}
+.nav-right a.lnk:hover{color:var(--forest)}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;font-weight:600;font-size:14.5px;
+  padding:11px 20px;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.pill-ink{background:var(--forest);color:#F4EEDF;box-shadow:0 2px 10px rgba(15,59,44,.26)}
+.pill-ink:hover{background:var(--forest-2);transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,59,44,.3)}
+.pill-ghost{background:rgba(255,254,251,.7);color:var(--forest);border-color:var(--line-2)}
+.pill-ghost:hover{background:#fff;border-color:var(--sage)}
+.pill svg{width:16px;height:16px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:150px 0 90px;overflow:hidden}
+.hero-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
+.hero-bg .glow{position:absolute;inset:0;
+  background:
+    radial-gradient(60% 50% at 50% 118%,rgba(27,94,69,.26),transparent 70%),
+    radial-gradient(40% 36% at 84% 8%,rgba(183,112,31,.12),transparent 70%),
+    radial-gradient(42% 40% at 10% 20%,rgba(127,164,138,.16),transparent 72%);}
+.hero-bg .scene{position:absolute;left:0;right:0;bottom:-2px;height:min(42vw,440px);opacity:.9}
+.grain{position:absolute;inset:0;opacity:.4;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/></svg>")}
+.hero .wrap{position:relative;z-index:2;text-align:center}
+.hero h1{font-size:clamp(44px,8vw,96px);margin:22px auto 0;max-width:15ch;color:var(--forest)}
+.hero h1 em{font-style:italic;color:var(--primary)}
+.hero .sub{max-width:52ch;margin:26px auto 0;font-size:clamp(17px,2.1vw,21px);color:var(--ink-2);line-height:1.5}
+.hero .cta{display:flex;gap:14px;justify-content:center;margin-top:36px;flex-wrap:wrap}
+.hero .cta .pill{padding:14px 26px;font-size:15.5px}
+.ref-line{margin:30px auto 0;max-width:46ch;font-family:var(--serif);font-style:italic;font-size:clamp(18px,2.4vw,24px);
+  color:var(--sage-ink);line-height:1.3}
+
+/* ---------- compare card ---------- */
+.compare{position:relative;z-index:3;margin:64px auto 0;max-width:860px;background:var(--paper);
+  border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);overflow:hidden}
+.compare .ch{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.compare .ch > div{padding:18px 26px;font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.compare .ch .old{color:var(--muted);background:var(--ivory-2)}
+.compare .ch .new{color:var(--forest);background:linear-gradient(180deg,#fff,#FBFDFA);display:flex;align-items:center;gap:9px}
+.compare .ch .new .b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--sage-wash);color:var(--primary)}
+.compare .ch .new .b svg{width:13px;height:13px}
+.crow{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow > div{padding:15px 26px;display:flex;align-items:center;gap:11px;font-size:15px}
+.crow .old{color:var(--muted);background:var(--ivory)}
+.crow .old .x{color:var(--faint);flex:none}
+.crow .new{color:var(--ink);background:#fff}
+.crow .new .ck{color:var(--primary);flex:none}
+.crow svg{width:17px;height:17px}
+.compare-foot{display:grid;grid-template-columns:1fr 1fr;background:var(--ivory-2)}
+.compare-foot > div{padding:16px 26px}
+.compare-foot .l{font-size:12.5px;color:var(--muted)}
+.compare-foot .l b{display:block;font-family:var(--serif);font-size:21px;color:var(--ink-2);font-weight:400}
+.compare-foot .r{background:linear-gradient(180deg,#F7FBF8,#EFF6F0)}
+.compare-foot .r b{color:var(--primary)}
+
+/* ---------- sections ---------- */
+section.band{padding:104px 0}
+.sec-head{text-align:center;max-width:40ch;margin:0 auto 54px}
+.sec-head h2{font-size:clamp(32px,5vw,54px);margin-top:14px;color:var(--forest)}
+.sec-head p{margin-top:16px;color:var(--ink-2);font-size:18px}
+
+/* benefits */
+.benes{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.bene{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:26px 24px 28px;transition:transform .25s,box-shadow .25s}
+.bene:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.bene .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:18px}
+.bene .ic svg{width:24px;height:24px}
+.i-sage{background:var(--sage-wash);color:var(--primary)}
+.i-amber{background:var(--amber-wash);color:var(--amber-ink)}
+.i-sky{background:var(--sky-wash);color:var(--sky)}
+.i-terra{background:#F6E4DB;color:var(--terra)}
+.bene h3{font-size:23px;color:var(--forest);line-height:1.08}
+.bene p{margin-top:9px;color:var(--muted);font-size:14.5px;line-height:1.5}
+
+/* orbit */
+.orbit-band{background:linear-gradient(180deg,var(--ivory),var(--ivory-2));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.orbit{position:relative;width:min(560px,86vw);aspect-ratio:1;margin:10px auto 0}
+.orbit .ring{position:absolute;border:1px dashed var(--line-2);border-radius:50%}
+.orbit .r1{inset:14%}.orbit .r2{inset:0}
+.orbit .spin{position:absolute;inset:0;animation:spin 48s linear infinite}
+.orbit .spin.rev{animation-duration:64s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.node{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);border:1px solid var(--line);
+  border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;
+  box-shadow:var(--shadow);display:flex;align-items:center;gap:8px}
+.node .dot{width:7px;height:7px;border-radius:50%;background:var(--sage)}
+.node span{animation:unspin 48s linear infinite}
+.spin.rev .node span{animation-duration:64s;animation-direction:reverse}
+@keyframes unspin{to{transform:rotate(-360deg)}}
+.core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;
+  background:linear-gradient(160deg,#22684E,#1B5E45 60%,#174A38);color:#F4EEDF;border-radius:999px;
+  padding:16px 28px;font-family:var(--serif);font-size:22px;box-shadow:0 10px 30px rgba(15,59,44,.3);display:flex;align-items:center;gap:11px}
+.core svg{width:22px;height:22px}
+
+/* dashboard showcase */
+.dash-band{background:var(--forest-deep);color:#EDE7D8;position:relative;overflow:hidden}
+.dash-band:before{content:"";position:absolute;inset:0;
+  background:radial-gradient(60% 50% at 80% 0%,rgba(127,164,138,.18),transparent 70%),radial-gradient(50% 40% at 0% 100%,rgba(183,112,31,.12),transparent 70%)}
+.dash-band .sec-head h2{color:#F6F1E3}
+.dash-band .sec-head p{color:#B9C8BC}
+.dash-band .eyebrow{color:var(--sage)}
+.window{position:relative;max-width:1000px;margin:0 auto;background:var(--paper);border-radius:18px;overflow:hidden;
+  box-shadow:0 40px 90px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08)}
+.win-bar{display:flex;align-items:center;gap:8px;padding:13px 18px;background:var(--ivory-2);border-bottom:1px solid var(--line)}
+.win-bar .dots{display:flex;gap:7px}
+.win-bar .dots i{width:11px;height:11px;border-radius:50%;background:var(--line-2)}
+.win-bar .addr{margin-left:12px;font-size:12.5px;color:var(--muted);font-family:var(--sans)}
+.win-body{display:grid;grid-template-columns:200px 1fr}
+.win-side{background:linear-gradient(180deg,#103E2E,#0D3727);color:#D7E3D5;padding:18px 14px;font-size:13.5px}
+.win-side .sb{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;color:#BBD0BD}
+.win-side .sb.on{background:rgba(127,164,138,.18);color:#F4EEDF;font-weight:600}
+.win-side .sb svg{width:17px;height:17px;opacity:.9}
+.win-main{padding:22px 24px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--ivory);border:1px solid var(--line);border-radius:13px;padding:13px 15px}
+.kpi .n{font-family:var(--serif);font-size:27px;color:var(--forest);line-height:1}
+.kpi .k{font-size:11.5px;color:var(--muted);margin-top:5px;letter-spacing:.02em}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font:600 10.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);
+  padding:0 10px 11px;border-bottom:1px solid var(--line)}
+.tbl td{padding:13px 10px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .np{font-weight:600;color:var(--forest)}
+.tbl .np small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.tbl .num{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600}
+.tag .d{width:6px;height:6px;border-radius:50%}
+.t-green{background:var(--sage-wash);color:var(--sage-ink)}.t-green .d{background:var(--primary)}
+.t-sky{background:var(--sky-wash);color:var(--sky)}.t-sky .d{background:var(--sky)}
+.t-amber{background:var(--amber-wash);color:var(--amber-ink)}.t-amber .d{background:var(--amber)}
+
+/* closing */
+.close-band{background:linear-gradient(170deg,#1B5E45,#0F3B2C);color:#F4EEDF;text-align:center;padding:110px 0}
+.close-band h2{font-size:clamp(34px,6vw,64px);max-width:18ch;margin:0 auto;color:#F6F1E3}
+.close-band h2 em{font-style:italic;color:#CFE0D2}
+.close-band .sub{margin:22px auto 0;max-width:46ch;color:#C6D6C8;font-size:18px}
+.close-band .cta{margin-top:38px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.close-band .pill-ink{background:#F4EEDF;color:var(--forest)}
+.close-band .pill-ink:hover{background:#fff}
+.close-band .pill-ghost{background:transparent;color:#F4EEDF;border-color:rgba(244,238,223,.35)}
+.close-band .pill-ghost:hover{background:rgba(244,238,223,.1);border-color:rgba(244,238,223,.6)}
+
 /* footer */
-footer{padding:60px 0 50px}
-.fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:30px;border-top:1px solid var(--line-2);padding-top:36px}
-footer h4{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
-footer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
-footer a{color:var(--ink-2);text-decoration:none;font-size:14.5px}
-footer a:hover{color:var(--primary)}
-.fbot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:36px;font-size:13px;color:var(--muted)}
-.rv{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+footer{background:var(--ivory-2);border-top:1px solid var(--line);padding:46px 0 36px;color:var(--muted);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;flex-wrap:wrap}
+footer .brand .nm b{font-size:22px}
+footer .tag-line{margin-top:12px;max-width:34ch;line-height:1.5}
+footer .fnote{text-align:right;line-height:1.7}
+footer .fnote .serif-it{font-size:16px}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .rv.in{opacity:1;transform:none}
-/* responsive */
-@media (max-width:1080px){.lnav ul{display:none}.hero-g,.duo,.a4w,.sec-h,.close-in{grid-template-columns:1fr}.facts ul{grid-template-columns:repeat(3,1fr)}.facts li:nth-child(4){border-left:0;padding-left:0}
-  .plans3,.mini3{grid-template-columns:1fr}.scene{max-width:640px;width:100%;margin:0 auto}}
-@media (max-width:640px){.lnav .wrap{height:62px;gap:10px}.lnav .cta .btn:first-child{display:none}.lbrand b{font-size:23px}
-  .hero{padding:26px 0 20px}.facts ul{grid-template-columns:1fr 1fr}.facts li{padding:14px 12px 12px 0;border-left:0;border-top:1px solid var(--line)}.facts li:nth-child(-n+2){border-top:0}
-  .sec{padding:80px 0 10px}.brk{gap:6px}.brk div{padding:10px}.brk b{font-size:13px}.kick{font-size:11px;gap:8px}.kick::after{display:none}.kick b{font-size:10px;letter-spacing:.12em}.steps4{grid-template-columns:1fr}
-  .scene .lbl{right:-4%;bottom:-2%;transform-origin:100% 100%;scale:.66}.pchip{display:none}.scene{aspect-ratio:640/540}.plate{inset:0 0 18% 0}
-  .plate .nlab{left:20px;top:16px}.totline .v{font-size:50px}.panel-b{padding:16px}.lstage{padding:22px 8px;overflow:hidden}.lstage .lbl{scale:.8}
-  .lot{grid-template-columns:minmax(0,1fr) auto}.lot .lc{grid-column:1/-1}.reg th:nth-child(3),.reg td:nth-child(3){display:none}.reg td,.reg th{padding:10px 12px}
-  .fgrid{grid-template-columns:1fr 1fr}.fgrid > div:first-child{grid-column:1/-1}.close{margin-top:80px;padding:0 12px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.001ms!important}
+  .tbl tbody tr{opacity:1!important;transform:none!important}
+  .compare .ck path,.compare .ch .b path{stroke-dashoffset:0!important}
+  .bub{display:none}
+}
+.plx{transition:transform .5s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.float{animation:bob 7s ease-in-out infinite}
+.float.d1{animation-duration:9s}
+.float.d2{animation-duration:6s}
+.float.d3{animation-duration:7.8s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.bub{opacity:0;transform-box:fill-box;transform-origin:center;animation:rise 4.5s ease-in infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(6px) scale(.5)}18%{opacity:.75}100%{opacity:0;transform:translateY(-62px) scale(1)}}
+.orbit .core{position:absolute}
+.core:after{content:"";position:absolute;inset:-7px;border-radius:999px;border:1.5px solid var(--sage);opacity:.45;animation:corepulse 3.2s ease-out infinite}
+@keyframes corepulse{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.55);opacity:0}}
+.node{transition:transform .2s}
+.compare .ck path,.compare .ch .b path{stroke-dasharray:30;stroke-dashoffset:30}
+.compare.in .ch .b path{animation:draw .5s ease .05s forwards}
+.compare.in .crow:nth-child(2) .ck path{animation:draw .5s ease .12s forwards}
+.compare.in .crow:nth-child(3) .ck path{animation:draw .5s ease .22s forwards}
+.compare.in .crow:nth-child(4) .ck path{animation:draw .5s ease .32s forwards}
+.compare.in .crow:nth-child(5) .ck path{animation:draw .5s ease .42s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tbl tbody tr{opacity:0;transform:translateY(8px)}
+.window.in .tbl tbody tr{animation:rowin .5s ease forwards}
+.window.in .tbl tbody tr:nth-child(2){animation-delay:.08s}
+.window.in .tbl tbody tr:nth-child(3){animation-delay:.16s}
+.window.in .tbl tbody tr:nth-child(4){animation-delay:.24s}
+@keyframes rowin{to{opacity:1;transform:none}}
+.bene .ic{transition:transform .3s}
+.bene:hover .ic{transform:translateY(-2px) rotate(-4deg)}
+
+@media(max-width:860px){
+  .benes{grid-template-columns:repeat(2,1fr)}
+  .win-body{grid-template-columns:1fr}.win-side{display:none}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .nav-right a.lnk{display:none}
+  .compare .ch > div,.crow > div{padding-left:16px;padding-right:16px}
+  .tbl .hide-sm{display:none}
+}
+@media(max-width:520px){
+  .wrap{padding:0 18px}
+  .benes{grid-template-columns:1fr}
+  .hero{padding-top:120px}
+}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Vai al contenuto</a>
 
-<header class="lnav" id="lnav">
+<!-- NAV -->
+<nav class="nav" id="nav">
   <div class="wrap">
-    <a class="lbrand" href="/" aria-label="Giulbe Galenica"><span class="bm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.2 14.6h23.6c0 6.6-5 10.6-11.8 10.6S4.2 21.2 4.2 14.6z" fill="currentColor"/><path d="M11.7 25.4h8.6l1 2.6H10.7z" fill="currentColor"/><rect x="3" y="12.2" width="26" height="1.4" rx=".7" fill="currentColor"/><path d="m15.3 11.4 8.6-8.3a2.1 2.1 0 0 1 3 3l-6.6 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.7 10.9C7.8 7.3 9.8 4.4 14 3.9c.4 3.9-1.7 6.5-5.3 7z" fill="currentColor" opacity=".55"/></svg></span><span><b>Giulbe</b><small>Galenica</small></span></a>
-    <nav aria-label="Sezioni"><ul>
-      <li><a href="#ricetta">Ricetta e prezzo</a></li>
-      <li><a href="#avvisi">Avvisi</a></li>
-      <li><a href="#etichette">Etichette</a></li>
-      <li><a href="#magazzino">Magazzino</a></li>
-      <li><a href="#contatti">Contatti</a></li>
-      <li><a href="#faq">Domande</a></li>
-    </ul></nav>
-    <div class="cta"><a class="btn" href="/accedi">Accedi</a><a class="btn btn-blue" href="/demo">Apri la demo</a></div>
+    <a class="brand" href="#top" aria-label="Giulbe Galenica">
+      <span class="mk" id="mk"></span>
+      <span class="nm"><b>Giulbe</b><small>Galenica</small></span>
+    </a>
+    <div class="nav-right">
+      <a class="lnk" href="#perche">Perché Giulbe</a>
+      <a class="lnk" href="#laboratorio">Il laboratorio</a>
+      <a class="lnk" href="/accedi">Accedi</a>
+      <a class="pill pill-ink" href="/registrati">Richiedi l'accesso</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero" id="top">
+  <div class="hero-bg">
+    <div class="glow"></div>
+    <div class="scene" id="scene"></div>
+    <div class="grain"></div>
+  </div>
+  <div class="wrap">
+    <p class="eyebrow rv">Giulbe<span class="dash">—</span>Galenica</p>
+    <h1 class="rv">E se preparare fosse<br><em>di nuovo semplice?</em></h1>
+    <p class="sub rv">Giulbe ripensa il laboratorio galenico dalle fondamenta. Più semplice di quanto immagini, più veloce di quanto ricordi.</p>
+    <div class="cta rv">
+      <a class="pill pill-ink" href="/registrati">Richiedi l'accesso <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="pill pill-ghost" href="#laboratorio">Guarda com'è</a>
+    </div>
+    <p class="ref-line rv">E se potessi eseguire le tue preparazioni galeniche con più facilità — e in molto meno tempo?</p>
+
+    <!-- compare -->
+    <div class="compare rv">
+      <div class="ch">
+        <div class="old">Il vecchio modo</div>
+        <div class="new"><span class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Con Giulbe</div>
+      </div>
+      <div class="crow"><div class="old"><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>Legato a un solo computer</div><div class="new"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Dal browser, ovunque tu sia</div></div>
+      <div class="crow"><div class="old"><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>Schermate fitte, menu labirintici</div><div class="new"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Chiaro al primo sguardo</div></div>
+      <div class="crow"><div class="old"><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>La tariffa da rifare a mano</div><div class="new"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Il prezzo giusto, da solo</div></div>
+      <div class="crow"><div class="old"><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>Registri e scartoffie da rincorrere</div><div class="new"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tutto in ordine, a portata di mano</div></div>
+      <div class="compare-foot">
+        <div class="l">Il tempo al banco<b>Una mattinata</b></div>
+        <div class="r l">Il tempo con Giulbe<b>Pochi minuti</b></div>
+      </div>
+    </div>
   </div>
 </header>
 
-<main id="main">
-<!-- ============================================ HERO -->
-<section class="hero">
-  <div class="wrap hero-g">
-    <div>
-      <p class="kick prov-k">Nº 01 <b><s>Finestre grigie</s> · <s>tasti F12</s> · <s>menu a tendina</s></b></p>
-      <h1 class="hx">Il tuo gestionale galenico è più vecchio <em>del tuo praticante?</em></h1>
-      <p class="lede"><b class="prov-b">Giulbe Galenica è la galenica senza rifare i conti.</b> Scrivi la ricetta: il prezzo si calcola sulla struttura della Tariffa, l'etichetta è pronta, il registro si numera da solo. Se manca qualcosa, te lo dice prima di stampare.</p>
-      <div class="btns"><a class="btn btn-blue btn-lg" href="/demo">Provalo adesso: apri la demo</a><a class="btn btn-lg btn-tel" href="tel:+391234567891"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>Chiamaci</a></div>
-      <p class="fine">Nel browser · PC e tablet · Import da Magistra e H2O</p>
+<!-- BENEFITS -->
+<section class="band" id="perche">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="eyebrow">Perché Giulbe</p>
+      <h2>Meno fatica. Più mestiere.</h2>
+      <p>Il software pensato per chi prepara con passione, e merita strumenti all'altezza.</p>
     </div>
-    <div class="scene" aria-hidden="true">
-      <div class="plate"><span class="nlab">OFFICINA · Nº 0143/2026</span><img src="/static/img/officina.svg" alt="" width="640" height="420"></div>
-      <div class="pchip"><div class="t">Prezzo al pubblico</div><div class="v">€ 11,90</div><div class="r"><span>Materie prime</span><span>€ 4,40</span></div><div class="r"><span>Onorario</span><span>€ 7,50</span></div></div>
-      <div class="lbl bordo" style="width:80mm;height:52mm;font-size:6.9pt">
-        <div class="lb-in" style="padding:3mm">
-          <div class="lb-head"><div class="lb-farm"><b>Farmacia Esempio</b><span>Via dell'Esempio 12 · Bologna</span></div><div class="lb-num"><b>N. 0143/2026</b><span>03/12/2026</span></div></div>
-          <div><div class="lb-title" style="font-size:10.5pt">Crema all'urea 10%</div><div class="lb-sub">Preparazione magistrale · Crema O/A · 100 g</div></div>
-          <div class="lb-body"><div><span class="lb-k">Composizione</span><div class="lb-comp"><span>Urea</span><span class="q">10 g</span><span>Glicerolo</span><span class="q">5 g</span><span>Base crema O/A</span><span class="q">q.b. a 100 g</span></div></div>
-          <div class="lb-warn"><span class="lb-k">Da usare entro il</span>03/03/2027</div></div>
-          <div class="lb-foot"><div><b>Solo per uso esterno</b></div><div class="lb-price"><b>€ 11,90</b></div></div>
-        </div>
+    <div class="benes">
+      <div class="bene rv">
+        <div class="ic i-sage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>Meno tempo<br>al banco</h3>
+        <p>Minuti preziosi restituiti alle tue giornate, senza rinunciare alla qualità.</p>
+      </div>
+      <div class="bene rv">
+        <div class="ic i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M8 8h8l-1 3a5 5 0 0 1-6 0z"/><path d="M6 21h12M9 14l-1 7M15 14l1 7"/></svg></div>
+        <h3>Il prezzo giusto,<br>da solo</h3>
+        <p>La tariffa si definisce da sé, con la serenità di non sbagliare un conto.</p>
+      </div>
+      <div class="bene rv">
+        <div class="ic i-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
+        <h3>Tutto in ordine,<br>sempre</h3>
+        <p>Un laboratorio chiaro, rintracciabile e pronto per ogni controllo.</p>
+      </div>
+      <div class="bene rv">
+        <div class="ic i-terra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <h3>Ovunque<br>tu sia</h3>
+        <p>Apri il browser e il tuo laboratorio è lì: aggiornato, pronto, al passo.</p>
       </div>
     </div>
   </div>
+</section>
+
+<!-- ORBIT -->
+<section class="band orbit-band">
   <div class="wrap">
-    <div class="facts"><ul>
-      <li><b>Nº 01</b>Prezzo sulla struttura della Tariffa (DM 22/9/2017)</li>
-      <li><b>Nº 02</b>Avvisi in compilazione, anche per le sostanze dopanti</li>
-      <li><b>Nº 03</b>Etichette con revisioni e ristampe motivate</li>
-      <li><b>Nº 04</b>Fogli A4: scegli tu la casella da cui partire</li>
-      <li><b>Nº 05</b>Lotti con accettazione e tracciabilità</li>
-    </ul></div>
+    <div class="sec-head rv">
+      <p class="eyebrow">Un solo posto</p>
+      <h2>Tutto il laboratorio,<br>in un posto.</h2>
+      <p>Niente più programmi separati. Dalla ricetta all'etichetta, senza ricominciare da capo.</p>
+    </div>
+    <div class="orbit rv">
+      <div class="ring r1"></div><div class="ring r2"></div>
+      <div class="spin">
+        <div class="node" style="top:5%;left:50%"><span><i class="dot"></i>Preparazioni</span></div>
+        <div class="node" style="top:18%;left:81%"><span><i class="dot"></i>Tariffa</span></div>
+        <div class="node" style="top:50%;left:95%"><span><i class="dot"></i>Etichette</span></div>
+        <div class="node" style="top:82%;left:81%"><span><i class="dot"></i>Lotti</span></div>
+        <div class="node" style="top:95%;left:50%"><span><i class="dot"></i>Registro</span></div>
+        <div class="node" style="top:82%;left:19%"><span><i class="dot"></i>Pazienti</span></div>
+        <div class="node" style="top:50%;left:5%"><span><i class="dot"></i>Magazzino</span></div>
+        <div class="node" style="top:18%;left:19%"><span><i class="dot"></i>Materie prime</span></div>
+      </div>
+      <div class="core"><span id="mk2"></span>Giulbe — al centro</div>
+    </div>
   </div>
 </section>
 
-<!-- ============================================ RICETTA -->
-<section class="sec" id="ricetta">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <div><p class="kick">Nº 02 <b>Ricetta e prezzo</b></p><h2 class="hx">Cambi un grammo. <em>Cambia il prezzo.</em></h2></div>
-      <p class="lede-s">Componi dalla banca dati: sostanze, quantità, forma farmaceutica. A ogni modifica materie prime, onorario e supplementi si ricalcolano e restano scomposti voce per voce. Le ricette ricorrenti vanno nel formulario.</p>
+<!-- DASHBOARD -->
+<section class="band dash-band" id="laboratorio">
+  <div class="wrap" style="position:relative;z-index:2">
+    <div class="sec-head rv">
+      <p class="eyebrow">Il laboratorio</p>
+      <h2>A colpo d'occhio.</h2>
+      <p>Ogni preparazione, il suo stato, il suo prezzo. Tutto chiaro, senza cercare.</p>
     </div>
-    <div class="duo rv">
-      <div class="panel cart">
-        <div class="panel-h">Crema all'urea 10% <span class="r tag tag-sky">Magistrale · uso esterno</span></div>
-        <div class="panel-b">
-          <div class="erow"><i>A</i><span>Urea</span><span class="q" data-k="u">10,0 g</span></div>
-          <div class="erow"><i>B</i><span>Glicerolo</span><span class="q" data-k="g">5,0 g</span></div>
-          <div class="erow"><i>C</i><span>Base crema O/A</span><span class="q" data-k="b">q.b. a 100 g</span></div>
-          <div class="row" style="margin-top:14px;justify-content:space-between">
-            <span class="muted" style="font-size:13.5px">Quantità totale</span>
-            <div class="seg" role="radiogroup" aria-label="Quantità totale">
-              <label><input type="radio" name="qt" value="50"><span>50 g</span></label>
-              <label><input type="radio" name="qt" value="100" checked><span>100 g</span></label>
-              <label><input type="radio" name="qt" value="250"><span>250 g</span></label>
-            </div>
+    <div class="window rv">
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">giulbe.app / registro preparazioni</span></div>
+      <div class="win-body">
+        <aside class="win-side">
+          <div class="sb on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Preparazioni</div>
+          <div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-1 7a5 5 0 0 1-10 0z"/><path d="M5 21h14"/></svg>Materie prime</div>
+          <div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>Etichette</div>
+          <div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/></svg>Lotti</div>
+          <div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Tariffa</div>
+        </aside>
+        <div class="win-main">
+          <div class="kpis">
+            <div class="kpi"><div class="n" data-to="128">0</div><div class="k">Preparazioni</div></div>
+            <div class="kpi"><div class="n" data-to="9">0</div><div class="k">Oggi</div></div>
+            <div class="kpi"><div class="n" data-to="342">0</div><div class="k">Materie prime</div></div>
+            <div class="kpi"><div class="n" data-to="3">0</div><div class="k">Lotti in scadenza</div></div>
           </div>
-          <div class="totline"><span><span class="muted" style="font-size:13px;display:block">Totale al pubblico</span><span class="v" id="tot">€ 11,90</span></span><span class="tag tag-amber">valori dimostrativi</span></div>
-          <div class="brk"><div><small>Materie prime</small><b id="bm">€ 4,40</b></div><div><small>Onorario</small><b id="bo">€ 7,50</b></div><div><small>Supplementi</small><b>€ 0,00</b></div></div>
-        </div>
-      </div>
-      <div>
-        <ul class="pts">
-          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 6.4A6.8 6.8 0 1 0 17.5 17.6M4 10.2h9M4 13.8h9"/></svg></span><div><b>Ogni voce in chiaro</b><span>Materie prime, onorario professionale, supplementi e recipiente: vedi da dove arriva ogni centesimo.</span></div></li>
-          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.2C10.3 4.8 7.8 4.2 4 4.5v14c3.8-.3 6.3.3 8 1.7 1.7-1.4 4.2-2 8-1.7v-14c-3.8-.3-6.3.3-8 1.7zM12 6.2v14"/></svg></span><div><b>Formulario della farmacia</b><span>Salvi una ricetta una volta, la riapri con un clic e cambi solo quantità e paziente.</span></div></li>
-          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5v3h-5z"/><path d="M9.8 6.5c-2.2.6-3.8 2.4-3.8 4.6V19a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19v-7.9c0-2.2-1.6-4-3.8-4.6"/><path d="M6 12.5h12"/></svg></span><div><b>Contenitori nel prezzo</b><span>Scegli flacone, vasetto o capsule dall'elenco dei contenitori: il costo del recipiente entra nel conto.</span></div></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================ AVVISI -->
-<section class="sec" id="avvisi">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <div><p class="kick">Nº 03 <b>Avvisi in compilazione</b></p><h2 class="hx">Te lo dice <em>prima di stampare.</em></h2></div>
-      <p class="lede-s">Mentre scrivi, un pannello controlla quello che serve per etichetta e registro: paziente mancante su una magistrale, forma farmaceutica non scelta, sostanze dopanti che richiedono la frase in etichetta. Gli avvisi gravi chiedono conferma prima di salvare.</p>
-    </div>
-    <div class="duo rv">
-      <div class="panel">
-        <div class="panel-h">Prova tu<span class="r fine">simulazione</span></div>
-        <div class="panel-b">
-          <div class="tg"><span>Paziente indicato in ricetta</span><label class="sw"><input type="checkbox" id="t-paz" aria-label="Paziente indicato"><span></span></label></div>
-          <div class="tg"><span>Contiene idroclorotiazide <span class="fine">(diuretico)</span></span><label class="sw"><input type="checkbox" id="t-dop" checked aria-label="Contiene sostanza dopante"><span></span></label></div>
-          <div class="tg"><span>Forma farmaceutica scelta</span><label class="sw"><input type="checkbox" id="t-for" checked aria-label="Forma scelta"><span></span></label></div>
-        </div>
-      </div>
-      <div class="panel cart" aria-live="polite">
-        <div class="panel-h">Controlli di compilazione <span class="r" id="avc"></span></div>
-        <div class="panel-b" style="padding-top:8px">
-          <div class="av g" id="av-paz"><div><b><span class="k">Blocca</span>Paziente mancante</b><p>Per una preparazione magistrale indica il paziente (bastano le iniziali).</p></div></div>
-          <div class="av a" id="av-for"><div><b><span class="k">Attenzione</span>Forma farmaceutica non selezionata</b><p>Senza forma l'onorario non si calcola.</p></div></div>
-          <div class="av a" id="av-dop"><div><b><span class="k">Attenzione</span>Sostanza dopante in composizione</b><p>In etichetta va aggiunta la frase prevista per i medicinali con sostanze vietate per doping.</p>
-            <div class="dopa"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 8l24 24" stroke="currentColor" stroke-width="2.4"/><text x="20" y="24.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="800" fill="currentColor">DOP</text></svg><span>«Per chi svolge attività sportiva: l'uso del farmaco senza necessità terapeutica costituisce doping e può determinare comunque positività ai test anti-doping.» <span class="fine" style="display:block;margin-top:4px">Testo di esempio: verifica la formulazione sulla normativa vigente.</span></span></div></div></div>
-          <div class="av i off" id="av-ok"><div><b>Tutto in ordine</b><p>Dati completi per etichetta e registro.</p></div></div>
+          <table class="tbl">
+            <thead><tr><th>N.</th><th>Preparazione</th><th class="hide-sm">Forma</th><th>Prezzo</th><th>Stato</th></tr></thead>
+            <tbody>
+              <tr><td class="num">0142</td><td class="np">Minoxidil 5% soluzione<small>Officinale</small></td><td class="hide-sm">Liquida</td><td class="num">€ 22,40</td><td><span class="tag t-green"><span class="d"></span>Consegnata</span></td></tr>
+              <tr><td class="num">0141</td><td class="np">Idrocortisone 1% crema<small>Magistrale</small></td><td class="hide-sm">Crema</td><td class="num">€ 18,90</td><td><span class="tag t-sky"><span class="d"></span>Allestita</span></td></tr>
+              <tr><td class="num">0140</td><td class="np">Melatonina 2 mg capsule<small>Magistrale</small></td><td class="hide-sm">Capsule</td><td class="num">€ 34,50</td><td><span class="tag t-green"><span class="d"></span>Consegnata</span></td></tr>
+              <tr><td class="num">0139</td><td class="np">Soluzione fisiologica tamponata<small>Officinale</small></td><td class="hide-sm">Liquida</td><td class="num">€ 15,20</td><td><span class="tag t-amber"><span class="d"></span>Bozza</span></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ============================================ ETICHETTE -->
-<section class="sec" id="etichette">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <div><p class="kick">Nº 04 <b>Etichette e revisioni</b></p><h2 class="hx">Un errore in etichetta? <em>Si ristampa.</em></h2></div>
-      <p class="lede-s">Etichette impostate su FUI e Norme di Buona Preparazione, ogni campo modificabile, modelli per ogni formato. Ogni correzione diventa una revisione: chi, quando, perché. Le versioni precedenti restano consultabili.</p>
-    </div>
-    <div class="duo rv">
-      <div class="lstage">
-        <div class="lbl bordo" style="width:90mm;height:60mm;font-size:7.4pt">
-          <div class="lb-in" style="padding:3mm">
-            <div class="lb-head"><div class="lb-farm"><b>Farmacia Esempio</b><span>Via dell'Esempio 12 · 40100 Bologna</span></div><div class="lb-num"><b>N. 0142/2026</b><span>rev. 2</span></div></div>
-            <div><div class="lb-title" style="font-size:11pt">Crema all'urea 10%</div><div class="lb-sub">Preparazione magistrale · Rp. Dr. M. Rossi · Paz. A.B.</div></div>
-            <div class="lb-body"><div><span class="lb-k">Composizione</span><div class="lb-comp"><span>Urea</span><span class="q">10,00 g</span><span>Glicerolo</span><span class="q">5,00 g</span><span>Base crema O/A</span><span class="q">q.b. a 100 g</span></div></div>
-            <div><span class="lb-k">Uso esterno</span>Applicare due volte al giorno.</div><div class="lb-warn"><span class="lb-k">Da usare entro il</span>05/2027</div></div>
-            <div class="lb-foot"><div><b>Tenere fuori dalla portata dei bambini</b></div><div class="lb-price"><b>€ 11,90</b></div></div>
-          </div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="panel-h">Revisioni dell'etichetta <span class="r fine">esempio</span></div>
-        <div class="panel-b" style="padding-top:6px"><ol class="revs">
-          <li><span class="n">1</span><div><b>Prima stampa</b><p>Etichetta generata dalla ricetta.</p><div class="m">12/11/2026 · 10:42 · Dott.ssa L. Bianchi</div></div></li>
-          <li class="cur"><span class="n">2</span><div><b>Correzione</b><p>Via di somministrazione: <del>Uso interno</del> <ins>Uso esterno</ins> · <del>Glicerlo</del> <ins>Glicerolo</ins></p><div class="m">12/11/2026 · 10:51 · Dott.ssa L. Bianchi</div></div></li>
-          <li><span class="n">3</span><div><b>Ristampa</b><p>Motivo: etichetta danneggiata. Contenuto invariato.</p><div class="m">14/11/2026 · 16:08 · Dott. M. Conti</div></div></li>
-        </ol></div>
-      </div>
+<!-- CLOSING -->
+<section class="close-band" id="accedi">
+  <div class="wrap rv">
+    <h2>Hai sempre saputo che poteva essere<br><em>più semplice.</em> Ora lo è.</h2>
+    <p class="sub">Giulbe Galenica è su invito. Richiedi l'accesso e porta il tuo laboratorio nel posto che merita.</p>
+    <div class="cta">
+      <a class="pill pill-ink" href="/registrati">Richiedi l'accesso <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="pill pill-ghost" href="/accedi">Ho già un account</a>
     </div>
   </div>
 </section>
 
-<!-- ============================================ A4 -->
-<section class="sec" id="a4">
-  <div class="wrap a4w">
-    <div class="rv" style="padding-bottom:30px">
-      <div class="a4" id="sheet" role="group" aria-label="Foglio A4 di etichette: scegli la casella di partenza"></div>
-    </div>
-    <div class="rv">
-      <p class="kick">Nº 05 <b>Stampa su foglio A4</b></p>
-      <h2 class="hx">Il foglio a metà <em>non si butta.</em></h2>
-      <p class="lede-s">Stampi sui fogli adesivi A4 che hai già. Configuri il formato una volta, poi scegli la casella da cui partire: quelle già usate restano segnate e non vengono riutilizzate. Una stampa di prova su carta normale ti aiuta a calibrare.</p>
-      <div class="a4ctl"><span class="muted" style="font-size:14px">Copie</span>
-        <div class="seg" role="radiogroup" aria-label="Copie">
-          <label><input type="radio" name="cp" value="1"><span>1</span></label>
-          <label><input type="radio" name="cp" value="2" checked><span>2</span></label>
-          <label><input type="radio" name="cp" value="4"><span>4</span></label>
-          <label><input type="radio" name="cp" value="6"><span>6</span></label>
-        </div>
-      </div>
-      <div class="leg"><span><i></i>libera</span><span><i class="u"></i>già usata</span><span><i class="s"></i>stampa ora</span></div>
-      <p class="a4msg" id="a4msg">Tocca una casella libera per scegliere da dove partire.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================ MAGAZZINO -->
-<section class="sec" id="magazzino">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <div><p class="kick">Nº 06 <b>Magazzino e tracciabilità</b></p><h2 class="hx">Ogni lotto, <em>dall'arrivo al vasetto.</em></h2></div>
-      <p class="lede-s">Le materie prime entrano a lotti, con accettazione e certificato. Lo scarico parte dal lotto con la scadenza più vicina. Cerchi un lotto e vedi in quali preparazioni è finito.</p>
-    </div>
-    <div class="duo rv">
-      <div class="panel cart">
-        <div class="panel-h">Urea · lotti <span class="r fine">dati di esempio</span></div>
-        <div class="panel-b">
-          <div class="lots">
-            <div class="lot"><span class="lc">L2405</span><span><b>scad. 02/2027 · 40 g</b><small>Accettato · certificato allegato</small></span><span class="tag tag-green">In uso</span></div>
-            <div class="lot"><span class="lc">L2411</span><span><b>scad. 09/2027 · 500 g</b><small>Accettato</small></span><span class="tag tag-sky">Disponibile</span></div>
-            <div class="lot"><span class="lc">L2502</span><span><b>scad. 04/2028 · 1000 g</b><small>In attesa di controllo</small></span><span class="tag tag-amber">Quarantena</span></div>
-          </div>
-          <div class="trace">
-            <div class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg>Lotto L2405</div>
-            <ul><li><span>Nº 0142/2026</span><span>Crema all'urea 10% · −10 g</span></li><li><span>Nº 0137/2026</span><span>Crema all'urea 5% · −5 g</span></li></ul>
-          </div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="panel-h">Registro preparazioni <span class="r tag tag-blue">numerazione automatica</span></div>
-        <div class="table-wrap"><table class="reg"><thead><tr><th>Nº</th><th>Preparazione</th><th>Operatore</th><th>Stato</th></tr></thead><tbody>
-          <tr><td>0142/2026</td><td>Crema all'urea 10% · 100 g</td><td>L. Bianchi</td><td><span class="tag tag-sky">Allestita</span></td></tr>
-          <tr><td>0141/2026</td><td>Capsule di melatonina 1 mg · n. 30</td><td>M. Conti</td><td><span class="tag tag-green">Consegnata</span></td></tr>
-          <tr><td>0140/2026</td><td>Lozione minoxidil 5% · 60 ml</td><td>L. Bianchi</td><td><span class="tag tag-green">Consegnata</span></td></tr>
-          <tr><td>0139/2026</td><td>Unguento salicilico 5% · 50 g</td><td>L. Bianchi</td><td><span class="tag tag-green">Consegnata</span></td></tr>
-          <tr><td>0138/2026</td><td>Gel di lidocaina 2% · 50 g</td><td>M. Conti</td><td><span class="tag tag-red">Annullata</span></td></tr>
-        </tbody></table></div>
-      </div>
-    </div>
-    <div class="mini3 rv">
-      <div class="mini"><span class="ic ico sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5c.4-3.3 2.9-5.5 6-5.5s5.6 2.2 6 5.5"/><path d="M15.5 4.9a3.3 3.3 0 0 1 0 6.2M17.5 14.3c1.9.7 3.2 2.6 3.5 5.2"/></svg></span><h3>Pazienti e medici</h3><p>Anagrafiche riutilizzabili: scrivi le prime lettere e il nome compare. Registri solo il minimo necessario.</p></div>
-      <div class="mini"><span class="ic ico peach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.5h16"/><rect x="5.5" y="12" width="3" height="5.5" rx=".8"/><rect x="10.5" y="7.5" width="3" height="10" rx=".8"/><rect x="15.5" y="4" width="3" height="13.5" rx=".8"/></svg></span><h3>Resoconto</h3><p>Preparazioni e valori per periodo, operatore e forma farmaceutica, da esportare quando serve.</p></div>
-      <div class="mini"><span class="ic ico sage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 5 6.2v5.3c0 4.4 2.9 7.7 7 9 4.1-1.3 7-4.6 7-9V6.2z"/><path d="m8.8 12.2 2.2 2.2 4.3-4.4"/></svg></span><h3>Ruoli e firme</h3><p>Titolare, farmacista, collaboratore: ognuno con il suo accesso. Creazioni, correzioni e ristampe hanno data, operatore e motivo.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================ IMPORT -->
-<section class="sec" id="import">
-  <div class="wrap duo">
-    <div class="rv">
-      <p class="kick">Nº 07 <b>Import da Magistra · H2O Professional</b></p>
-      <h2 class="hx">Il tuo archivio, <em>senza ricopiarlo.</em></h2>
-      <p class="lede-s">Esporti CSV o Excel dal programma che usi oggi, lo carichi e abbini le colonne ai campi di Giulbe Galenica. Prima di confermare vedi l'anteprima.</p>
-      <ol class="steps4"><li><b>Esporti</b><span>CSV o Excel dal programma attuale.</span></li><li><b>Carichi</b><span>Il file nella pagina di import.</span></li><li><b>Abbini</b><span>Ogni colonna al campo giusto.</span></li><li><b>Controlli</b><span>L'anteprima, poi confermi.</span></li></ol>
-    </div>
-    <div class="panel cart rv">
-      <div class="panel-h">archivio_preparazioni.xlsx <span class="r fine">nomi di colonna indicativi</span></div>
-      <div class="panel-b"><div class="mapc">
-        <span class="c">DESCRIZIONE</span><span class="ar">→</span><span class="f">Preparazione</span>
-        <span class="c">DT_PREP</span><span class="ar">→</span><span class="f">Data</span>
-        <span class="c">QTA_TOT</span><span class="ar">→</span><span class="f">Quantità</span>
-        <span class="c">MEDICO</span><span class="ar">→</span><span class="f">Medico</span>
-        <span class="c">PREZZO</span><span class="ar">→</span><span class="f">Prezzo</span>
-      </div></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================ CONTATTI (al posto dei prezzi: vendita diretta)
-     NUMERO DI ESEMPIO: sostituire +39 123 456 7891 con il numero reale in tutta la pagina (cerca "1234567891"). -->
-<section class="sec" id="contatti">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <div><p class="kick">Nº 07 <b>Parliamone</b></p><h2 class="hx">Stufo dei gestionali che sembrano fatti <em>negli anni '90?</em></h2></div>
-      <p class="lede-s">Niente listini da decifrare. Ogni laboratorio è diverso: quante preparazioni fai, quanti operatori, da che programma arrivi. Ce lo racconti in una telefonata e costruiamo insieme l'offerta e il passaggio del tuo archivio.</p>
-    </div>
-    <div class="ct-g rv">
-      <a class="ct-call" href="tel:+391234567891">
-        <span class="ct-k">Chiamaci</span>
-        <span class="ct-n">+39 123 456 7891</span>
-        <span class="ct-d">Parli con chi ha costruito Giulbe, non con un centralino. Ti mostriamo il programma sulle tue ricette.</span>
-        <span class="btn btn-lg ct-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>Chiama ora</span>
-      </a>
-      <div class="ct-demo">
-        <span class="ct-k">Prima vuoi metterci le mani?</span>
-        <h3>Apri la demo, <em>subito.</em></h3>
-        <p>Una farmacia di prova con preparazioni, lotti e formulario già pronti. Nessuna installazione: la apri dal browser e fai tutto quello che faresti al banco.</p>
-        <div class="row"><a class="btn btn-blue btn-lg" href="/demo">Apri la demo</a><a class="btn btn-lg" href="https://wa.me/391234567891" rel="noopener">Scrivici su WhatsApp</a></div>
-        <ul class="ct-l"><li>Prova completa con le tue ricette</li><li>Import dell'archivio da Magistra o H2O</li><li>Offerta su misura per farmacie singole e gruppi</li></ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================ FAQ -->
-<section class="sec" id="faq">
-  <div class="wrap">
-    <div class="sec-h rv"><div><p class="kick">? <b>Domande</b></p><h2 class="hx">Domande <em>frequenti.</em></h2></div></div>
-    <div class="faq rv">
-      <details><summary>Devo installare qualcosa?</summary><p>No. Giulbe Galenica funziona nel browser, su PC e tablet. Ti servono una connessione e una stampante: per etichette in rotolo oppure una normale stampante con fogli adesivi A4.</p></details>
-      <details><summary>Posso portare il mio archivio da Magistra o H2O Professional?</summary><p>Sì. Esporti i dati dal programma attuale, li carichi in Giulbe Galenica e abbini le colonne. Prima di confermare vedi un'anteprima delle righe importate.</p></details>
-      <details><summary>Come viene calcolato il prezzo?</summary><p>Secondo la struttura della Tariffa Nazionale (DM 22/9/2017): materie prime, onorario professionale e supplementi. Il prezzo si aggiorna a ogni modifica della formula. Resta tua responsabilità verificare il risultato: Giulbe Galenica mostra sempre la scomposizione delle voci.</p></details>
-      <details><summary>Cosa controllano gli avvisi in compilazione?</summary><p>I dati che servono per etichetta e registro, per esempio il paziente su una magistrale, la forma farmaceutica, la presenza di sostanze dopanti che richiedono la frase in etichetta. Le regole sono modificabili nella pagina «Avvisi e controlli». Sono un aiuto: la verifica professionale resta del farmacista.</p></details>
-      <details><summary>Posso usare un foglio A4 già iniziato?</summary><p>Sì. Scegli la casella da cui partire; le caselle già stampate restano segnate per quel foglio. Con la stampa di prova su carta normale controlli l'allineamento prima di usare le etichette.</p></details>
-      <details><summary>Se correggo un'etichetta già stampata?</summary><p>La modifichi e la ristampi. Giulbe Galenica salva una nuova revisione con operatore, data e motivo; quella precedente resta consultabile.</p></details>
-      <details><summary>L'assistente AI è obbligatorio?</summary><p>No. È spento finché non lo attivi. Quando è attivo offre suggerimenti che il farmacista valuta: non firma e non convalida nulla al posto tuo.</p></details>
-      <details><summary>Quanto costa?</summary><p>Dipende dal tuo laboratorio: numero di operatori, sedi e archivio da portare. Chiamaci al <a href="tel:+391234567891">+39 123 456 7891</a> e definiamo insieme un'offerta su misura. Intanto puoi provare tutto nella demo.</p></details>
-      <details><summary>Posso provarlo prima di decidere?</summary><p>Sì. La demo è sempre aperta e non chiede dati di pagamento. Puoi esportare i tuoi dati in ogni momento.</p></details>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================ CHIUSURA -->
-<section class="close">
-  <div class="close-in">
-    <div style="position:relative">
-      <p class="kick" style="color:#E4A27F">Nº 08 <b style="color:rgba(241,235,220,.6)">In laboratorio</b></p>
-      <h2>Il laboratorio, <em>in ordine.</em></h2>
-      <p>Il tuo gestionale ha fatto il suo tempo. Apri la demo oggi, chiamaci domani: in una telefonata definiamo il passaggio.</p>
-      <div class="row"><a class="btn btn-blue btn-lg" href="/demo">Apri la demo</a><a class="btn btn-g btn-lg" href="tel:+391234567891">Chiama +39 123 456 7891</a></div>
-    </div>
-    <div class="art" aria-hidden="true"><div class="plate2"><img src="/static/img/officina.svg" alt="" width="640" height="420"></div></div>
-  </div>
-</section>
-</main>
-
+<!-- FOOTER -->
 <footer>
   <div class="wrap">
-    <div class="fgrid">
-      <div><a class="lbrand" href="/"><span class="bm"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.2 14.6h23.6c0 6.6-5 10.6-11.8 10.6S4.2 21.2 4.2 14.6z" fill="currentColor"/><path d="M11.7 25.4h8.6l1 2.6H10.7z" fill="currentColor"/><rect x="3" y="12.2" width="26" height="1.4" rx=".7" fill="currentColor"/><path d="m15.3 11.4 8.6-8.3a2.1 2.1 0 0 1 3 3l-6.6 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Giulbe</b><small>Galenica</small></span></a>
-        <p class="fine" style="max-width:46ch;margin:16px 0 0">Prototipo. I valori di tariffa e farmacopea vanno verificati sulle fonti ufficiali. Nomi, numeri e prezzi in questa pagina sono di esempio, compreso il numero di telefono.</p></div>
-      <div><h4>Prodotto</h4><ul><li><a href="#ricetta">Ricetta e prezzo</a></li><li><a href="#avvisi">Avvisi in compilazione</a></li><li><a href="#etichette">Etichette</a></li><li><a href="#a4">Fogli A4</a></li><li><a href="#magazzino">Magazzino e lotti</a></li><li><a href="#import">Import</a></li></ul></div>
-      <div><h4>Account</h4><ul><li><a href="/demo">Apri la demo</a></li><li><a href="tel:+391234567891">+39 123 456 7891</a></li><li><a href="/accedi">Accedi</a></li><li><a href="#faq">Domande</a></li><li><a href="/termini">Termini e privacy</a></li></ul></div>
+    <div>
+      <div class="brand"><span class="mk" id="mk3"></span><span class="nm"><b style="color:var(--forest)">Giulbe</b><small>Galenica</small></span></div>
+      <p class="tag-line">La galenica, semplificata. Pensato in Italia, per le farmacie che preparano con cura.</p>
     </div>
-    <div class="fbot"><span>© 2026 Giulbe Galenica</span><span>Fatto in Italia per il laboratorio galenico</span></div>
+    <div class="fnote">
+      <p class="serif-it">Dalla ricetta all'etichetta,<br>senza ricominciare da capo.</p>
+      <p style="margin-top:14px">© 2026 Giulbe Galenica · su invito</p>
+    </div>
   </div>
 </footer>
 
 <script>
-(function(){
-  "use strict";
-  var nav=document.getElementById('lnav');
-  addEventListener('scroll',function(){nav.classList.toggle('stuck',scrollY>8)},{passive:true});
-  // comparsa morbida
-  var rv=document.querySelectorAll('.rv');
-  if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
-    rv.forEach(function(el){io.observe(el)});
-  } else rv.forEach(function(el){el.classList.add('in')});
-  // prezzo dimostrativo
-  var eur=function(v){return '€ '+v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})};
-  var demo={50:[2.30,6.20],100:[4.40,7.50],250:[10.60,9.80]};
-  document.querySelectorAll('input[name=qt]').forEach(function(r){r.addEventListener('change',function(){
-    var q=+r.value,d=demo[q];document.getElementById('bm').textContent=eur(d[0]);document.getElementById('bo').textContent=eur(d[1]);
-    document.getElementById('tot').textContent=eur(d[0]+d[1]);
-    document.querySelector('[data-k=u]').textContent=(q/10).toLocaleString('it-IT',{minimumFractionDigits:1})+' g';
-    document.querySelector('[data-k=g]').textContent=(q/20).toLocaleString('it-IT',{minimumFractionDigits:1})+' g';
-    document.querySelector('[data-k=b]').textContent='q.b. a '+q+' g';
-  })});
-  // avvisi
-  function av(){var paz=document.getElementById('t-paz').checked,dop=document.getElementById('t-dop').checked,fo=document.getElementById('t-for').checked;
-    document.getElementById('av-paz').classList.toggle('off',paz);document.getElementById('av-dop').classList.toggle('off',!dop);document.getElementById('av-for').classList.toggle('off',fo);
-    var g=paz?0:1,a=(dop?1:0)+(fo?0:1);document.getElementById('av-ok').classList.toggle('off',g+a>0);
-    document.getElementById('avc').innerHTML=(g?'<span class="tag tag-red">1 grave</span> ':'')+(a?'<span class="tag tag-amber">'+a+' attenzion'+(a>1?'i':'e')+'</span>':'')+(!g&&!a?'<span class="tag tag-green">in ordine</span>':'');}
-  ['t-paz','t-dop','t-for'].forEach(function(i){document.getElementById(i).addEventListener('change',av)});av();
-  // foglio A4
-  var sheet=document.getElementById('sheet'),used=[0,1,2,3,4,5,6,9],cells=[],start=7;
-  for(var i=0;i<24;i++){var b=document.createElement('button');b.type='button';b.className='cell'+(used.indexOf(i)>-1?' used':'');b.innerHTML='<span class="cn">'+(i+1)+'</span>';
-    b.setAttribute('aria-label','Casella '+(i+1)+(used.indexOf(i)>-1?', già usata':''));if(used.indexOf(i)>-1)b.disabled=true;
-    (function(k){b.addEventListener('click',function(){start=k;draw()})})(i);sheet.appendChild(b);cells.push(b)}
-  function copie(){var c=document.querySelector('input[name=cp]:checked');return c?+c.value:1}
-  function draw(){var n=copie(),got=[],k=start;while(got.length<n&&k<24){if(used.indexOf(k)<0)got.push(k);k++}
-    cells.forEach(function(c,i){c.classList.toggle('sel',got.indexOf(i)>-1);c.classList.toggle('first',i===got[0])});
-    var m=document.getElementById('a4msg');
-    m.innerHTML=got.length<n?'Da casella <b>'+(start+1)+'</b> restano solo '+got.length+' caselle libere: le altre copie vanno sul foglio successivo.':'Stampa <b>'+n+'</b> '+(n>1?'etichette':'etichetta')+' dalla casella <b>'+(start+1)+'</b>'+(got.length>1?' alla <b>'+(got[got.length-1]+1)+'</b>':'')+'. Le caselle 1–7 e 10 sono già usate.';}
-  document.querySelectorAll('input[name=cp]').forEach(function(r){r.addEventListener('change',draw)});draw();
-})();
+const MARK='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.2 14.6h23.6c0 6.6-5 10.6-11.8 10.6S4.2 21.2 4.2 14.6z" fill="currentColor"/><path d="M11.7 25.4h8.6l1 2.6H10.7z" fill="currentColor"/><rect x="3" y="12.2" width="26" height="1.4" rx=".7" fill="currentColor"/><path d="m15.3 11.4 8.6-8.3a2.1 2.1 0 0 1 3 3l-6.6 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.7 10.9C7.8 7.3 9.8 4.4 14 3.9c.4 3.9-1.7 6.5-5.3 7z" fill="currentColor" opacity=".55"/></svg>';
+['mk','mk2','mk3'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=MARK;});
+document.getElementById('mk3').style.cssText='width:34px;height:34px;border-radius:10px;background:linear-gradient(160deg,#22684E,#1B5E45);display:grid;place-items:center;color:#F4EEDF';
+document.getElementById('mk3').querySelector('svg').style.cssText='width:20px;height:20px';
+
+/* lab scene: apothecary glassware silhouette band */
+document.getElementById('scene').innerHTML=`
+<svg viewBox="0 0 1400 440" preserveAspectRatio="xMidYMax meet" width="100%" height="100%" style="filter:blur(.4px)">
+  <defs>
+    <linearGradient id="amb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D98B5B" stop-opacity=".5"/><stop offset="1" stop-color="#B7701F" stop-opacity=".62"/></linearGradient>
+    <linearGradient id="grn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FA48A" stop-opacity=".5"/><stop offset="1" stop-color="#1B5E45" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F2E8" stop-opacity="0"/><stop offset=".55" stop-color="#F6F2E8" stop-opacity=".55"/><stop offset="1" stop-color="#F6F2E8" stop-opacity=".9"/></linearGradient>
+  </defs>
+  <g opacity=".92">
+    <!-- mortar & pestle center -->
+    <g class="plx" data-depth="10" transform="translate(640 150)">
+      <g class="float d1">
+      <rect x="150" y="-70" width="10" height="150" rx="5" transform="rotate(24 155 5)" fill="url(#grn)"/>
+      <path d="M20 70 C20 150 60 200 150 200 S280 150 280 70 Z" fill="url(#grn)"/>
+      <rect x="6" y="56" width="288" height="20" rx="10" fill="#1B5E45" opacity=".55"/>
+      </g>
+    </g>
+    <!-- amber bottles left -->
+    <g class="plx" data-depth="34" transform="translate(250 120)">
+      <g class="float d2">
+      <rect x="40" y="-6" width="52" height="22" rx="5" fill="url(#amb)"/>
+      <path d="M36 16h60c14 0 22 12 22 30v150c0 16-10 26-26 26H40c-16 0-26-10-26-26V46c0-18 8-30 22-30z" fill="url(#amb)"/>
+      <rect x="34" y="120" width="86" height="60" rx="6" fill="#B7701F" opacity=".28"/>
+      <circle class="bub" cx="58" cy="150" r="5" fill="#FBEED6" style="animation-delay:0s"/>
+      <circle class="bub" cx="78" cy="150" r="3.5" fill="#FBEED6" style="animation-delay:1.4s"/>
+      <circle class="bub" cx="66" cy="150" r="4" fill="#FBEED6" style="animation-delay:2.7s"/>
+      </g>
+    </g>
+    <g class="plx" data-depth="46" transform="translate(130 190)">
+      <g class="float d3">
+      <rect x="28" y="-4" width="40" height="16" rx="4" fill="url(#amb)"/>
+      <path d="M24 12h48c11 0 18 9 18 24v120c0 13-8 21-21 21H27c-13 0-21-8-21-21V36c0-15 7-24 18-24z" fill="url(#amb)"/>
+      <circle class="bub" cx="44" cy="120" r="4" fill="#FBEED6" style="animation-delay:.7s"/>
+      <circle class="bub" cx="56" cy="120" r="3" fill="#FBEED6" style="animation-delay:2.1s"/>
+      </g>
+    </g>
+    <!-- erlenmeyer right -->
+    <g class="plx" data-depth="30" transform="translate(980 150)">
+      <g class="float d2">
+      <path d="M150 0h70l-4 70 54 130c6 15-4 30-22 30H122c-18 0-28-15-22-30l54-130z" fill="url(#grn)"/>
+      <rect x="150" y="-10" width="70" height="14" rx="5" fill="#7FA48A" opacity=".7"/>
+      <path d="M150 150h120" stroke="#0F3B2C" stroke-width="3" opacity=".3"/>
+      <circle class="bub" cx="178" cy="195" r="4.5" fill="#E7EFE5" style="animation-delay:.4s"/>
+      <circle class="bub" cx="198" cy="195" r="3" fill="#E7EFE5" style="animation-delay:1.9s"/>
+      </g>
+    </g>
+    <!-- graduated cylinder far right -->
+    <g class="plx" data-depth="52" transform="translate(1180 120)">
+      <g class="float d1">
+      <rect x="30" y="0" width="56" height="200" rx="10" fill="url(#grn)"/>
+      <path d="M30 150h56M30 110h56M30 70h56" stroke="#0F3B2C" stroke-width="2.4" opacity=".28"/>
+      <rect x="26" y="-6" width="64" height="14" rx="5" fill="#7FA48A" opacity=".7"/>
+      </g>
+    </g>
+  </g>
+  <rect x="0" y="0" width="1400" height="440" fill="url(#mist)"/>
+</svg>`;
+
+/* nav solidify */
+const nav=document.getElementById('nav');
+const onScroll=()=>nav.classList.toggle('solid',scrollY>24);
+onScroll();addEventListener('scroll',onScroll,{passive:true});
+
+/* reveal on scroll */
+const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(Math.min(i,6)*45)+'ms';io.observe(el);});
+
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* mouse + scroll parallax on the hero glassware */
+if(!reduce){
+  const layers=[...document.querySelectorAll('.plx')];
+  const hero=document.getElementById('top');
+  hero.addEventListener('pointermove',(e)=>{
+    const r=hero.getBoundingClientRect();
+    const mx=((e.clientX-r.left)/r.width-.5),my=((e.clientY-r.top)/r.height-.5);
+    layers.forEach(l=>{const d=+l.dataset.depth||20;l.style.transform=`translate(${(-mx*d).toFixed(1)}px,${(-my*d*.5).toFixed(1)}px)`;});
+  });
+  hero.addEventListener('pointerleave',()=>layers.forEach(l=>l.style.transform=''));
+  addEventListener('scroll',()=>{const y=Math.min(scrollY,700);layers.forEach(l=>{const d=+l.dataset.depth||20;l.style.marginTop=(y*d/900).toFixed(1)+'px';});},{passive:true});
+}
+
+/* count-up KPIs */
+const kio=new IntersectionObserver((es)=>{es.forEach(e=>{if(!e.isIntersecting)return;kio.unobserve(e.target);
+  e.target.querySelectorAll('.n[data-to]').forEach(n=>{const to=+n.dataset.to;if(reduce){n.textContent=to;return;}
+    const t0=performance.now(),dur=1100;
+    const tick=(t)=>{const p=Math.min((t-t0)/dur,1);n.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(tick);};
+    requestAnimationFrame(tick);});
+});},{threshold:.4});
+document.querySelectorAll('.kpis').forEach(k=>kio.observe(k));
 </script>
 </body>
 </html>
