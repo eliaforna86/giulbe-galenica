@@ -1236,15 +1236,6 @@ def register(app: Flask) -> None:
                 info.append(s)
         return jsonify(ext.ai_controlla(payload, info))
 
-    @app.post("/api/ai/ricetta")
-    @login_required
-    def api_ai_ricetta():
-        f = request.files.get("foto")
-        if not f:
-            return jsonify({"disponibile": False, "messaggio": "Nessuna immagine caricata"}), 400
-        mt = f.mimetype if f.mimetype in ("image/jpeg", "image/png", "image/webp") else "image/jpeg"
-        return jsonify(ext.ai_leggi_ricetta(f.read(), mt))
-
     # ----------------------------------------------------------- formulario
     @app.get("/app/formulario")
     @login_required

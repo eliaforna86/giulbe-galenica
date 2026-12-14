@@ -368,8 +368,6 @@ def test_ai_fallback_senza_chiave(client, monkeypatch):
     assert r["fonte"] == "regole" and "Infiammabile" in r["avvertenze"]
     c = client.post("/api/ai/controlla", json=p, headers=H(client)).get_json()
     assert c["fonte"] == "regole"
-    f = client.post("/api/ai/ricetta", data={"foto": (io.BytesIO(b"x"), "r.jpg")}, headers=H(client), content_type="multipart/form-data").get_json()
-    assert f["disponibile"] is False
 
 
 def test_demo_e_export_csv(app):

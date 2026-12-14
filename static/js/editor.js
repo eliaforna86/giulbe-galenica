@@ -457,32 +457,6 @@
     } catch (e) { toast(e.message, 'err'); }
   }
 
-  async function leggiFoto() {
-    const f = $('foto')?.files?.[0];
-    if (!f) { toast('Scegli una foto', 'err'); return; }
-    const fd = new FormData(); fd.append('foto', f);
-    $('foto-go').disabled = true;
-    try {
-      const res = await fetch('/api/ai/ricetta', { method: 'POST', body: fd, headers: { 'X-CSRF-Token': Forma.csrf } });
-      const r = await res.json();
-      if (!r.disponibile) { toast(r.messaggio, 'err'); return; }
-      if (r.nome) $('nome').value = r.nome;
-      if (r.quantita) $('quantita').value = r.quantita;
-      if (r.unita) $('unita').value = r.unita;
-      if (r.posologia) $('posologia').value = r.posologia;
-      if (r.medico) $('medico').value = r.medico;
-      if (r.paziente_iniziali) $('paziente').value = r.paziente_iniziali;
-      if (r.forma) { const fm = B.forme.find((x) => norm(x.nome).includes(norm(r.forma)) || norm(r.forma).includes(norm(x.nome))); if (fm) $('forma').value = fm.id; }
-      if (Array.isArray(r.componenti) && r.componenti.length) {
-        rows = []; r.componenti.forEach((c) => {
-          const s = B.sostanze.find((x) => norm(x.nome) === norm(c.nome));
-          addRow({ nome: s ? s.nome : c.nome, sostanza_id: s ? s.id : null, quantita: c.quantita, unita: c.unita || 'g', qb: !!c.qb });
-        });
-      }
-      $('dlg-foto').close(); change();
-      toast('Campi compilati dalla ricetta: controlla tutto prima di salvare.');
-    } catch (e) { toast('Lettura non riuscita', 'err'); } finally { $('foto-go').disabled = false; }
-  }
 
   async function toFormulario() {
     const p = payload();
@@ -596,8 +570,6 @@
     $('btn-suggest').addEventListener('click', suggest);
     $('btn-check').addEventListener('click', check);
     $('btn-formula').addEventListener('click', toFormulario);
-    $('btn-foto').addEventListener('click', () => $('dlg-foto').showModal());
-    $('foto-go')?.addEventListener('click', leggiFoto);
     document.querySelectorAll('#dlg-motivo .chip').forEach((c) => c.addEventListener('click', () => { $('motivo').value = c.dataset.m; $('motivo').focus(); }));
     document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); save(!INIT.prep_id); } });
     window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });

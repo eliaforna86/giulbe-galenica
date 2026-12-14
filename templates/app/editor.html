@@ -9,7 +9,6 @@
     {% if iniziale and iniziale.origine_txt %}<p class="sub">{{ iniziale.origine_txt }}</p>{% endif %}
   </div>
   <div class="actions">
-    <button class="btn" type="button" id="btn-foto">{{ icon('camera') }}Leggi ricetta</button>
     <button class="btn" type="button" id="btn-check">{{ icon('shield') }}Controlla formula</button>
   </div>
 </div>
@@ -168,13 +167,6 @@
 
 <dialog class="dlg" id="dlg-check"><form method="dialog"><h3>Controllo formula</h3><div id="check-out" class="alerts"></div><p class="faint" style="font-size:12px" id="check-src"></p><div class="actions"><button class="btn btn-ink">Chiudi</button></div></form></dialog>
 
-<dialog class="dlg" id="dlg-foto"><form method="dialog" id="foto-form">
-  <h3>Leggi la ricetta</h3>
-  {% if ai_on %}<p class="muted">Carica una foto della ricetta: compilo i campi e tu controlli prima di salvare.</p>
-  <input type="file" accept="image/*" capture="environment" id="foto" class="in">
-  {% else %}<p class="muted">La lettura da foto si attiva quando configuri la chiave dell'assistente AI (<span class="mono">ANTHROPIC_API_KEY</span>). Tutto il resto funziona già.</p>{% endif %}
-  <div class="actions"><button class="btn" value="cancel">Chiudi</button>{% if ai_on %}<button class="btn btn-blue" type="button" id="foto-go">Leggi</button>{% endif %}</div>
-</form></dialog>
 {% endblock %}
 {% block scripts %}
 <style>
@@ -185,5 +177,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=9"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=10"></script>
 {% endblock %}
