@@ -114,6 +114,7 @@ class Risultato:
     costi_extra: list[dict] = field(default_factory=list)
     costi_extra_scelti: list[int] = field(default_factory=list)  # id dei costi «a scelta» indicati nel payload
     prezzi_esempio: list[dict] = field(default_factory=list)     # voci usate con prezzo ancora «esempio»
+    modo: str = "automatico"         # "automatico" (tariffa calcolata) o "manuale" (cifre inserite dall'operatore)
 
     def to_dict(self) -> dict:
         return {
@@ -124,8 +125,36 @@ class Risultato:
             "avvisi": self.avvisi, "componenti": self.componenti,
             "operazioni": self.operazioni, "contenitori": self.contenitori, "n_confezioni": self.n_confezioni,
             "extra": self.extra, "costi_extra": self.costi_extra, "costi_extra_scelti": self.costi_extra_scelti,
-            "prezzi_esempio": self.prezzi_esempio,
+            "prezzi_esempio": self.prezzi_esempio, "modo": self.modo,
         }
+
+
+def risultato_manuale(dati: dict, n_confezioni: int = 1, iva_pct: float = 10.0,
+                      iva_inclusa: bool = True) -> "Risultato":
+    """Costruisce un Risultato dalle cifre inserite a mano dall'operatore (tariffa manuale).
+    L'operatore è libero di modificare ogni voce e il totale; qui non si ricalcola nulla."""
+    materie = _f(dati.get("materie"))
+    onorario = _f(dati.get("onorario"))
+    supplementi = _f(dati.get("supplementi"))
+    recipiente = _f(dati.get("recipiente"))
+    extra = _f(dati.get("extra"))
+    totale = round(_f(dati.get("totale")), 2)
+    if iva_inclusa:
+        imponibile = round(totale / (1 + iva_pct / 100), 2)
+    else:
+        imponibile = round(totale, 2)
+        totale = round(imponibile * (1 + iva_pct / 100), 2)
+    iva = round(totale - imponibile, 2)
+    righe = []
+    for voce, imp, tp in (("Sostanze", materie, "materia"), ("Onorario", onorario, "onorario"),
+                          ("Supplementi", supplementi, "supplemento"), ("Recipiente", recipiente, "recipiente"),
+                          ("Altri costi", extra, "extra")):
+        if imp:
+            righe.append(Riga(voce, "inserito a mano", round(imp, 2), tp))
+    return Risultato(righe=righe, materie=round(materie, 2), onorario=round(onorario, 2),
+                     supplementi=round(supplementi, 2), recipiente=round(recipiente, 2), extra=round(extra, 2),
+                     totale=totale, imponibile=imponibile, iva=iva, n_confezioni=max(1, int(n_confezioni or 1)),
+                     avvisi=["Tariffa inserita manualmente dall'operatore."], modo="manuale")
 
 
 def _f(v, default=0.0) -> float:

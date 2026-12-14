@@ -9,6 +9,7 @@
   let costiExtra = [];     // id dei costi extra «a scelta» (Configurazione prezzi)
   let CE = [];             // elenco costi extra attivi della farmacia
   let lastPrice = null;
+  let tariffaModo = 'auto';   // 'auto' = tariffa calcolata · 'manuale' = cifre inserite dall'operatore
   let validitaTouched = false;
   let scadenzaTouched = false;
   let dirty = false;
@@ -148,6 +149,8 @@
       data_preparazione: v('data_preparazione'), scadenza: v('scadenza'), validita_giorni: v('validita_giorni'),
       posologia: v('posologia'), modo_uso: v('modo_uso'), avvertenze: v('avvertenze'), conservazione: v('conservazione'),
       paziente: v('paziente'), medico: v('medico'), ricetta: v('ricetta'), controllore: v('controllore'), note: v('note'),
+      tariffa_modo: tariffaModo,
+      tariffa_manuale: tariffaModo === 'manuale' ? manualDati() : null,
       componenti: rows.filter((r) => r.nome.trim()).map((r) => ({ ...r, nome: r.nome.trim() })),
       supplementi_manuali: suppManuali, costi_extra: costiExtra.slice(), template_id: v('tpl') || null,
       paziente_id: pazienteId, medico_id: medicoId, data_ricetta: v('data_ricetta'), data_consegna: v('data_consegna'),
@@ -197,9 +200,42 @@
     return save(st('sim-stampa-etichetta'), { stampe: { foglio: st('sim-stampa-foglio'), scheda: st('sim-stampa-scheda') } });
   }
 
+  const mnum = (id) => { const el = $(id); return el ? (parseFloat(String(el.value || '0').replace(',', '.')) || 0) : 0; };
+  const mfmt = (x) => (Math.round((+x || 0) * 100) / 100).toFixed(2).replace('.', ',');
+  function manualDati() {
+    return { materie: mnum('m-materie'), onorario: mnum('m-onorario'), supplementi: mnum('m-supplementi'),
+      recipiente: mnum('m-recipiente'), extra: mnum('m-extra'), totale: mnum('m-totale') };
+  }
+  function manualRes() {
+    const d = manualDati();
+    const iva = +(B.parametri.iva) || 10, incl = B.parametri.iva_inclusa === '1';
+    let tot = d.totale, imp = incl ? tot / (1 + iva / 100) : tot;
+    if (!incl) tot = imp * (1 + iva / 100);
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const righe = [['Sostanze', d.materie, 'materia'], ['Onorario', d.onorario, 'onorario'], ['Supplementi', d.supplementi, 'supplemento'],
+      ['Recipiente', d.recipiente, 'recipiente'], ['Altri costi', d.extra, 'extra']]
+      .filter(([, v]) => v).map(([voce, v, tipo]) => ({ voce, dettaglio: 'inserito a mano', importo: r2(v), tipo }));
+    return { materie: d.materie, onorario: d.onorario, operazioni: 0, supplementi: d.supplementi, recipiente: d.recipiente,
+      extra: d.extra, totale: r2(tot), imponibile: r2(imp), iva: r2(tot - imp), righe,
+      avvisi: ['Tariffa inserita manualmente.'], n_confezioni: +($('n_confezioni').value || 1), modo: 'manuale' };
+  }
+  function setTariffaModo(modo, prefill) {
+    tariffaModo = modo === 'manuale' ? 'manuale' : 'auto';
+    const man = tariffaModo === 'manuale';
+    if ($('manual-box')) $('manual-box').hidden = !man;
+    if ($('auto-box')) $('auto-box').hidden = man;
+    const r = document.querySelector(`input[name=tariffa_modo][value=${tariffaModo}]`); if (r) r.checked = true;
+    if (man && prefill && lastPrice) {
+      $('m-materie').value = mfmt(lastPrice.materie); $('m-onorario').value = mfmt((lastPrice.onorario || 0) + (lastPrice.operazioni || 0));
+      $('m-supplementi').value = mfmt(lastPrice.supplementi); $('m-recipiente').value = mfmt(lastPrice.recipiente);
+      $('m-extra').value = mfmt(lastPrice.extra); $('m-totale').value = mfmt(lastPrice.totale);
+    }
+    refreshPrice();
+  }
+
   const refreshPrice = debounce(async () => {
     try {
-      const res = await api('/api/prezzo', { method: 'POST', json: payload() });
+      const res = tariffaModo === 'manuale' ? manualRes() : await api('/api/prezzo', { method: 'POST', json: payload() });
       lastPrice = res;
       const tot = $('tot');
       const txt = euro(res.totale);
@@ -520,6 +556,21 @@
     const ed = $('editor');
     ed.addEventListener('input', (e) => { if (!e.target.closest('#comps')) change(); });
     ed.addEventListener('change', (e) => { if (!e.target.closest('#comps')) change(); });
+
+    // tariffa automatica / manuale
+    document.querySelectorAll('input[name=tariffa_modo]').forEach((r) => r.addEventListener('change', () => setTariffaModo(r.value, true)));
+    if ($('m-somma')) $('m-somma').addEventListener('click', () => {
+      $('m-totale').value = mfmt(mnum('m-materie') + mnum('m-onorario') + mnum('m-supplementi') + mnum('m-recipiente') + mnum('m-extra'));
+      change();
+    });
+    if (I.tariffa_manuale) {
+      try { const pjm = I.prezzo_json ? JSON.parse(I.prezzo_json) : {};
+        $('m-materie').value = mfmt(pjm.materie); $('m-onorario').value = mfmt(pjm.onorario);
+        $('m-supplementi').value = mfmt(pjm.supplementi); $('m-recipiente').value = mfmt(pjm.recipiente);
+        $('m-extra').value = mfmt(pjm.extra); $('m-totale').value = mfmt(pjm.totale);
+      } catch (_) { /* prezzo_json assente */ }
+      setTariffaModo('manuale', false);
+    }
     $('forma').addEventListener('change', onForma);
     $('unita').addEventListener('change', () => { drawRows(); change(); });
     $('validita_giorni').addEventListener('input', () => { validitaTouched = true; scadenzaTouched = false; syncScadenza(); });

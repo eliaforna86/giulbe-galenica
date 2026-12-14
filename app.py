@@ -1003,6 +1003,12 @@ def register(app: Flask) -> None:
 
     def crea_preparazione(payload: dict) -> tuple[int, list[str]]:
         res, forma = calcola_prezzo(payload)
+        manuale = (payload.get("tariffa_modo") == "manuale")
+        if manuale:
+            par = parametri()
+            res = tariffa.risultato_manuale(payload.get("tariffa_manuale") or {}, res.n_confezioni,
+                                            parse_float(par.get("iva")) or 10.0,
+                                            str(par.get("iva_inclusa", "1")) == "1")
         dprep = parse_iso_date(payload.get("data_preparazione")) or date.today().isoformat()
         anno = int(dprep[:4])
         scad = parse_iso_date(payload.get("scadenza"))
@@ -1023,8 +1029,8 @@ def register(app: Flask) -> None:
         cur = conn.execute(
             "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
             "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
-            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
@@ -1032,7 +1038,7 @@ def register(app: Flask) -> None:
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []), g.user["id"],
              payload.get("controllore"), payload.get("note"), "allestita" if registra else "bozza",
              1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0,
-             max(0, parse_int(payload.get("tn_operazioni")) or 0)))
+             max(0, parse_int(payload.get("tn_operazioni")) or 0), 1 if manuale else 0))
         pid = cur.lastrowid
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
         try:

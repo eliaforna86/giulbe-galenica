@@ -17,10 +17,16 @@
 <div class="split" id="editor">
   <div class="stack">
     <section class="card">
-      <div class="card-h"><h2>Preparazione</h2>
-        <div class="r seg" role="radiogroup" aria-label="Tipo">
-          <label><input type="radio" name="tipo" value="magistrale" checked><span>Magistrale</span></label>
-          <label><input type="radio" name="tipo" value="officinale"><span>Officinale</span></label>
+      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h2>Preparazione</h2>
+        <div class="r" style="display:flex;gap:14px;flex-wrap:wrap;margin-left:auto">
+          <div class="seg" role="radiogroup" aria-label="Tipo">
+            <label><input type="radio" name="tipo" value="magistrale" checked><span>Magistrale</span></label>
+            <label><input type="radio" name="tipo" value="officinale"><span>Officinale</span></label>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Tariffa" title="Automatica: il prezzo si calcola da solo. Manuale: inserisci tu le cifre dell'etichetta.">
+            <label><input type="radio" name="tariffa_modo" value="auto" checked><span>Tariffa auto</span></label>
+            <label><input type="radio" name="tariffa_modo" value="manuale"><span>Manuale</span></label>
+          </div>
         </div></div>
       <div class="card-b fields f4">
         <label class="f span2">Nome<input class="in" id="nome" placeholder="es. Unguento salicilico 5%" autocomplete="off"></label>
@@ -88,10 +94,24 @@
     <section class="card price" aria-live="polite">
       <div class="row" style="justify-content:space-between"><span class="eyebrow" style="margin:0">Prezzo al pubblico</span><span class="tag" id="iva-tag">IVA inclusa</span></div>
       <div class="tot"><span class="v num" id="tot">€ 0,00</span></div>
-      <div class="bar" id="bar"><i style="background:var(--ink)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
-      <div class="legend"><span><i style="background:var(--ink)"></i>Materie <b class="num" id="l-mat"></b></span><span><i style="background:var(--blue)"></i>Onorario <b class="num" id="l-on"></b></span><span><i style="background:var(--amber)"></i>Suppl. <b class="num" id="l-sup"></b></span><span><i style="background:var(--green)"></i>Recip. <b class="num" id="l-rec"></b></span></div>
-      <dl class="kv" id="riepilogo" style="grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:13.5px"></dl>
-      <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
+      <div id="auto-box">
+        <div class="bar" id="bar"><i style="background:var(--ink)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Materie <b class="num" id="l-mat"></b></span><span><i style="background:var(--blue)"></i>Onorario <b class="num" id="l-on"></b></span><span><i style="background:var(--amber)"></i>Suppl. <b class="num" id="l-sup"></b></span><span><i style="background:var(--green)"></i>Recip. <b class="num" id="l-rec"></b></span></div>
+        <dl class="kv" id="riepilogo" style="grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:13.5px"></dl>
+        <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
+      </div>
+      <div id="manual-box" hidden style="margin-top:6px">
+        <p class="muted" style="font-size:12.5px;margin:0 0 10px">Tariffa manuale · modifica ogni cifra come vuoi. Queste voci compaiono sull'etichetta.</p>
+        <div class="fields f2" style="gap:8px 10px">
+          <label class="f">Sostanze €<input class="in num mman" id="m-materie" inputmode="decimal" value="0"></label>
+          <label class="f">Onorario €<input class="in num mman" id="m-onorario" inputmode="decimal" value="0"></label>
+          <label class="f">Supplementi €<input class="in num mman" id="m-supplementi" inputmode="decimal" value="0"></label>
+          <label class="f">Recipiente €<input class="in num mman" id="m-recipiente" inputmode="decimal" value="0"></label>
+          <label class="f">Altri costi €<input class="in num mman" id="m-extra" inputmode="decimal" value="0"></label>
+          <label class="f" style="background:var(--wash,#f3f6f3);border-radius:8px">Totale al pubblico €<input class="in num mman" id="m-totale" inputmode="decimal" value="0" style="font-weight:700"></label>
+        </div>
+        <button type="button" class="btn btn-sm" id="m-somma" style="margin-top:9px">{{ icon('plus') }}Somma le voci nel totale</button>
+      </div>
       <div class="alerts" id="alerts"></div>
     </section>
     {% set LAV = lav_cfg() %}
@@ -165,5 +185,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=8"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=9"></script>
 {% endblock %}
