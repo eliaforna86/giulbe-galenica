@@ -695,7 +695,7 @@ def register(app: Flask) -> None:
             testo = "Nuova richiesta di demo su Giulbe:\n" + "\n".join(
                 f"- {k}: {v or '—'}" for k, v in righe) + f"\n\nGestiscila qui: {link}"
             ok, info = ext.invia_email(f"Nuova richiesta demo — {nome}", html, to=dest, text=testo)
-            app.logger.info("notifica lead #%s: %s", lead_id, info)
+            app.logger.warning("notifica lead #%s -> %s: %s", lead_id, dest, info)
         except Exception:  # noqa: BLE001 — la notifica non deve mai rompere la raccolta del lead
             app.logger.exception("notifica lead #%s fallita", lead_id)
 

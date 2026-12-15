@@ -59,7 +59,10 @@ def invia_email(subject: str, html: str, to: str | None = None, text: str | None
     dest = (to or mail_lead_to()).strip()
     if not dest:
         return False, "nessun destinatario configurato (MAIL_LEAD_TO)"
+    # Se è configurato un server SMTP (es. Gmail), ha la precedenza su Resend.
     key = os.environ.get("RESEND_API_KEY", "").strip()
+    if os.environ.get("SMTP_HOST", "").strip():
+        key = ""
     try:
         if key:
             body = json.dumps({
@@ -69,9 +72,16 @@ def invia_email(subject: str, html: str, to: str | None = None, text: str | None
             req = urllib.request.Request(
                 "https://api.resend.com/emails", data=body, method="POST",
                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=12) as r:
-                r.read()
-            return True, "inviata via Resend"
+            try:
+                with urllib.request.urlopen(req, timeout=12) as r:
+                    r.read()
+                return True, "inviata via Resend"
+            except urllib.error.HTTPError as he:
+                try:
+                    dett = he.read().decode("utf-8", "replace")[:400]
+                except Exception:
+                    dett = ""
+                return False, f"Resend HTTP {he.code} (from={mail_from()} to={dest}): {dett}"
         host = os.environ.get("SMTP_HOST", "").strip()
         if host:
             import smtplib
