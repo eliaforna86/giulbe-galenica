@@ -46,6 +46,24 @@ CREATE TABLE IF NOT EXISTS attivita_proprietario (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ix_attivita_prop ON attivita_proprietario(id DESC);
+
+-- Richieste di demo dalla landing pubblica: lead commerciali (la farmacia lascia i contatti
+-- e viene ricontattata per avere l'accesso alla demo). Globale, visibile solo al proprietario.
+CREATE TABLE IF NOT EXISTS lead_demo (
+  id INTEGER PRIMARY KEY,
+  nome TEXT NOT NULL,
+  farmacia TEXT,
+  citta TEXT,
+  telefono TEXT NOT NULL,
+  email TEXT NOT NULL,
+  messaggio TEXT,
+  stato TEXT NOT NULL DEFAULT 'nuovo',   -- nuovo | contattato | demo | cliente | archiviato
+  note TEXT,
+  origine TEXT DEFAULT 'landing',
+  ip TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_lead_demo_stato ON lead_demo(stato, id DESC);
 """
 
 # Flag globale del ruolo super-admin. Aggiunto in sicurezza anche su database già in uso.

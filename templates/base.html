@@ -44,6 +44,7 @@
       <a href="{{ url_for('abbonamento') }}" class="{{ 'on' if ep=='abbonamento' }}">{{ icon('card') }}Abbonamento</a>
       {% if user.proprietario %}<div class="nav-sec">Proprietario</div>
       <a href="{{ url_for('proprietario_palazzo') }}" class="{{ 'on' if ep=='proprietario_palazzo' }}">{{ icon('store') }}Palazzo</a>
+      <a href="{{ url_for('proprietario_richieste') }}" class="{{ 'on' if ep=='proprietario_richieste' }}">{{ icon('list') }}Richieste demo</a>
       <a href="{{ url_for('proprietario_catalogo') }}" class="{{ 'on' if ep=='proprietario_catalogo' }}">{{ icon('jar') }}Catalogo nazionale</a>
       <a href="{{ url_for('proprietario_comunicazioni') }}" class="{{ 'on' if ep=='proprietario_comunicazioni' }}">{{ icon('bell') }}Comunicazioni</a>
       <a href="{{ url_for('proprietario_registro') }}" class="{{ 'on' if ep=='proprietario_registro' }}">{{ icon('shield') }}Registro proprietario</a>{% endif %}

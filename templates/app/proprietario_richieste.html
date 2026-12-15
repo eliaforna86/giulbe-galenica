@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Richieste demo · Proprietario{% endblock %}
+{% block crumbs %}Proprietario / Richieste demo{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <p class="eyebrow">Account proprietario · lead commerciali</p>
+  <h1>Richieste di <em>demo</em></h1>
+  <p class="sub">I contatti lasciati dalla landing pubblica. Da qui li ricontatti e segni a che punto sei.</p>
+</div></div>
+
+<div class="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:18px">
+  <div class="card" style="padding:14px"><p class="eyebrow">Nuovi</p><b style="font-size:26px">{{ conteggi.nuovo }}</b></div>
+  <div class="card" style="padding:14px"><p class="eyebrow">Contattati</p><b style="font-size:26px">{{ conteggi.contattato }}</b></div>
+  <div class="card" style="padding:14px"><p class="eyebrow">In demo</p><b style="font-size:26px">{{ conteggi.demo }}</b></div>
+  <div class="card" style="padding:14px"><p class="eyebrow">Clienti</p><b style="font-size:26px">{{ conteggi.cliente }}</b></div>
+</div>
+
+{% if not leads %}
+<div class="card" style="padding:40px;text-align:center"><p class="muted" style="margin:0">Nessuna richiesta per ora. Appena qualcuno compila il form sulla landing, lo trovi qui.</p></div>
+{% else %}
+<div class="card"><div class="table-wrap"><table class="t"><thead><tr>
+  <th>Contatto</th><th>Farmacia</th><th>Telefono</th><th>Email</th><th>Messaggio</th><th>Ricevuta</th><th>Stato</th><th></th>
+</tr></thead><tbody>
+{% for l in leads %}<tr{% if l.stato=='nuovo' %} style="background:rgba(47,125,85,.05)"{% endif %}>
+  <td><b style="font-weight:600">{{ l.nome }}</b>{% if l.citta %}<br><span class="muted" style="font-size:12px">{{ l.citta }}</span>{% endif %}</td>
+  <td class="muted">{{ l.farmacia or '—' }}</td>
+  <td class="mono"><a href="tel:{{ l.telefono }}">{{ l.telefono }}</a></td>
+  <td class="mono"><a href="mailto:{{ l.email }}">{{ l.email }}</a></td>
+  <td class="muted" style="max-width:220px;white-space:normal">{{ l.messaggio or '—' }}{% if l.note %}<br><span style="font-size:12px;color:var(--amber-ink,#87500F)">Nota: {{ l.note }}</span>{% endif %}</td>
+  <td class="n muted">{{ l.created_at[:16] if l.created_at }}</td>
+  <td class="mono">{{ l.stato }}</td>
+  <td class="n">
+    <details><summary class="btn btn-ghost" style="cursor:pointer">Gestisci</summary>
+      <form method="post" style="display:grid;gap:8px;margin-top:8px;min-width:220px;text-align:left">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="azione" value="stato">
+        <input type="hidden" name="id" value="{{ l.id }}">
+        <label class="f" style="margin:0">Stato
+          <select class="in" name="stato">
+            {% for s in stati %}<option value="{{ s }}" {{ 'selected' if l.stato==s }}>{{ s }}</option>{% endfor %}
+          </select></label>
+        <label class="f" style="margin:0">Nota<input class="in" name="note" value="{{ l.note or '' }}" placeholder="es. richiamare giovedì"></label>
+        <button class="btn btn-blue" type="submit">Salva</button>
+      </form>
+      <form method="post" onsubmit="return confirm('Eliminare definitivamente questa richiesta?')" style="margin-top:6px">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="azione" value="elimina">
+        <input type="hidden" name="id" value="{{ l.id }}">
+        <button class="btn btn-ghost" type="submit" style="color:var(--terra,#B8603C)">Elimina</button>
+      </form>
+    </details>
+  </td>
+</tr>{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+{% endblock %}

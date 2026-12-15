@@ -660,6 +660,47 @@ def register(app: Flask) -> None:
             return redirect(url_for("dashboard", benvenuto=1))
         return render_template("auth/registrati.html", form={})
 
+    @app.route("/richiedi-demo", methods=["GET", "POST"])
+    def richiedi_demo():
+        """Lead commerciale dalla landing: la farmacia lascia i contatti e viene
+        ricontattata per l'accesso alla demo. Non crea alcun account."""
+        if request.method == "POST":
+            f = request.form
+            # honeypot anti-bot: campo nascosto che un umano non compila mai
+            if (f.get("azienda") or "").strip():
+                return render_template("auth/richiesta_ok.html", nome="")
+            nome = (f.get("nome") or "").strip()
+            farmacia = (f.get("farmacia") or "").strip()
+            citta = (f.get("citta") or "").strip()
+            telefono = (f.get("telefono") or "").strip()
+            email = (f.get("email") or "").strip().lower()
+            messaggio = (f.get("messaggio") or "").strip()
+            errori = []
+            if len(nome) < 2:
+                errori.append("Inserisci il tuo nome e cognome.")
+            if len(re.sub(r"\D", "", telefono)) < 6:
+                errori.append("Inserisci un numero di telefono valido.")
+            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+                errori.append("Inserisci un'email valida.")
+            if not f.get("privacy"):
+                errori.append("Accetta l'informativa privacy per continuare.")
+            if not errori:
+                recenti = db.q("SELECT COUNT(*) c FROM lead_demo WHERE ip=? "
+                               "AND created_at > datetime('now','-1 hour')",
+                               (request.remote_addr,), one=True)
+                if recenti and recenti["c"] >= 5:
+                    errori.append("Abbiamo già ricevuto la tua richiesta. Ti ricontattiamo a breve.")
+            if errori:
+                for e in errori:
+                    flash(e, "errore")
+                return render_template("auth/richiedi_demo.html", form=f), 400
+            db.ex("INSERT INTO lead_demo (nome, farmacia, citta, telefono, email, messaggio, ip) "
+                  "VALUES (?,?,?,?,?,?,?)",
+                  (nome, farmacia or None, citta or None, telefono, email, messaggio or None,
+                   request.remote_addr))
+            return render_template("auth/richiesta_ok.html", nome=nome)
+        return render_template("auth/richiedi_demo.html", form={})
+
     def crea_farmacia(nome_f, nome_u, email, pwd, citta=None, demo=False) -> int:
         prova = (date.today() + timedelta(days=ext.GIORNI_PROVA)).isoformat()
         fid_ = db.ex("INSERT INTO farmacie (nome, citta, email, direttore, prova_fino) VALUES (?,?,?,?,?)",
@@ -2427,6 +2468,37 @@ def register(app: Flask) -> None:
             d["mancanti"] = mancanti
             comunicazioni.append(d)
         return render_template("app/proprietario_comunicazioni.html", comunicazioni=comunicazioni, n_farmacie=n_farmacie)
+
+    @app.route("/proprietario/richieste", methods=["GET", "POST"])
+    @login_required
+    @proprietario_required
+    def proprietario_richieste():
+        STATI = ("nuovo", "contattato", "demo", "cliente", "archiviato")
+        if request.method == "POST":
+            azione = request.form.get("azione")
+            lid = parse_int(request.form.get("id"))
+            lead = db.q("SELECT * FROM lead_demo WHERE id=?", (lid,), one=True) if lid else None
+            if not lead:
+                flash("Richiesta non trovata.", "errore")
+            elif azione == "elimina":
+                db.ex("DELETE FROM lead_demo WHERE id=?", (lid,))
+                log_prop("lead: eliminato", {"id": lid, "nome": lead["nome"]})
+                flash(f"Richiesta di «{lead['nome']}» eliminata.", "ok")
+            elif azione == "stato":
+                nuovo = request.form.get("stato")
+                note = (request.form.get("note") or "").strip()
+                if nuovo not in STATI:
+                    nuovo = lead["stato"]
+                db.ex("UPDATE lead_demo SET stato=?, note=? WHERE id=?", (nuovo, note or None, lid))
+                log_prop("lead: aggiornato", {"id": lid, "stato": nuovo})
+                flash("Richiesta aggiornata.", "ok")
+            return redirect(url_for("proprietario_richieste"))
+        leads = db.q("SELECT * FROM lead_demo ORDER BY (stato='nuovo') DESC, id DESC")
+        conteggi = {s: 0 for s in STATI}
+        for l in leads:
+            conteggi[l["stato"]] = conteggi.get(l["stato"], 0) + 1
+        return render_template("app/proprietario_richieste.html", leads=leads, conteggi=conteggi,
+                               stati=STATI, n_nuovi=conteggi.get("nuovo", 0))
 
     @app.get("/proprietario/registro")
     @login_required

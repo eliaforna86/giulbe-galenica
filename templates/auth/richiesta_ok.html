@@ -1,0 +1,10 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Richiesta inviata{% endblock %}
+{% block form %}
+<p class="eyebrow">Richiesta ricevuta</p>
+<h1>Grazie{% if nome %}, {{ nome.split()[0] }}{% endif %}.<br><em>Ti ricontattiamo noi.</em></h1>
+<p class="muted" style="margin:0 0 24px">Abbiamo ricevuto la tua richiesta. Ti contatteremo al più presto per darti accesso alla demo e mostrarti Giulbe dal vivo.</p>
+<a class="btn btn-blue" href="/">Torna alla home</a>
+<hr class="rule">
+<span class="muted">Hai già un accesso? <a href="{{ url_for('accedi') }}">Entra</a></span>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Richiedi la demo{% endblock %}
+{% block form %}
+<p class="eyebrow">Demo guidata · senza impegno</p>
+<h1>Vediamo Giulbe <em>sul tuo laboratorio.</em></h1>
+<p class="muted" style="margin:0 0 24px">Lasciaci i tuoi contatti: ti richiamiamo noi, ti diamo accesso alla demo e ti mostriamo come funziona sulle tue preparazioni.</p>
+<form method="post" class="fields" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <div class="fields f2">
+    <label class="f">Nome e cognome<input class="in" name="nome" value="{{ form.nome or '' }}" autocomplete="name" required autofocus></label>
+    <label class="f">Farmacia <span class="hint">facoltativo</span><input class="in" name="farmacia" value="{{ form.farmacia or '' }}" placeholder="Farmacia San Marco"></label>
+  </div>
+  <div class="fields f2">
+    <label class="f">Telefono<input class="in" type="tel" name="telefono" value="{{ form.telefono or '' }}" autocomplete="tel" placeholder="es. 333 123 4567" required></label>
+    <label class="f">Città <span class="hint">facoltativo</span><input class="in" name="citta" value="{{ form.citta or '' }}" autocomplete="address-level2"></label>
+  </div>
+  <label class="f">Email<input class="in" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required></label>
+  <label class="f">Messaggio <span class="hint">facoltativo — raccontaci cosa ti serve</span>
+    <textarea class="in" name="messaggio" rows="3" style="resize:vertical">{{ form.messaggio or '' }}</textarea></label>
+  <label class="check" style="position:absolute;left:-9999px" aria-hidden="true" tabindex="-1">Azienda<input name="azienda" tabindex="-1" autocomplete="off"></label>
+  <label class="check"><input type="checkbox" name="privacy" value="1" {{ 'checked' if form.privacy }}> Acconsento a essere ricontattato e al trattamento dei dati secondo l'<a href="{{ url_for('termini') }}" target="_blank">informativa privacy</a></label>
+  <button class="btn btn-blue" type="submit">Richiedi la demo</button>
+</form>
+<hr class="rule">
+<span class="muted">Hai già un accesso? <a href="{{ url_for('accedi') }}">Entra</a></span>
+{% endblock %}
