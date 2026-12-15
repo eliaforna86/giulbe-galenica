@@ -660,6 +660,45 @@ def register(app: Flask) -> None:
             return redirect(url_for("dashboard", benvenuto=1))
         return render_template("auth/registrati.html", form={})
 
+    def notifica_nuovo_lead(lead_id, nome, farmacia, citta, telefono, email, messaggio) -> None:
+        """Avvisa il proprietario via email di una nuova richiesta di demo.
+
+        Sicura per costruzione: se l'email non è configurata o fallisce, il lead resta
+        comunque salvato e visibile in /proprietario/richieste. L'esito finisce nei log.
+        """
+        try:
+            dest = ext.mail_lead_to()
+            if not dest or not ext.email_enabled():
+                app.logger.info("lead #%s salvato; notifica email non configurata", lead_id)
+                return
+            try:
+                link = url_for("proprietario_richieste", _external=True)
+            except Exception:
+                link = (request.host_url.rstrip("/") + "/proprietario/richieste")
+            esc = lambda s: (s or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            righe = [("Nome", nome), ("Farmacia", farmacia), ("Città", citta),
+                     ("Telefono", telefono), ("Email", email), ("Messaggio", messaggio)]
+            trs = "".join(
+                f"<tr><td style='padding:4px 12px 4px 0;color:#66756C'>{k}</td>"
+                f"<td style='padding:4px 0;font-weight:600;color:#17261E'>{esc(v)}</td></tr>"
+                for k, v in righe)
+            html = (
+                "<div style='font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;"
+                "border:1px solid #E7E1D3;border-radius:14px;overflow:hidden'>"
+                "<div style='background:#0F3B2C;color:#F4EEDF;padding:18px 22px'>"
+                "<div style='font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.75'>Giulbe Galenica</div>"
+                "<div style='font-size:20px;margin-top:4px'>Nuova richiesta di demo</div></div>"
+                f"<div style='padding:20px 22px'><table style='border-collapse:collapse;font-size:14px'>{trs}</table>"
+                f"<div style='margin-top:20px'><a href='{link}' style='display:inline-block;background:#1B5E45;"
+                "color:#F4EEDF;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px'>"
+                "Apri le richieste</a></div></div></div>")
+            testo = "Nuova richiesta di demo su Giulbe:\n" + "\n".join(
+                f"- {k}: {v or '—'}" for k, v in righe) + f"\n\nGestiscila qui: {link}"
+            ok, info = ext.invia_email(f"Nuova richiesta demo — {nome}", html, to=dest, text=testo)
+            app.logger.info("notifica lead #%s: %s", lead_id, info)
+        except Exception:  # noqa: BLE001 — la notifica non deve mai rompere la raccolta del lead
+            app.logger.exception("notifica lead #%s fallita", lead_id)
+
     @app.route("/richiedi-demo", methods=["GET", "POST"])
     def richiedi_demo():
         """Lead commerciale dalla landing: la farmacia lascia i contatti e viene
@@ -694,10 +733,11 @@ def register(app: Flask) -> None:
                 for e in errori:
                     flash(e, "errore")
                 return render_template("auth/richiedi_demo.html", form=f), 400
-            db.ex("INSERT INTO lead_demo (nome, farmacia, citta, telefono, email, messaggio, ip) "
-                  "VALUES (?,?,?,?,?,?,?)",
-                  (nome, farmacia or None, citta or None, telefono, email, messaggio or None,
-                   request.remote_addr))
+            lead_id = db.ex("INSERT INTO lead_demo (nome, farmacia, citta, telefono, email, messaggio, ip) "
+                            "VALUES (?,?,?,?,?,?,?)",
+                            (nome, farmacia or None, citta or None, telefono, email, messaggio or None,
+                             request.remote_addr))
+            notifica_nuovo_lead(lead_id, nome, farmacia, citta, telefono, email, messaggio)
             return render_template("auth/richiesta_ok.html", nome=nome)
         return render_template("auth/richiedi_demo.html", form={})
 
@@ -2476,6 +2516,21 @@ def register(app: Flask) -> None:
         STATI = ("nuovo", "contattato", "demo", "cliente", "archiviato")
         if request.method == "POST":
             azione = request.form.get("azione")
+            if azione == "test_email":
+                dest = ext.mail_lead_to()
+                if not ext.email_enabled():
+                    flash("Email non ancora configurata: manca la chiave di invio.", "errore")
+                elif not dest:
+                    flash("Manca l'indirizzo destinatario (MAIL_LEAD_TO).", "errore")
+                else:
+                    ok, info = ext.invia_email(
+                        "Email di prova — Giulbe",
+                        "<p style='font-family:Inter,Arial,sans-serif'>Se leggi questo messaggio, "
+                        "le notifiche delle richieste di demo funzionano. &#9989;</p>",
+                        to=dest, text="Le notifiche delle richieste di demo funzionano.")
+                    flash(f"Email di prova inviata a {dest}." if ok else f"Invio non riuscito: {info}",
+                          "ok" if ok else "errore")
+                return redirect(url_for("proprietario_richieste"))
             lid = parse_int(request.form.get("id"))
             lead = db.q("SELECT * FROM lead_demo WHERE id=?", (lid,), one=True) if lid else None
             if not lead:
@@ -2498,7 +2553,8 @@ def register(app: Flask) -> None:
         for l in leads:
             conteggi[l["stato"]] = conteggi.get(l["stato"], 0) + 1
         return render_template("app/proprietario_richieste.html", leads=leads, conteggi=conteggi,
-                               stati=STATI, n_nuovi=conteggi.get("nuovo", 0))
+                               stati=STATI, n_nuovi=conteggi.get("nuovo", 0),
+                               email_on=ext.email_enabled(), email_to=ext.mail_lead_to())
 
     @app.get("/proprietario/registro")
     @login_required

@@ -35,6 +35,73 @@ PIANI = {
 GIORNI_PROVA = 30
 
 
+# ----------------------------------------------------------------- Email
+# Invio email transazionale. Due backend possibili, scelti via variabili d'ambiente:
+#   1) Resend  — RESEND_API_KEY (POST HTTPS, nessun server SMTP da gestire)
+#   2) SMTP    — SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD (es. Gmail con app password)
+# Se nessuno dei due è configurato, invia_email() non fa nulla e lo segnala, senza mai
+# sollevare eccezioni: la raccolta del lead non deve dipendere dall'email.
+def email_enabled() -> bool:
+    return bool(os.environ.get("RESEND_API_KEY", "").strip()
+                or os.environ.get("SMTP_HOST", "").strip())
+
+
+def mail_from() -> str:
+    return os.environ.get("MAIL_FROM", "Giulbe Galenica <onboarding@resend.dev>").strip()
+
+
+def mail_lead_to() -> str:
+    return os.environ.get("MAIL_LEAD_TO", "").strip()
+
+
+def invia_email(subject: str, html: str, to: str | None = None, text: str | None = None) -> tuple[bool, str]:
+    """Invia un'email. Ritorna (ok, info). Non solleva mai: ogni errore è catturato."""
+    dest = (to or mail_lead_to()).strip()
+    if not dest:
+        return False, "nessun destinatario configurato (MAIL_LEAD_TO)"
+    key = os.environ.get("RESEND_API_KEY", "").strip()
+    try:
+        if key:
+            body = json.dumps({
+                "from": mail_from(), "to": [dest], "subject": subject,
+                "html": html, **({"text": text} if text else {}),
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.resend.com/emails", data=body, method="POST",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                r.read()
+            return True, "inviata via Resend"
+        host = os.environ.get("SMTP_HOST", "").strip()
+        if host:
+            import smtplib
+            from email.message import EmailMessage
+            port = int(os.environ.get("SMTP_PORT", "587"))
+            user = os.environ.get("SMTP_USER", "").strip()
+            pwd = os.environ.get("SMTP_PASSWORD", "").strip()
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = mail_from()
+            msg["To"] = dest
+            msg.set_content(text or re.sub(r"<[^>]+>", "", html))
+            msg.add_alternative(html, subtype="html")
+            if port == 465:
+                with smtplib.SMTP_SSL(host, port, timeout=15) as s:
+                    if user:
+                        s.login(user, pwd)
+                    s.send_message(msg)
+            else:
+                with smtplib.SMTP(host, port, timeout=15) as s:
+                    s.starttls()
+                    if user:
+                        s.login(user, pwd)
+                    s.send_message(msg)
+            return True, "inviata via SMTP"
+        return False, "nessun backend email configurato"
+    except Exception as e:  # noqa: BLE001 — l'email non deve mai interrompere il flusso
+        return False, f"errore invio: {e.__class__.__name__}: {e}"
+
+
 def stripe_enabled() -> bool:
     return bool(os.environ.get("STRIPE_SECRET_KEY", "").strip())
 

@@ -109,3 +109,53 @@ def test_richieste_protette(app):
     c = app.test_client()
     r = c.get("/proprietario/richieste")
     assert r.status_code in (302, 403)
+
+
+def test_notifica_parte_quando_configurata(app, monkeypatch):
+    """Con una chiave Resend impostata, l'invio di un lead chiama l'API email."""
+    import integrations as ext
+    chiamate = []
+
+    class FakeResp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b"{}"
+
+    def fake_urlopen(req, timeout=0):
+        chiamate.append(req.full_url)
+        return FakeResp()
+
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_123")
+    monkeypatch.setenv("MAIL_LEAD_TO", "eliaforna86@gmail.com")
+    monkeypatch.setattr(ext.urllib.request, "urlopen", fake_urlopen)
+
+    c = app.test_client()
+    r = c.post("/richiedi-demo", data={"csrf": csrf(c), "nome": "Giulia Neri",
+                                       "telefono": "333 2223344", "email": "giulia@farmacia.it", "privacy": "1"})
+    assert r.status_code == 200
+    assert any("api.resend.com" in u for u in chiamate)
+    # il lead resta salvato a prescindere
+    assert len(rows(app, "SELECT * FROM lead_demo")) == 1
+
+
+def test_notifica_non_blocca_se_email_rompe(app, monkeypatch):
+    """Se l'invio email solleva, la richiesta va comunque a buon fine e il lead è salvato."""
+    import integrations as ext
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_123")
+    monkeypatch.setenv("MAIL_LEAD_TO", "eliaforna86@gmail.com")
+
+    def boom(*a, **k):
+        raise RuntimeError("rete giù")
+
+    monkeypatch.setattr(ext.urllib.request, "urlopen", boom)
+    c = app.test_client()
+    r = c.post("/richiedi-demo", data={"csrf": csrf(c), "nome": "Paolo Blu",
+                                       "telefono": "333 9998877", "email": "paolo@farmacia.it", "privacy": "1"})
+    assert r.status_code == 200
+    assert len(rows(app, "SELECT * FROM lead_demo")) == 1
+
+
+def test_pagina_mostra_stato_email(app):
+    c = owner_client(app)
+    r = c.get("/proprietario/richieste")
+    assert "non ancora attive" in r.get_data(as_text=True)  # nessuna chiave nel fixture
