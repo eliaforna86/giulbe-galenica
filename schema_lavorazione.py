@@ -46,9 +46,8 @@ COLUMNS = [
     ("preparazioni", "tn_operazioni", "INTEGER NOT NULL DEFAULT 0"),
     ("preparazioni", "tariffa_manuale", "INTEGER NOT NULL DEFAULT 0"),
     ("utenti", "sigla", "TEXT"),
-    # Operazioni tecnologiche incluse nel costo base della forma (Allegato B TN2017):
-    # solo quelle selezionate oltre questo numero costano 2,30 € l'una. Configurabile per forma.
-    ("forme", "operazioni_incluse", "INTEGER NOT NULL DEFAULT 2"),
+    # NB: le colonne forme.operazioni_incluse / operazioni_obblig sono definite in
+    # schema_magazzino.COLUMNS, così esistono prima del backfill del magazzino che le popola.
 ]
 
 CONTROLLI_DEFAULT = "\n".join([

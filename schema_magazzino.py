@@ -7,6 +7,7 @@ Solo migrazioni additive: nuove tabelle (CREATE ... IF NOT EXISTS) e nuove colon
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 
 SCHEMA_SQL = """
@@ -155,6 +156,10 @@ COLUMNS = [
     ("pazienti", "email", "TEXT"),
     ("medici", "email", "TEXT"),
     ("contenitori", "fornitore", "TEXT"),
+    # forme: operazioni tecnologiche incluse e obbligatorie (definite qui per essere
+    # disponibili PRIMA del backfill del magazzino, che le popola).
+    ("forme", "operazioni_incluse", "INTEGER NOT NULL DEFAULT 2"),
+    ("forme", "operazioni_obblig", "TEXT"),
 ]
 
 INDEXES = """
@@ -183,6 +188,25 @@ OPERAZIONI_DEMO = [
     ("SET", "Setacciatura", 0), ("SOL", "Solubilizzazione", 0), ("EMU", "Emulsione a caldo", 1.50),
     ("RCP", "Ripartizione in capsule", 0), ("RCA", "Ripartizione in cartine", 0), ("RIE", "Riempimento contenitori", 0),
     ("FIL", "Filtrazione", 0), ("STE", "Sterilizzazione", 3.00), ("FUS", "Fusione e colatura (supposte/ovuli)", 0),
+]
+
+# Elenco completo delle operazioni tecnologiche (come Magistra). Codici S00xx mantenuti
+# per familiarità. Vengono aggiunte a ogni farmacia (senza duplicare quelle già presenti per nome).
+OPERAZIONI_STD = [
+    ("S0001", "Pesata"), ("S0002", "Misura volumetrica"), ("S0003", "Dissoluzione"),
+    ("S0004", "Diluizione"), ("S0005", "Miscelazione"), ("S0006", "Ripartizione"),
+    ("S0007", "Riscaldamento"), ("S0008", "Sterilizzazione"), ("S0009", "Filtrazione"),
+    ("S0010", "Triturazione"), ("S0011", "Polverizzazione"), ("S0012", "Setacciatura"),
+    ("S0013", "Test analitici"), ("S0014", "Misura del pH"), ("S0015", "Agitazione"),
+    ("S0016", "Dinamizzazione"), ("S0017", "Essiccamento"), ("S0018", "Estrazione"),
+    ("S0019", "Gelificazione"), ("S0020", "Impregnazione"), ("S0021", "Incorporazione"),
+    ("S0022", "Levigazione"), ("S0023", "Macinazione"), ("S0024", "Micronizzazione"),
+    ("S0025", "Raffreddamento"), ("S0026", "Riempimento"), ("S0027", "Rivestimento"),
+    ("S0028", "Fusione"), ("S0029", "Misura della densità"), ("S0030", "Concentrazione"),
+    ("S0031", "Gastroresistenza"), ("S0032", "Unità in capsula"), ("S0033", "Compressione"),
+    ("S0034", "Prelievo"), ("S0035", "Imbibizione"), ("S0036", "Sospensione"),
+    ("S0037", "Decarbossilazione"), ("S0038", "Sonicazione"), ("S0039", "Corrente di azoto"),
+    ("S0040", "Blisteratura"),
 ]
 
 MEDICI_DEMO = [("Dott. L. B. (esempio)", "Dermatologia", "", ""), ("Dott.ssa A. M. (esempio)", "Medicina generale", "", "")]
@@ -240,6 +264,57 @@ def backfill(conn) -> None:
             _seed_operazioni(conn, fid_)
         if not conn.execute("SELECT 1 FROM contenitori WHERE farmacia_id=? LIMIT 1", (fid_,)).fetchone():
             _seed_contenitori(conn, fid_)
+    ensure_operazioni_complete(conn)
+    set_obbligatorie_default(conn)
+
+
+def _norm_op(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def ensure_operazioni_complete(conn, farmacia_id: int | None = None) -> None:
+    """Aggiunge a ogni farmacia le operazioni tecnologiche mancanti dell'elenco standard,
+    senza duplicare quelle già presenti (confronto per nome normalizzato). Idempotente."""
+    fids = ([farmacia_id] if farmacia_id else
+            [r["id"] for r in conn.execute("SELECT id FROM farmacie").fetchall()])
+    for fid_ in fids:
+        esist = {_norm_op(r["nome"]) for r in conn.execute(
+            "SELECT nome FROM operazioni_tecnologiche WHERE farmacia_id=?", (fid_,)).fetchall()}
+        ordine = (conn.execute("SELECT COALESCE(MAX(ordine),0) m FROM operazioni_tecnologiche WHERE farmacia_id=?",
+                               (fid_,)).fetchone()["m"]) or 0
+        for codice, nome in OPERAZIONI_STD:
+            if _norm_op(nome) in esist:
+                continue
+            ordine += 1
+            conn.execute("INSERT INTO operazioni_tecnologiche (farmacia_id, codice, nome, onorario, ordine) "
+                         "VALUES (?,?,?,0,?)", (fid_, codice, nome, ordine))
+            esist.add(_norm_op(nome))
+
+
+def _obbligatorie_default(nome_forma: str) -> str:
+    """Operazioni obbligatorie di default per forma (codici delle operazioni demo già presenti).
+    Valori di partenza da confermare: 2 operazioni "incluse" per forma."""
+    n = (nome_forma or "").lower()
+    if "suppost" in n or "ovul" in n:
+        return "PES,FUS"
+    if any(x in n for x in ("liquid", "soluzion", "sciropp", "lozion", "collir", "gocce", "sospension")):
+        return "PES,SOL"
+    # capsule, compresse, polveri, cartine, creme, pomate, gel, unguenti, paste, semisolidi, ...
+    return "PES,MIS"
+
+
+def set_obbligatorie_default(conn, farmacia_id: int | None = None) -> None:
+    """Imposta le operazioni obbligatorie per le forme che non le hanno ancora definite,
+    allineando il numero di operazioni incluse. Non tocca le forme già configurate."""
+    where = "WHERE operazioni_obblig IS NULL OR operazioni_obblig=''"
+    args: tuple = ()
+    if farmacia_id:
+        where += " AND farmacia_id=?"
+        args = (farmacia_id,)
+    for r in conn.execute(f"SELECT id, nome FROM forme {where}", args).fetchall():
+        codes = _obbligatorie_default(r["nome"])
+        n = len([c for c in codes.split(",") if c])
+        conn.execute("UPDATE forme SET operazioni_obblig=?, operazioni_incluse=? WHERE id=?", (codes, n, r["id"]))
 
 
 def _seed_operazioni(conn, farmacia_id: int) -> None:
@@ -257,6 +332,8 @@ def seed_farmacia(conn, farmacia_id: int) -> None:
     """Dati iniziali DEMO per una nuova farmacia: contenitori, operazioni tecnologiche, un paio di anagrafiche fittizie."""
     if not conn.execute("SELECT 1 FROM operazioni_tecnologiche WHERE farmacia_id=? LIMIT 1", (farmacia_id,)).fetchone():
         _seed_operazioni(conn, farmacia_id)
+    ensure_operazioni_complete(conn, farmacia_id)
+    set_obbligatorie_default(conn, farmacia_id)
     if not conn.execute("SELECT 1 FROM contenitori WHERE farmacia_id=? LIMIT 1", (farmacia_id,)).fetchone():
         _seed_contenitori(conn, farmacia_id)
     conn.executemany("INSERT INTO medici (farmacia_id, nome, specializzazione, iscrizione, telefono) VALUES (?,?,?,?,?)",

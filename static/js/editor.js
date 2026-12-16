@@ -295,8 +295,22 @@
     const cand = M.contenitori.filter((c) => tipi.includes(c.tipo) && (!q || !c.capacita || c.capacita >= q)).sort((a, b) => (a.capacita || 0) - (b.capacita || 0));
     return cand[0] || M.contenitori[0];
   }
+  function obbligCodes() {
+    const f = B.forme.find((x) => String(x.id) === $('forma').value);
+    return (f && f.operazioni_obblig ? String(f.operazioni_obblig).split(',') : []).map((s) => s.trim()).filter(Boolean);
+  }
+  function applyObbligatorie() {
+    // preseleziona le operazioni obbligatorie della forma scelta (senza togliere le altre)
+    const req = obbligCodes(); let added = false;
+    M.operazioni.forEach((o) => { if (o.codice && req.includes(o.codice) && !ops.includes(o.id)) { ops.push(o.id); added = true; } });
+    return added;
+  }
   function drawOps() {
-    $('ops').innerHTML = M.operazioni.map((o) => `<button type="button" class="chip ${ops.includes(o.id) ? 'on' : ''}" data-op="${o.id}" aria-pressed="${ops.includes(o.id)}">${esc(o.nome)}${o.onorario ? ` · +${euro(o.onorario)}` : ''}</button>`).join('')
+    const req = obbligCodes();
+    $('ops').innerHTML = M.operazioni.map((o) => {
+      const isReq = o.codice && req.includes(o.codice);
+      return `<button type="button" class="chip ${ops.includes(o.id) ? 'on' : ''}${isReq ? ' req' : ''}" data-op="${o.id}" aria-pressed="${ops.includes(o.id)}"${isReq ? ' title="Obbligatoria per questa forma"' : ''}>${esc(o.nome)}${isReq ? ' *' : ''}${o.onorario ? ` · +${euro(o.onorario)}` : ''}</button>`;
+    }).join('')
       || '<span class="muted" style="font-size:13px">Nessuna operazione configurata (Contenitori e lavorazioni).</span>';
   }
   function syncMultiflacone() {
@@ -385,6 +399,8 @@
     if (f.uso) $('uso').value = f.uso;
     if (!validitaTouched && f.validita_giorni) { $('validita_giorni').value = f.validita_giorni; syncScadenza(); }
     if (/colliro/i.test(f.nome)) toast('Le preparazioni oftalmiche richiedono allestimento sterile (NBP integrali).', 'err');
+    applyObbligatorie();
+    drawOps();
     change();
   }
 

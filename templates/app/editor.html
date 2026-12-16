@@ -173,9 +173,11 @@
   #sim-lav .sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
   #sim-lav .check{font-size:13.5px}
   #sim-lav .sim-esegui{width:100%;justify-content:center;margin-top:14px;padding-top:12px;padding-bottom:12px;font-size:15px}
+  #ops .chip.req{border-color:#c0392b;color:#c0392b}
+  #ops .chip.req.on{background:#fdecea;border-color:#c0392b;color:#a93226}
 </style>
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=11"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=12"></script>
 {% endblock %}
