@@ -698,6 +698,11 @@ def register(app, h):
             return redirect(url_for("contenitore", cid=cid))
         conn = conn_()
         prezzo = _f(f.get("prezzo_unitario"))
+        # prezzo "a pacco": se è indicato il prezzo dell'intera confezione (es. bolla per 60 pezzi),
+        # il prezzo unitario si ricava dividendo per i pezzi caricati.
+        prezzo_conf = _f(f.get("prezzo_confezione"))
+        if prezzo is None and prezzo_conf is not None and qta:
+            prezzo = round(prezzo_conf / qta, 5)
         conn.execute("INSERT INTO lotti_contenitori (farmacia_id, contenitore_id, lotto, fornitore, data_arrivo, scadenza, quantita_iniziale, "
                      "quantita_residua, prezzo_unitario, n_bolla) VALUES (?,?,?,?,?,?,?,?,?,?)",
                      (fid(), cid, lotto, _s(f.get("fornitore"), 120), _d(f.get("data_arrivo")) or date.today().isoformat(),

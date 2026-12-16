@@ -38,6 +38,7 @@
         <label class="f">Fornitore<input class="in" name="fornitore"></label><label class="f">N. bolla<input class="in mono" name="n_bolla"></label>
         <label class="f">Data arrivo<input class="in" type="date" name="data_arrivo" value="{{ oggi.isoformat() }}"></label><label class="f">Scadenza<input class="in" type="date" name="scadenza"></label>
         <label class="f">Prezzo unitario (€)<input class="in num" name="prezzo_unitario" inputmode="decimal"></label>
+        <label class="f">Prezzo confezione (€) <span class="hint">si divide per i pezzi caricati</span><input class="in num" name="prezzo_confezione" inputmode="decimal" placeholder="es. prezzo della bolla"></label>
         <label class="check" style="align-self:end"><input type="checkbox" name="aggiorna_prezzo"> Aggiorna prezzo</label>
         <button class="btn btn-ink spanall">Carica lotto</button>
       </div></form>

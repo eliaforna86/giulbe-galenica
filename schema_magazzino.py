@@ -177,8 +177,7 @@ CONTENITORI_DEMO = [
     ("FLA100", "Flacone ambrato 100 ml", "flacone", 100, "ml", 1.10, 40),
     ("FLA200", "Flacone ambrato 200 ml", "flacone", 200, "ml", 1.35, 20),
     ("TUB50", "Tubetto alluminio 50 g", "tubetto", 50, "g", 0.90, 25),
-    ("CPS0", "Capsule vuote n. 0 (gelatina)", "capsule", 1, "pz", 0.012, 2000),
-    ("CPS1", "Capsule vuote n. 1 (gelatina)", "capsule", 1, "pz", 0.011, 2000),
+    # NB: le capsule vuote NON sono contenitori ma materie prime: non si seminano qui.
     ("BAR30", "Barattolo capsule 30/60 cps", "barattolo", 60, "pz", 0.45, 50),
 ]
 
@@ -267,6 +266,9 @@ def backfill(conn) -> None:
     ensure_operazioni_complete(conn)
     set_obbligatorie_default(conn)
     normalizza_unita_forme(conn)
+    # le capsule vuote non sono contenitori (sono materie prime): togliamole dalla lista contenitori
+    # disattivandole (nessun dato perso; restano nello storico degli scarichi già fatti).
+    conn.execute("UPDATE contenitori SET attivo=0 WHERE tipo='capsule' AND attivo=1")
 
 
 def _norm_op(s: str) -> str:
