@@ -1519,10 +1519,13 @@ def register(app: Flask) -> None:
                 if f.get(f"s{i}_imp") is not None:
                     conn.execute("UPDATE supplementi SET descrizione=?, importo=? WHERE id=? AND farmacia_id=?",
                                  (f.get(f"s{i}_desc"), parse_float(f.get(f"s{i}_imp"), 0), i, fid()))
-            for k in ("iva", "iva_inclusa", "arrotondamento", "ricarico_sostanze", "numero_iniziale"):
+            for k in ("iva", "iva_inclusa", "arrotondamento", "ricarico_sostanze", "numero_iniziale", "motore_tariffa"):
                 if k in f:
+                    val = f.get(k)
+                    if k == "motore_tariffa" and val not in ("classico", "tn2017"):
+                        val = "classico"
                     conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,?,?) "
-                                 "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore", (fid(), k, f.get(k)))
+                                 "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore", (fid(), k, val))
             if f.get("verificata"):
                 conn.execute("UPDATE parametri SET valore='0' WHERE farmacia_id=? AND chiave='dati_demo'", (fid(),))
                 # «Ho verificato i valori»: onorari e supplementi non sono più di esempio (Configurazione prezzi)

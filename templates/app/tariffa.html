@@ -28,6 +28,7 @@
 {% for s in supplementi %}<div class="row" style="flex-wrap:nowrap"><input class="in" name="s{{ s.id }}_desc" value="{{ s.descrizione }}"><input class="in num" name="s{{ s.id }}_imp" value="{{ s.importo|prezzoin }}" style="width:100px"><span class="tag" style="flex:none">{{ 'automatico' if s.condizione != 'manuale' else 'a scelta' }}</span></div>{% endfor %}
 </div></section>
 <section class="card"><div class="card-h"><h3>Parametri</h3></div><div class="card-b fields f2">
+  <label class="f">Motore tariffa <span class="hint">come si calcola l'onorario</span><select class="in" name="motore_tariffa"><option value="classico" {{ 'selected' if par.motore_tariffa != 'tn2017' }}>Classico (onorario per forma)</option><option value="tn2017" {{ 'selected' if par.motore_tariffa=='tn2017' }}>Tariffa Nazionale 2017 (Allegato B)</option></select></label>
   <label class="f">Aliquota IVA %<input class="in num" name="iva" value="{{ par.iva }}"></label>
   <label class="f">Prezzi<select class="in" name="iva_inclusa"><option value="1" {{ 'selected' if par.iva_inclusa=='1' }}>IVA inclusa negli importi</option><option value="0" {{ 'selected' if par.iva_inclusa=='0' }}>IVA da aggiungere</option></select></label>
   <label class="f">Arrotondamento €<select class="in" name="arrotondamento">{% for a in ['0.01','0.05','0.10'] %}<option {{ 'selected' if par.arrotondamento==a }}>{{ a }}</option>{% endfor %}</select></label>
