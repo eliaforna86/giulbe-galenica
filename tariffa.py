@@ -310,7 +310,12 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         # incremento del 40% (art. 7). I componenti/operazioni possono essere forzati dal
         # preparato (tn_componenti / tn_operazioni) altrimenti sono dedotti dalla composizione.
         n_comp_eff = _tn_int(prep.get("tn_componenti"), sum(1 for c in componenti if (c.get("nome") or "").strip()))
-        n_op_eff = _tn_int(prep.get("tn_operazioni"), len(operazioni or []))
+        # Operazioni tecnologiche "in più" (Allegato B): ogni forma ne include un certo numero
+        # nel costo base; solo quelle selezionate OLTRE le incluse costano 2,30 € l'una.
+        # Il campo manuale tn_operazioni, se valorizzato, forza il numero di operazioni extra.
+        incluse = _tn_int(forma.get("operazioni_incluse"), 2)
+        n_sel = len(operazioni or [])
+        n_op_eff = _tn_int(prep.get("tn_operazioni"), max(0, n_sel - incluse))
         n_unita = _tn_unita(prep, forma, totale_q)
         prep_b, dett_b = tn_costo_preparazione(forma, n_comp_eff, n_op_eff, n_unita)
         if prep_b is None:
@@ -359,7 +364,9 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
     for op in operazioni or []:
         imp = _f(op.get("onorario"))
         _esempio(r, op, "operazione", op.get("nome") or "Operazione tecnologica")
-        if imp:
+        # In Tariffa 2017 le operazioni tecnologiche sono già conteggiate nel costo di
+        # preparazione (2,30 € l'una oltre quelle incluse): non si sommano come onorario a parte.
+        if imp and motore != "tn2017":
             r.operazioni += imp
             r.righe.append(Riga("Operazione tecnologica", op.get("nome", ""), round(imp, 2), "operazione"))
 

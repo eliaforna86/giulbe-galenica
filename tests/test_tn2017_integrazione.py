@@ -49,3 +49,34 @@ def test_classico_invariato():
     idx = {"x": _sost("x", 1.0)}
     r = tariffa.calcola({"quantita": 30, "unita": "cps"}, comp, idx, forma, [], {"iva": 10})
     assert r.onorario == 14.0, r.onorario
+
+
+def test_operazioni_in_piu_alzano_il_prezzo():
+    # Capsule: 2 operazioni incluse nella forma; selezionandone 4 ne restano 2 "in più"
+    # (2 × 2,30 € nel costo di preparazione). Selezionandone 2 o meno, nessun extra.
+    forma = {"id": 1, "codice": "CPS", "nome": "Capsule", "unita": "cps", "recipiente": 0,
+             "operazioni_incluse": 2}
+    comp = [{"nome": "finasteride", "quantita": 4.43, "unita": "g"}]
+    idx = {"finasteride": _sost("finasteride", 1.0, dopante=1)}
+    base_prep = {"quantita": 4.43, "unita": "g", "tn_unita": 120}
+
+    def calc(ops):
+        return tariffa.calcola(dict(base_prep), comp, idx, forma, [], PAR,
+                               operazioni=[{"nome": f"op{i}", "onorario": 0} for i in range(ops)])
+
+    r0 = calc(2)   # 2 selezionate = tutte incluse → 0 extra
+    r2 = calc(4)   # 4 selezionate → 2 extra
+    assert r0.onorario == round(22.00 * 1.40, 2), r0.onorario                 # base capsule ×1,40
+    assert r2.onorario == round((22.00 + 2 * 2.30) * 1.40, 2), r2.onorario    # +2 op in più
+    assert r2.onorario > r0.onorario
+
+
+def test_tn_operazioni_manuale_forza_il_numero():
+    forma = {"id": 1, "codice": "CPS", "nome": "Capsule", "unita": "cps", "recipiente": 0,
+             "operazioni_incluse": 2}
+    comp = [{"nome": "x", "quantita": 1, "unita": "g"}]
+    idx = {"x": _sost("x", 1.0)}
+    # nessuna operazione selezionata ma override manuale a 3
+    r = tariffa.calcola({"quantita": 1, "unita": "g", "tn_unita": 120, "tn_operazioni": 3},
+                        comp, idx, forma, [], PAR)
+    assert r.onorario == round((22.00 + 3 * 2.30) * 1.40, 2), r.onorario
