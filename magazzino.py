@@ -430,16 +430,23 @@ def register(app, h):
             stato, v["esito"] = "Q", None
         anno = int(v["data_arrivo"][:4])
         conn = conn_()
+        # numero interno: se l'operatore ne indica uno (e non è già usato per quell'anno) si rispetta,
+        # altrimenti si assegna il progressivo successivo.
+        num_scelto = _i(f.get("numero_interno"))
+        if num_scelto and num_scelto > 0 and not conn.execute(
+                "SELECT 1 FROM lotti WHERE farmacia_id=? AND anno=? AND numero_interno=?", (fid(), anno, num_scelto)).fetchone():
+            numero_interno = num_scelto
+        else:
+            numero_interno = (conn.execute("SELECT COALESCE(MAX(numero_interno),0)+1 n FROM lotti WHERE farmacia_id=? AND anno=?",
+                                           (fid(), anno)).fetchone()["n"])
         cur = conn.execute(
             "INSERT INTO lotti (farmacia_id, sostanza_id, lotto, fornitore, scadenza, quantita_iniziale, quantita_residua, prezzo_acquisto, "
             "certificato, anno, numero_interno, data_arrivo, produttore, lotto_produttore, distributore, lotto_distributore, n_bolla, "
             "data_bolla, prezzo_per, prezzo_per_qta, incremento_trasporto, costo_unitario, non_scade, data_accettazione, controlli, esito, "
             "operatore_accettazione, stato, posizione, note) VALUES (?,?,?,?,?,?,?,?,?,?,"
-            # numero interno calcolato nella stessa istruzione: due carichi simultanei non prendono lo stesso numero
-            "(SELECT COALESCE(MAX(numero_interno),0)+1 FROM lotti WHERE farmacia_id=? AND anno=?),"
-            "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), sid, v["lotto"], v["fornitore"], v["scadenza"], v["quantita"], v["quantita"], v["prezzo_acquisto"], v["certificato"],
-             anno, fid(), anno, v["data_arrivo"], v["produttore"], v["lotto_produttore"], v["distributore"],
+             anno, numero_interno, v["data_arrivo"], v["produttore"], v["lotto_produttore"], v["distributore"],
              v["lotto_distributore"], v["n_bolla"], v["data_bolla"], v["prezzo_per"], v["prezzo_per_qta"], v["incremento_trasporto"],
              v["costo_unitario"], v["non_scade"], v["data_accettazione"], v["controlli"], v["esito"], v["operatore_accettazione"],
              stato, v["posizione"], v["note"]))

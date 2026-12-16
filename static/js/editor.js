@@ -26,17 +26,25 @@
 
   // ---------------------------------------------------------- componenti
   function addRow(c = {}, focus = false) {
-    rows.push({ nome: c.nome || '', sostanza_id: c.sostanza_id || null, quantita: c.quantita ?? '', unita: c.unita || defaultUnit(), qb: !!c.qb, lotto: c.lotto || '', perdita: c.perdita ? String(c.perdita) : '' });
+    rows.push({ nome: c.nome || '', sostanza_id: c.sostanza_id || null, quantita: c.quantita ?? '', unita: c.unita || defaultUnit(), qb: !!c.qb, lotto: c.lotto || '', lotto_id: c.lotto_id || '', perdita: c.perdita ? String(c.perdita) : '' });
     drawRows();
     if (focus) document.querySelector(`#comps tr:last-child .c-nome`)?.focus();
   }
   function defaultUnit() { const u = $('unita').value; return (u === 'ml' || u === 'g') ? u : 'g'; }
 
+  function lotSelect(r) {
+    const lots = (B.lotti && r.sostanza_id) ? (B.lotti[r.sostanza_id] || []) : [];
+    if (!lots.length) return '';
+    const d = (s) => s ? String(s).split('-').reverse().join('/') : '—';
+    const opts = `<option value="">Lotto: automatico (FIFO)</option>` + lots.map((l) =>
+      `<option value="${l.id}" ${String(r.lotto_id) === String(l.id) ? 'selected' : ''}>n.${l.numero_interno || '—'}/${l.anno || ''} · scad. ${d(l.scadenza)} · ${num(l.quantita_residua)} rim.</option>`).join('');
+    return `<select class="in c-lot" aria-label="Lotto" style="margin-top:5px;font-size:12px;padding:4px 8px">${opts}</select>`;
+  }
   function drawRows() {
     const tb = $('comps');
     tb.innerHTML = rows.map((r, i) => `
       <tr class="comp-row" data-i="${i}">
-        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div></td>
+        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}</td>
         <td><input class="in num c-q" value="${r.qb ? '' : esc(r.quantita === null ? '' : String(r.quantita).replace('.', ','))}" ${r.qb ? 'disabled placeholder="q.b."' : 'placeholder="0"'} inputmode="decimal" aria-label="Quantità"></td>
         <td><select class="in c-u" aria-label="Unità">${UNITS.map((u) => `<option ${u === r.unita ? 'selected' : ''}>${u}</option>`).join('')}</select></td>
         <td><input class="in num c-p" value="${esc(String(r.perdita || '').replace('.', ','))}" placeholder="0" inputmode="decimal" aria-label="Perdita % ${i + 1}" title="Eccesso di lavorazione: si pesa teorica × (1 + perdita%)"></td>
@@ -61,6 +69,7 @@
       const tr = e.target.closest('tr'); if (!tr) return;
       const r = rows[+tr.dataset.i];
       if (e.target.classList.contains('c-u')) r.unita = e.target.value;
+      if (e.target.classList.contains('c-lot')) r.lotto_id = e.target.value;
       if (e.target.classList.contains('c-qb')) { r.qb = e.target.checked; if (r.qb) r.quantita = ''; drawRows(); }
       change();
     });
@@ -112,9 +121,10 @@
     tr.querySelector('.c-nome').value = s.nome;
     tr.querySelector('.c-u').value = r.unita;
     tr.querySelector('.ac-list').hidden = true;
+    r.lotto_id = '';  // nuova sostanza: torna al lotto automatico
     if (s.ruolo_tipico === 'eccipiente' && !rows.some((x) => x.qb) && +tr.dataset.i === rows.length - 1 && $('quantita').value) {
       r.qb = true; drawRows();
-    } else tr.querySelector('.c-q')?.focus();
+    } else { const idx = +tr.dataset.i; drawRows(); document.querySelector(`#comps tr[data-i="${idx}"] .c-q`)?.focus(); }
     change();
   }
 

@@ -404,19 +404,25 @@ def next_numero(anno: int) -> int:
     return max((r["m"] or 0) + 1, base)
 
 
-def scarica_lotti(conn, sostanza: dict, quantita: float, unita: str, totale, unita_tot) -> tuple[list, str, str | None]:
-    """Scarico FIFO per scadenza. Restituisce (scarichi, testo lotti, avviso)."""
+def scarica_lotti(conn, sostanza: dict, quantita: float, unita: str, totale, unita_tot,
+                  lotto_scelto: int | None = None) -> tuple[list, str, str | None]:
+    """Scarico per scadenza (FIFO). Se l'operatore ha scelto un lotto (lotto_scelto),
+    quel lotto viene usato per primo; l'eventuale eccedenza passa agli altri in ordine FIFO.
+    Restituisce (scarichi, testo lotti, avviso)."""
     q_conv, _ = tariffa.quantita_in_unita_sostanza(quantita, unita, sostanza, totale or 0, unita_tot)
     if not math.isfinite(q_conv) or q_conv <= 0:
         return [], "", None
     oggi = date.today().isoformat()
     # solo lotti Attivi e accettati conformi (non in quarantena, non esauriti, non scaduti)
-    lotti = conn.execute(
+    lotti = list(conn.execute(
         "SELECT * FROM lotti WHERE farmacia_id=? AND sostanza_id=? AND quantita_residua>0 "
         "AND IFNULL(stato,'A')='A' AND IFNULL(esito,'conforme')='conforme' "
         "AND (IFNULL(non_scade,0)=1 OR scadenza IS NULL OR scadenza='' OR scadenza>=?) "
         "ORDER BY (IFNULL(non_scade,0)=1 OR scadenza IS NULL OR scadenza=''), scadenza, id",
-        (sostanza["farmacia_id"], sostanza["id"], oggi)).fetchall()
+        (sostanza["farmacia_id"], sostanza["id"], oggi)).fetchall())
+    # il lotto scelto dall'operatore viene messo in testa (se è tra quelli disponibili)
+    if lotto_scelto:
+        lotti.sort(key=lambda l: 0 if l["id"] == lotto_scelto else 1)
     rimanente = q_conv
     scarichi = []
     for l in lotti:
@@ -473,9 +479,10 @@ def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) ->
         perdita = min(max(parse_float(c.get("perdita"), 0) or 0, 0), 100)
         q_pesata = q_eff * (1 + perdita / 100) if q_eff else q_eff
         scarichi, lotti_txt, avv = [], (c.get("lotto") or ""), None
+        lotto_scelto = parse_int(c.get("lotto_id")) if c.get("lotto_id") else None
         if scarico and s and q_pesata:
             scarichi, auto_txt, avv = scarica_lotti(conn, s, q_pesata, c.get("unita") or "g", parse_float(payload.get("quantita"), 0),
-                                                    payload.get("unita") or "g")
+                                                    payload.get("unita") or "g", lotto_scelto=lotto_scelto)
             lotti_txt = lotti_txt or auto_txt
         if avv:
             avvisi.append(avv)
@@ -1029,9 +1036,18 @@ def register(app: Flask) -> None:
             "GROUP BY sostanza_id", (fid(),))}
         for s in sost:
             s["giacenza"] = giac.get(s["id"], 0)
+        # lotti disponibili (attivi, accettati, non scaduti) per sostanza, in ordine FIFO:
+        # servono al selettore del lotto per componente nell'editor.
+        lotti_per_sost: dict = {}
+        for r in db.q("SELECT id, sostanza_id, numero_interno, anno, scadenza, quantita_residua, data_arrivo "
+                      "FROM lotti WHERE farmacia_id=? AND IFNULL(stato,'A')='A' AND IFNULL(esito,'conforme')='conforme' "
+                      "AND quantita_residua>0 AND (IFNULL(non_scade,0)=1 OR scadenza IS NULL OR scadenza='' OR scadenza>=date('now')) "
+                      "ORDER BY (scadenza IS NULL OR scadenza=''), scadenza, id", (fid(),)):
+            lotti_per_sost.setdefault(r["sostanza_id"], []).append(dict(r))
         farm = farmacia_row()
         return jsonify({
             "sostanze": sost,
+            "lotti": lotti_per_sost,
             "forme": [dict(r) for r in db.q("SELECT * FROM forme WHERE farmacia_id=? ORDER BY nome", (fid(),))],
             "supplementi": [dict(r) for r in db.q("SELECT * FROM supplementi WHERE farmacia_id=?", (fid(),))],
             "templates": [dict(r) for r in template_per_utente()],

@@ -17,7 +17,8 @@
     <section class="card"><div class="card-h"><h2>Arrivo e provenienza</h2></div>
       <div class="card-b fields f4">
         <label class="f">Data arrivo<input class="in" type="date" name="data_arrivo" value="{{ (v.data_arrivo or oggi.isoformat())[:10] }}" required></label>
-        <label class="f">Anno / n. interno<input class="in mono" value="{{ prossimo }}" disabled></label>
+        {% if l %}<label class="f">Anno / n. interno<input class="in mono" value="{{ prossimo }}" disabled></label>
+        {% else %}<label class="f">Numero interno <span class="hint">puoi sceglierlo tu</span><input class="in mono" name="numero_interno" inputmode="numeric" placeholder="{{ prossimo }}" value="{{ v.numero_interno or '' }}"></label>{% endif %}
         <label class="f span2">Lotto produttore <span class="hint">obbligatorio</span><input class="in mono" name="lotto" value="{{ v.lotto or '' }}" required autocomplete="off"></label>
         <label class="f span2">Produttore<input class="in" name="produttore" value="{{ v.produttore or '' }}" list="dl-forn"></label>
         <label class="f span2">Distributore autorizzato<input class="in" name="distributore" value="{{ v.distributore or '' }}" list="dl-forn"></label>
