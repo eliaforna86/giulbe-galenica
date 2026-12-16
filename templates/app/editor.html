@@ -31,7 +31,7 @@
         <label class="f span2">Nome<input class="in" id="nome" placeholder="es. Unguento salicilico 5%" autocomplete="off"></label>
         <label class="f span2">Forma farmaceutica<select class="in" id="forma"></select></label>
         <label class="f">Quantità totale<input class="in num" id="quantita" inputmode="decimal" placeholder="100"></label>
-        <label class="f">Unità<select class="in" id="unita"><option>g</option><option>ml</option><option>cps</option><option>n</option></select></label>
+        <label class="f">Unità<select class="in" id="unita"><option>g</option><option>ml</option><option>pz</option><option>cps</option><option>n</option></select></label>
         <label class="f">Via<select class="in" id="uso">{% for k,v in USO_TXT.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
         <label class="f">Data preparazione<input class="in" type="date" id="data_preparazione"></label>
       </div>
@@ -175,9 +175,11 @@
   #sim-lav .sim-esegui{width:100%;justify-content:center;margin-top:14px;padding-top:12px;padding-bottom:12px;font-size:15px}
   #ops .chip.req{border-color:#c0392b;color:#c0392b}
   #ops .chip.req.on{background:#fdecea;border-color:#c0392b;color:#a93226}
+  #comps .giac-warn{margin-top:4px;font-size:11.5px;color:#c0392b;line-height:1.2}
+  #comps .giac-warn::before{content:"⚠ "}
 </style>
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=13"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=14"></script>
 {% endblock %}

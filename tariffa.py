@@ -63,7 +63,12 @@ def _tn_unita(prep: dict, forma: dict, totale_q: float):
         except (TypeError, ValueError):
             pass
     if key in TN_FORME_A_UNITA:
-        # per le forme a unità serve il numero di pezzi: usa tn_unita o il totale se in pezzi
+        # forme a unità (capsule, compresse, ovuli, cartine, pillole): serve il NUMERO DI PEZZI.
+        # Se la quantità totale è espressa in un'unità di conteggio (pz, cps, n, u...), è già il
+        # numero di pezzi; altrimenti (es. grammi) non è deducibile e serve tn_unita.
+        u = (prep.get("unita") or "").lower()
+        if u in ("pz", "pezzi", "cps", "cpr", "n", "u", "ovuli", "supp", "pil"):
+            return totale_q or None
         return None
     return totale_q or None
 

@@ -266,6 +266,7 @@ def backfill(conn) -> None:
             _seed_contenitori(conn, fid_)
     ensure_operazioni_complete(conn)
     set_obbligatorie_default(conn)
+    normalizza_unita_forme(conn)
 
 
 def _norm_op(s: str) -> str:
@@ -303,6 +304,17 @@ def _obbligatorie_default(nome_forma: str) -> str:
     return "PES,MIS"
 
 
+def normalizza_unita_forme(conn, farmacia_id: int | None = None) -> None:
+    """Rende generica l'unità "pz" (pezzi) per tutte le forme contabili (capsule, compresse,
+    cartine, ovuli, pillole…), al posto di etichette specifiche come 'cps'/'n'/'u'. Idempotente."""
+    where = "WHERE unita IN ('cps','n','u','cpr','pil','ovuli','supp')"
+    args: tuple = ()
+    if farmacia_id:
+        where += " AND farmacia_id=?"
+        args = (farmacia_id,)
+    conn.execute(f"UPDATE forme SET unita='pz' {where}", args)
+
+
 def set_obbligatorie_default(conn, farmacia_id: int | None = None) -> None:
     """Imposta le operazioni obbligatorie per le forme che non le hanno ancora definite,
     allineando il numero di operazioni incluse. Non tocca le forme già configurate."""
@@ -334,6 +346,7 @@ def seed_farmacia(conn, farmacia_id: int) -> None:
         _seed_operazioni(conn, farmacia_id)
     ensure_operazioni_complete(conn, farmacia_id)
     set_obbligatorie_default(conn, farmacia_id)
+    normalizza_unita_forme(conn, farmacia_id)
     if not conn.execute("SELECT 1 FROM contenitori WHERE farmacia_id=? LIMIT 1", (farmacia_id,)).fetchone():
         _seed_contenitori(conn, farmacia_id)
     conn.executemany("INSERT INTO medici (farmacia_id, nome, specializzazione, iscrizione, telefono) VALUES (?,?,?,?,?)",

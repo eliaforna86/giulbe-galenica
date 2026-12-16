@@ -20,7 +20,7 @@
   let pazienteId = null;
   let medicoId = null;
 
-  const UNITS = ['g', 'mg', 'mcg', 'ml', '%', 'gtt', 'UI'];
+  const UNITS = ['g', 'mg', 'mcg', 'ml', '%', 'gtt', 'UI', 'pz'];
 
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
@@ -40,11 +40,30 @@
       `<option value="${l.id}" ${String(r.lotto_id) === String(l.id) ? 'selected' : ''}>n.${l.numero_interno || '—'}/${l.anno || ''} · scad. ${d(l.scadenza)} · ${num(l.quantita_residua)} rim.</option>`).join('');
     return `<select class="in c-lot" aria-label="Lotto" style="margin-top:5px;font-size:12px;padding:4px 8px">${opts}</select>`;
   }
+  function giacText(r) {
+    // avviso "non in giacenza" dal vivo: confronto la quantità richiesta con il disponibile,
+    // solo quando l'unità del componente coincide con quella della sostanza (confronto affidabile).
+    if (!r.sostanza_id || r.qb) return '';
+    const s = B.sostanze.find((x) => x.id === r.sostanza_id); if (!s) return '';
+    const su = s.unita || 'g';
+    if ((r.unita || 'g') !== su) return '';
+    const q = +String(r.quantita).replace(',', '.'); if (!q || q <= 0) return '';
+    const disp = +s.giacenza || 0;
+    if (q > disp + 1e-9) return `Giacenza insufficiente: disponibili ${num(disp)} ${su}`;
+    return '';
+  }
+  function updateGiacAll() {
+    [...document.querySelectorAll('#comps tr')].forEach((tr) => {
+      const r = rows[+tr.dataset.i]; if (!r) return;
+      const el = tr.querySelector('.giac-warn'); if (!el) return;
+      const t = giacText(r); el.textContent = t; el.hidden = !t;
+    });
+  }
   function drawRows() {
     const tb = $('comps');
     tb.innerHTML = rows.map((r, i) => `
       <tr class="comp-row" data-i="${i}">
-        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}</td>
+        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}<div class="giac-warn" hidden></div></td>
         <td><input class="in num c-q" value="${r.qb ? '' : esc(r.quantita === null ? '' : String(r.quantita).replace('.', ','))}" ${r.qb ? 'disabled placeholder="q.b."' : 'placeholder="0"'} inputmode="decimal" aria-label="Quantità"></td>
         <td><select class="in c-u" aria-label="Unità">${UNITS.map((u) => `<option ${u === r.unita ? 'selected' : ''}>${u}</option>`).join('')}</select></td>
         <td><input class="in num c-p" value="${esc(String(r.perdita || '').replace('.', ','))}" placeholder="0" inputmode="decimal" aria-label="Perdita % ${i + 1}" title="Eccesso di lavorazione: si pesa teorica × (1 + perdita%)"></td>
@@ -53,6 +72,7 @@
         <td><button class="icon-btn c-del" type="button" aria-label="Rimuovi"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td>
       </tr>`).join('');
     updateCosts();
+    updateGiacAll();
   }
 
   function rowEvents() {
@@ -61,14 +81,14 @@
       const tr = e.target.closest('tr'); if (!tr) return;
       const r = rows[+tr.dataset.i];
       if (e.target.classList.contains('c-nome')) { r.nome = e.target.value; r.sostanza_id = null; showAc(e.target, tr); }
-      if (e.target.classList.contains('c-q')) r.quantita = e.target.value.replace(',', '.');
+      if (e.target.classList.contains('c-q')) { r.quantita = e.target.value.replace(',', '.'); updateGiacAll(); }
       if (e.target.classList.contains('c-p')) r.perdita = e.target.value.replace(',', '.');
       change();
     });
     tb.addEventListener('change', (e) => {
       const tr = e.target.closest('tr'); if (!tr) return;
       const r = rows[+tr.dataset.i];
-      if (e.target.classList.contains('c-u')) r.unita = e.target.value;
+      if (e.target.classList.contains('c-u')) { r.unita = e.target.value; updateGiacAll(); }
       if (e.target.classList.contains('c-lot')) r.lotto_id = e.target.value;
       if (e.target.classList.contains('c-qb')) { r.qb = e.target.checked; if (r.qb) r.quantita = ''; drawRows(); }
       change();
