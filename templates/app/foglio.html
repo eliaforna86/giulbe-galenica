@@ -70,6 +70,8 @@
       <label class="f">Procedura operativa n.<input class="in" name="procedura" value="{{ lav.procedura if lav else cfg.procedura_default }}"></label>
       <label class="f">Data controllo<input class="in" type="date" name="data_controllo" value="{{ (lav.data_controllo or '') if lav else '' }}"></label>
       <label class="f spanall">Integrazioni alla procedura<input class="in" name="note_procedura" value="{{ lav.note_procedura or '' }}"></label>
+      <label class="f span2">Controllo uniformità di massa <span class="hint">esito / scarto</span><input class="in" name="uniformita_massa" value="{{ lav.uniformita_massa or '' }}" placeholder="es. Conforme · scarto 2%"></label>
+      <label class="f span2">Altri controlli<input class="in" name="altri_controlli" value="{{ lav.altri_controlli or '' }}" placeholder="facoltativi"></label>
     </div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-blue btn-sm">Salva controlli</button></div>
   </form>
@@ -134,7 +136,9 @@
   <div class="riga" style="justify-content:flex-end;margin-top:6mm"><span class="k">Sigla del Preparatore</span><span class="firma" style="min-width:55mm;text-align:center">{{ d.sigla }}</span></div>
 
   <div class="banda" style="margin-top:3mm">CONTROLLI</div>
-  <div class="controlli"><ul>{% for c in cfg.controlli_lista %}<li>{{ c }}</li>{% endfor %}</ul></div>
+  <div class="controlli"><ul>{% for c in cfg.controlli_lista %}<li>{{ c }}</li>{% endfor %}
+    {% if lav.uniformita_massa %}<li>controllo uniformità di massa: {{ lav.uniformita_massa }}</li>{% endif %}
+    {% if lav.altri_controlli %}<li>{{ lav.altri_controlli }}</li>{% endif %}</ul></div>
 
   <div class="riga" style="margin-top:4mm;font-size:10pt"><span class="box" style="flex:1">RISULTATO CONTROLLI DI QUALITÀ EFFETTUATI</span><span>CONFORME [ <b>{{ 'X' if lav.esito == 'conforme' else '&nbsp;'|safe }}</b> ]</span><span style="margin-left:6mm">NON CONFORME [ <b>{{ 'X' if lav.esito == 'non_conforme' else '&nbsp;'|safe }}</b> ]</span></div>
   <div class="esito">

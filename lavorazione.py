@@ -65,7 +65,8 @@ def valori_default(cfg: dict) -> dict:
     return {"pulizia_locali": cfg["def_pulizia_locali"], "pulizia_attrezzatura": cfg["def_pulizia_attrezzatura"],
             "procedura": cfg["procedura_default"], "note_procedura": "", "esito": cfg["def_esito"],
             "pulizia_piano": cfg["def_pulizia_piano"], "pulizia_attrezzatura_fine": cfg["def_pulizia_attrezzatura_fine"],
-            "accettazione": cfg["def_accettazione"], "data_controllo": None}
+            "accettazione": cfg["def_accettazione"], "data_controllo": None,
+            "uniformita_massa": "", "altri_controlli": ""}
 
 
 def salva_lavorazione(conn, pid: int, farmacia_id: int, payload: dict, solo_se_presente: bool = False) -> None:
@@ -84,15 +85,19 @@ def salva_lavorazione(conn, pid: int, farmacia_id: int, payload: dict, solo_se_p
     v["procedura"] = str(raw.get("procedura") if raw.get("procedura") is not None else d["procedura"])[:40].strip()
     v["note_procedura"] = str(raw.get("note_procedura") or "")[:1000].strip()
     v["data_controllo"] = _iso(raw.get("data_controllo"))
+    v["uniformita_massa"] = str(raw.get("uniformita_massa") or "")[:200].strip()
+    v["altri_controlli"] = str(raw.get("altri_controlli") or "")[:1000].strip()
     conn.execute("INSERT INTO lavorazioni (preparazione_id, farmacia_id, pulizia_locali, pulizia_attrezzatura, procedura, note_procedura, "
-                 "esito, pulizia_piano, pulizia_attrezzatura_fine, accettazione, data_controllo, updated_at) "
-                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(preparazione_id) DO UPDATE SET "
+                 "esito, pulizia_piano, pulizia_attrezzatura_fine, accettazione, data_controllo, uniformita_massa, altri_controlli, updated_at) "
+                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(preparazione_id) DO UPDATE SET "
                  "pulizia_locali=excluded.pulizia_locali, pulizia_attrezzatura=excluded.pulizia_attrezzatura, procedura=excluded.procedura, "
                  "note_procedura=excluded.note_procedura, esito=excluded.esito, pulizia_piano=excluded.pulizia_piano, "
                  "pulizia_attrezzatura_fine=excluded.pulizia_attrezzatura_fine, accettazione=excluded.accettazione, "
-                 "data_controllo=excluded.data_controllo, updated_at=CURRENT_TIMESTAMP",
+                 "data_controllo=excluded.data_controllo, uniformita_massa=excluded.uniformita_massa, "
+                 "altri_controlli=excluded.altri_controlli, updated_at=CURRENT_TIMESTAMP",
                  (pid, farmacia_id, v["pulizia_locali"], v["pulizia_attrezzatura"], v["procedura"], v["note_procedura"], v["esito"],
-                  v["pulizia_piano"], v["pulizia_attrezzatura_fine"], v["accettazione"], v["data_controllo"]))
+                  v["pulizia_piano"], v["pulizia_attrezzatura_fine"], v["accettazione"], v["data_controllo"],
+                  v["uniformita_massa"], v["altri_controlli"]))
 
 
 # ---------------------------------------------------------------- dati del foglio
