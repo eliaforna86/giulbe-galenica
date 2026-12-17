@@ -325,6 +325,8 @@ def normalizza_unita_forme(conn, farmacia_id: int | None = None) -> None:
         where += " AND farmacia_id=?"
         args = (farmacia_id,)
     conn.execute(f"UPDATE forme SET unita='pz' {where}", args)
+    # Stessa cosa per i preparati già salvati, così aprendoli il menù mostra 'pz' (non perde il valore).
+    conn.execute(f"UPDATE preparazioni SET unita='pz' {where}", args)
 
 
 def set_obbligatorie_default(conn, farmacia_id: int | None = None) -> None:
