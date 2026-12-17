@@ -19,7 +19,7 @@
 </div>
 <form class="card card-b row" style="margin-bottom:14px">
   <input class="in" name="q" value="{{ qtxt }}" placeholder="Nome o CAS" style="flex:1;min-width:220px" aria-label="Cerca">
-  <div class="seg">{% for k,l in [('','Tutte'),('scorta','Sotto scorta'),('scadenza','In scadenza'),('pericolose','Pericolose / stup.')] %}<label><input type="radio" name="filtro" value="{{ k }}" {{ 'checked' if filtro==k }} onchange="this.form.submit()"><span>{{ l }}</span></label>{% endfor %}</div>
+  <div class="seg">{% for k,l in [('','Tutte'),('giacenza','Solo in giacenza'),('scorta','Sotto scorta'),('scadenza','In scadenza'),('pericolose','Pericolose / stup.')] %}<label><input type="radio" name="filtro" value="{{ k }}" {{ 'checked' if filtro==k }} onchange="this.form.submit()"><span>{{ l }}</span></label>{% endfor %}</div>
   <button class="btn btn-ink">Cerca</button>
 </form>
 <div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Codice</th><th>Sostanza</th><th>CAS</th><th class="r">Prezzo</th><th class="r">Giacenza valida</th><th>Prossima scadenza</th><th>Note</th><th>Fonte</th></tr></thead><tbody>

@@ -36,8 +36,11 @@
     const lots = (B.lotti && r.sostanza_id) ? (B.lotti[r.sostanza_id] || []) : [];
     if (!lots.length) return '';
     const d = (s) => s ? String(s).split('-').reverse().join('/') : '—';
-    const opts = `<option value="">Lotto: automatico (FIFO)</option>` + lots.map((l) =>
-      `<option value="${l.id}" ${String(r.lotto_id) === String(l.id) ? 'selected' : ''}>n.${l.numero_interno || '—'}/${l.anno || ''} · scad. ${d(l.scadenza)} · ${num(l.quantita_residua)} rim.</option>`).join('');
+    const s = B.sostanze.find((x) => x.id === r.sostanza_id);
+    const u = s ? (s.unita || 'g') : 'g';   // unità della materia prima: g per polveri, ml per liquidi
+    const disp = lots.reduce((a, l) => a + (+l.quantita_residua || 0), 0);
+    const opts = `<option value="">Lotto: automatico (FIFO) · disp. ${num(disp)} ${u}</option>` + lots.map((l) =>
+      `<option value="${l.id}" ${String(r.lotto_id) === String(l.id) ? 'selected' : ''}>Lotto n.${l.numero_interno || '—'}/${l.anno || ''} · residuo ${num(l.quantita_residua)} ${u} · scad. ${d(l.scadenza)}</option>`).join('');
     return `<select class="in c-lot" aria-label="Lotto" style="margin-top:5px;font-size:12px;padding:4px 8px">${opts}</select>`;
   }
   function drawFrasi() {
@@ -66,10 +69,40 @@
     if (q > disp + 1e-9) return `Giacenza insufficiente: servono ${num(q)} ${su}${nc > 1 ? ` (${num(q0)} × ${nc} conf.)` : ''}, disponibili ${num(disp)} ${su}`;
     return '';
   }
+  // Anteprima dal vivo dello scarico FIFO: se il lotto aperto non basta, mostra come la quantità
+  // viene divisa tra i lotti (dal più vecchio) e quali si esauriscono (chiusura automatica).
+  function splitText(r) {
+    if (!r.sostanza_id || r.qb) return '';
+    const s = B.sostanze.find((x) => x.id === r.sostanza_id); if (!s) return '';
+    const su = s.unita || 'g';
+    if ((r.unita || 'g') !== su) return '';            // mostro solo quando le unità coincidono (preview affidabile)
+    const q0 = +String(r.quantita).replace(',', '.'); if (!q0 || q0 <= 0) return '';
+    const perd = +String(r.perdita || '').replace(',', '.') || 0;
+    const nc = +$('n_confezioni').value || 1;
+    let need = q0 * (1 + perd / 100) * nc;             // quantità realmente scaricata dal magazzino
+    const lots = (B.lotti[r.sostanza_id] || []);
+    if (lots.length < 1) return '';
+    // ordine di scelta: il lotto scelto a mano va per primo, poi gli altri in ordine FIFO (come da bootstrap)
+    const ordered = r.lotto_id ? [...lots].sort((a, b) => (String(a.id) === String(r.lotto_id) ? -1 : String(b.id) === String(r.lotto_id) ? 1 : 0)) : lots;
+    let rem = need; const used = [];
+    for (const l of ordered) {
+      if (rem <= 1e-9) break;
+      const res = +l.quantita_residua || 0;
+      const take = Math.min(res, rem);
+      if (take > 1e-9) { used.push({ l, take, close: take >= res - 1e-9 }); rem -= take; }
+    }
+    // niente da segnalare se basta un solo lotto senza esaurirlo
+    if (used.length <= 1 && (!used[0] || !used[0].close)) return '';
+    const parti = used.map((x) => `${num(x.take)} ${su} dal lotto n.${x.l.numero_interno || '—'}/${x.l.anno || ''}${x.close ? ' (si esaurisce → chiuso)' : ''}`);
+    let txt = 'Scarico: ' + parti.join(' + ');
+    if (rem > 1e-9) txt += ` · mancano ${num(rem)} ${su}`;
+    return txt;
+  }
   function updateGiacAll() {
     [...document.querySelectorAll('#comps tr')].forEach((tr) => {
       const r = rows[+tr.dataset.i]; if (!r) return;
       const el = tr.querySelector('.giac-warn'); if (el) { const t = giacText(r); el.textContent = t; el.hidden = !t; }
+      const sp = tr.querySelector('.lot-split'); if (sp) { const t = splitText(r); sp.textContent = t; sp.hidden = !t; }
       const cv = tr.querySelector('.conv-hint'); if (cv) { const c = convText(r); cv.textContent = c; cv.hidden = !c; }
     });
   }
@@ -98,7 +131,7 @@
     const tb = $('comps');
     tb.innerHTML = rows.map((r, i) => `
       <tr class="comp-row" data-i="${i}">
-        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}<div class="giac-warn" hidden></div><div class="conv-hint" hidden></div></td>
+        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}<div class="giac-warn" hidden></div><div class="lot-split" hidden></div><div class="conv-hint" hidden></div></td>
         <td><input class="in num c-q" value="${r.qb ? '' : esc(r.quantita === null ? '' : String(r.quantita).replace('.', ','))}" ${r.qb ? 'disabled placeholder="q.b."' : 'placeholder="0"'} inputmode="decimal" aria-label="Quantità"></td>
         <td><select class="in c-u" aria-label="Unità">${UNITS.map((u) => `<option ${u === r.unita ? 'selected' : ''}>${u}</option>`).join('')}</select></td>
         <td><input class="in num c-p" value="${esc(String(r.perdita || '').replace('.', ','))}" placeholder="0" inputmode="decimal" aria-label="Perdita % ${i + 1}" title="Eccesso di lavorazione: si pesa teorica × (1 + perdita%)"></td>
@@ -117,14 +150,14 @@
       const r = rows[+tr.dataset.i];
       if (e.target.classList.contains('c-nome')) { r.nome = e.target.value; r.sostanza_id = null; showAc(e.target, tr); }
       if (e.target.classList.contains('c-q')) { r.quantita = e.target.value.replace(',', '.'); updateGiacAll(); }
-      if (e.target.classList.contains('c-p')) r.perdita = e.target.value.replace(',', '.');
+      if (e.target.classList.contains('c-p')) { r.perdita = e.target.value.replace(',', '.'); updateGiacAll(); }
       change();
     });
     tb.addEventListener('change', (e) => {
       const tr = e.target.closest('tr'); if (!tr) return;
       const r = rows[+tr.dataset.i];
       if (e.target.classList.contains('c-u')) { r.unita = e.target.value; updateGiacAll(); }
-      if (e.target.classList.contains('c-lot')) r.lotto_id = e.target.value;
+      if (e.target.classList.contains('c-lot')) { r.lotto_id = e.target.value; updateGiacAll(); }
       if (e.target.classList.contains('c-qb')) { r.qb = e.target.checked; if (r.qb) r.quantita = ''; drawRows(); }
       change();
     });
@@ -150,18 +183,27 @@
     tb.addEventListener('focusout', (e) => { if (e.target.classList.contains('c-nome')) setTimeout(() => { const l = e.target.parentElement.querySelector('.ac-list'); if (l) l.hidden = true; }, 160); });
   }
 
+  // giacenza di una sostanza (somma lotti attivi non scaduti), come la calcola il server
+  function giacOf(s) { return M.giacenze[s.id] !== undefined ? M.giacenze[s.id] : (Object.keys(M.giacenze).length ? 0 : (+s.giacenza || 0)); }
   function showAc(input, tr) {
     const list = tr.querySelector('.ac-list');
     const qv = norm(input.value.trim());
     if (qv.length < 1) { list.hidden = true; return; }
-    const hits = B.sostanze.filter((s) => norm(s.nome).includes(qv) || (s.cas || '').includes(qv))
+    const match = B.sostanze.filter((s) => norm(s.nome).includes(qv) || (s.cas || '').includes(qv));
+    // Si possono scegliere SOLO materie prime in giacenza (dato veritiero): le altre non compaiono.
+    const hits = match.filter((s) => giacOf(s) > 0)
       .sort((a, b) => norm(a.nome).indexOf(qv) - norm(b.nome).indexOf(qv)).slice(0, 8);
-    if (!hits.length) { list.innerHTML = `<div class="ac-item" style="cursor:default;color:var(--muted)">Non in banca dati: verrà salvata con costo 0 · <a href="/app/sostanze/nuova" target="_blank">aggiungila</a></div>`; list.hidden = false; return; }
+    if (!hits.length) {
+      const senzaStock = match.length ? `«${esc(match[0].nome)}» non è in giacenza: caricala a magazzino per poterla usare.`
+        : `Non in banca dati.`;
+      list.innerHTML = `<div class="ac-item" style="cursor:default;color:var(--muted)">${senzaStock} · <a href="/app/sostanze" target="_blank">magazzino</a></div>`;
+      list.hidden = false; return;
+    }
     list.innerHTML = hits.map((s, k) => {
       const i = norm(s.nome).indexOf(qv);
       const name = i >= 0 ? esc(s.nome.slice(0, i)) + '<mark>' + esc(s.nome.slice(i, i + qv.length)) + '</mark>' + esc(s.nome.slice(i + qv.length)) : esc(s.nome);
       const flags = (s.pericolosa ? ' <span class="tag tag-amber" style="padding:0 5px">P</span>' : '') + (s.stupefacente ? ' <span class="tag tag-red" style="padding:0 5px">S</span>' : '');
-      const giac = M.giacenze[s.id] !== undefined ? M.giacenze[s.id] : (Object.keys(M.giacenze).length ? 0 : s.giacenza);
+      const giac = giacOf(s);
       const qn = M.quarantena[s.id] ? ` · ${num(M.quarantena[s.id])} in quarantena` : '';
       return `<div class="ac-item ${k === 0 ? 'on' : ''}" data-id="${s.id}">${name}${flags}<small>${euro(s.prezzo_grammo).replace('€ ', '€')}/${esc(s.unita)} · ${num(giac)} ${esc(s.unita)}${qn}</small></div>`;
     }).join('');

@@ -33,11 +33,33 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 
 # Frasi rapide selezionabili in etichetta (default). Ogni farmacia può aggiungerne di proprie
 # (salvate nel parametro 'frasi_rapide'); restano sempre disponibili.
+# Frasi rapide di etichetta: avvertenze/modalità standard delle preparazioni galeniche
+# (Norme di Buona Preparazione FU par. 9, istruzioni operative SIFO/FOFI, etichette regionali).
 FRASI_RAPIDE_DEFAULT = [
-    "Agitare prima dell'uso", "Per uso esterno", "Non ingerire",
-    "Tenere fuori dalla portata dei bambini", "Conservare in frigorifero (2-8 °C)",
-    "Evitare l'esposizione alla luce solare diretta", "Non superare le dosi consigliate",
+    # Obbligo NBP e precauzioni di base
+    "Tenere fuori dalla portata dei bambini",
+    "Agitare prima dell'uso",
+    "Non superare le dosi consigliate",
+    "Usare entro la data limite di utilizzo indicata",
+    # Conservazione
+    "Conservare a temperatura ambiente (15-25 °C)",
+    "Conservare in frigorifero (2-8 °C)",
+    "Conservare al riparo dalla luce",
+    "Conservare al riparo dall'umidità",
+    "Conservare nel contenitore ben chiuso",
+    "Evitare l'esposizione alla luce solare diretta",
+    # Via di somministrazione / modalità d'uso
+    "Per uso esterno",
+    "Per uso orale",
+    "Per uso topico cutaneo",
+    "Non ingerire",
+    "Diluire prima dell'uso",
+    "Evitare il contatto con gli occhi",
+    "Applicare sulla cute pulita e asciutta",
     "Monouso: non riutilizzare",
+    # Avvertenze cliniche generali
+    "In gravidanza e allattamento consultare il medico prima dell'uso",
+    "Interrompere l'uso in caso di reazioni indesiderate e consultare il medico",
 ]
 
 
@@ -1434,7 +1456,9 @@ def register(app: Flask) -> None:
             "GROUP BY s.id ORDER BY s.nome", (fid(), f"%{qtxt}%", f"%{qtxt}%"))
         rows = [dict(r) for r in rows]
         lim = (date.today() + timedelta(days=60)).isoformat()
-        if filtro == "scorta":
+        if filtro == "giacenza":
+            rows = [r for r in rows if (r["giacenza"] or 0) > 0]
+        elif filtro == "scorta":
             rows = [r for r in rows if r["giacenza"] < (r["scorta_minima"] or 0)]
         elif filtro == "scadenza":
             rows = [r for r in rows if r["prossima_scadenza"] and r["prossima_scadenza"] <= lim]
