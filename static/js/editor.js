@@ -597,6 +597,13 @@
     $('data_preparazione').addEventListener('change', syncScadenza);
     $('scadenza').addEventListener('input', () => { scadenzaTouched = true; });
     $('tpl').addEventListener('change', drawLabel);
+    document.querySelectorAll('#frasi-rapide .frase').forEach((b) => b.addEventListener('click', () => {
+      const t = $('avvertenze'); const fr = b.dataset.frase;
+      const righe = t.value.split('\n').map((x) => x.trim());
+      if (righe.includes(fr)) return;
+      t.value = t.value.trim() ? (t.value.trim() + '\n' + fr) : fr;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+    }));
     $('add-comp').addEventListener('click', () => addRow({}, true));
     $('supp').addEventListener('click', (e) => {
       const ce = e.target.closest('.chip[data-ce]');

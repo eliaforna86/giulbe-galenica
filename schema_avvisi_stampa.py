@@ -57,6 +57,8 @@ COLUMNS = [
     # '' = sempre dopante; 'sistemico' = solo per uso interno/rettale (es. corticosteroidi)
     ("sostanze", "dopante_condizione", "TEXT DEFAULT ''"),
     ("sostanze", "dopante_fonte", "TEXT"),
+    # categoria avvertenza obbligatoria Tabella 1.9 (salicilati, borico, bismuto, canfora, lassativi, mentolo)
+    ("sostanze", "avvertenza_cat", "TEXT DEFAULT ''"),
 ]
 
 # ------------------------------------------------------------------ regole avvisi
@@ -87,6 +89,43 @@ REGOLE_IDX = {r[0]: r for r in REGOLE}
 FRASE_DOPING_DEFAULT = ("Per chi svolge attività sportiva: l'uso del farmaco senza necessità terapeutica costituisce doping "
                         "e può determinare comunque positività ai test anti-doping.")
 FRASE_PERICOLOSE_DEFAULT = "Contiene sostanze pericolose: seguire attentamente le istruzioni d'uso e non superare le dosi indicate."
+
+# ------------------------------------------------------------------ avvertenze obbligatorie Tabella 1.9
+# Avvertenze obbligatorie da riportare in etichetta per alcune categorie di sostanze (Tabella 1.9,
+# revisione 17/01/2018). Si attivano in automatico quando una sostanza "taggata" è nella formula.
+# chiave categoria -> (etichetta leggibile, frase obbligatoria)
+AVVERTENZE_TAB19 = {
+    "salicilati": ("Salicilati (ac. acetilsalicilico e derivati)",
+                   "L'assunzione del prodotto deve avvenire a stomaco pieno, particolarmente quando sia "
+                   "necessario somministrare il prodotto stesso a dosi elevate e per periodi prolungati di tempo."),
+    "borico": ("Acido borico e suoi sali",
+               "Da usarsi esclusivamente per uso esterno, evitando l'applicazione quando la cute sia infiammata o "
+               "comunque lesa. Da non somministrare ai bambini al di sotto dei tre anni di età, ad eccezione delle "
+               "preparazioni per uso oftalmico e delle forme farmaceutiche non in uso in pediatria."),
+    "bismuto": ("Bismuto sali (basici)",
+                "L'uso prolungato ad alte dosi può indurre intolleranze varie. Il prodotto va applicato per brevi "
+                "periodi e sotto il controllo del medico."),
+    "canfora": ("Canfora",
+                "Il preparato è controindicato nei bambini inferiori ai due anni con predisposizione al laringospasmo "
+                "e alle convulsioni e deve essere utilizzato con precauzione nei bambini anche di età superiore."),
+    "lassativi": ("Lassativi (sostanze ad azione lassativa)",
+                  "L'uso continuativo di lassativi può provocare assuefazione o danno di diverso tipo. Non usare "
+                  "lassativi se sono presenti dolori addominali, nausea e vomito. Se la costipazione è ostinata "
+                  "consultare il medico."),
+    "mentolo": ("Mentolo",
+                "Nei bambini sotto i due anni, con disposizione al laringospasmo e alle convulsioni, consultare il "
+                "medico prima di applicare il prodotto."),
+}
+
+# auto-tag per nome sostanza (prefisso/sottostringa, minuscolo) -> categoria
+_TAG19_PER_NOME = [
+    ("acido acetilsalicilico", "salicilati"), ("acetilsalicil", "salicilati"), ("salicilato", "salicilati"),
+    ("acido salicilico", "salicilati"),
+    ("acido borico", "borico"), ("borato", "borico"), ("sodio borato", "borico"), ("borace", "borico"),
+    ("bismuto", "bismuto"),
+    ("canfora", "canfora"),
+    ("mentolo", "mentolo"),
+]
 
 # ------------------------------------------------------------------ lista base sostanze dopanti
 # DA VERIFICARE sulla lista ministeriale vigente (L. 376/2000, decreto di aggiornamento annuale).
@@ -193,11 +232,29 @@ def _seed_doping(conn, farmacia_id: int) -> None:
                  (farmacia_id, "doping_lista_base", "1"))
 
 
+def tag_avvertenze_default(conn, farmacia_id: int | None = None) -> None:
+    """Assegna la categoria avvertenza Tabella 1.9 alle sostanze riconosciute per nome
+    (salicilati, acido borico, bismuto, canfora, mentolo). Non tocca i tag già impostati
+    a mano (diversi da ''). I lassativi vanno taggati a mano (non deducibili dal nome)."""
+    where = "WHERE IFNULL(avvertenza_cat,'')=''"
+    args: tuple = ()
+    if farmacia_id:
+        where += " AND farmacia_id=?"
+        args = (farmacia_id,)
+    for s in conn.execute(f"SELECT id, nome FROM sostanze {where}", args).fetchall():
+        nome = (s["nome"] or "").lower()
+        for frammento, cat in _TAG19_PER_NOME:
+            if frammento in nome:
+                conn.execute("UPDATE sostanze SET avvertenza_cat=? WHERE id=?", (cat, s["id"]))
+                break
+
+
 def seed_farmacia(conn, farmacia_id: int) -> None:
     _seed_regole(conn, farmacia_id)
     _seed_fogli(conn, farmacia_id)
     _seed_parametri(conn, farmacia_id)
     _seed_doping(conn, farmacia_id)
+    tag_avvertenze_default(conn, farmacia_id)
 
 
 def backfill(conn) -> None:
@@ -207,3 +264,4 @@ def backfill(conn) -> None:
         _seed_fogli(conn, f)
         _seed_parametri(conn, f)
         _seed_doping(conn, f)
+    tag_avvertenze_default(conn)

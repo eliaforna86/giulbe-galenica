@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 import db
+import schema_avvisi_stampa as SA
 import schema_lavorazione as SL
 
 SI_NO = ("SI", "NO")
@@ -122,6 +123,7 @@ def dati_foglio(h, p: dict) -> dict:
     tot_q = h.parse_float(p.get("quantita"), 0) or 0
     unita_tot = p.get("unita") or "g"
     righe, peso_g, vol_ml, vol_ok = [], 0.0, 0.0, True
+    cat_avvertenze, ha_dopante = [], False  # per le avvertenze automatiche in etichetta
     for i, c in enumerate(comps):
         s = conn.execute("SELECT * FROM sostanze WHERE id=? AND farmacia_id=?", (c["sostanza_id"], fid_)).fetchone() if c.get("sostanza_id") else None
         pc = next((x for x in pcomp if x.get("nome") == c["nome"]), None) or (pcomp[i] if i < len(pcomp) and pcomp[i].get("nome") == c["nome"] else None)
@@ -174,6 +176,12 @@ def dati_foglio(h, p: dict) -> dict:
                       "lotti": lotti, "lotto_txt": c.get("lotto_txt") or "", "costo": costo, "vendita": vendita,
                       "costo_unita": s["unita"] if s else unita,
                       "eccipiente": bool(c.get("qb") or (s and (s.get("ruolo_tipico") or "") == "eccipiente"))})
+        if s:
+            if s.get("dopante"):
+                ha_dopante = True
+            cat = (s.get("avvertenza_cat") or "").strip()
+            if cat and cat not in cat_avvertenze:
+                cat_avvertenze.append(cat)
     # contenitori: scarichi effettivi (con lotti) oppure quelli scelti (bozza / scarico tolto)
     contenitori = []
     scar_c = conn.execute("SELECT sc.*, c.codice, c.nome, c.prezzo FROM scarichi_contenitori sc LEFT JOIN contenitori c ON c.id=sc.contenitore_id "
@@ -223,8 +231,17 @@ def dati_foglio(h, p: dict) -> dict:
     operatore = conn.execute("SELECT nome, sigla, iniziali FROM utenti WHERE id=? AND farmacia_id=?",
                              (p.get("operatore_id"), fid_)).fetchone() if p.get("operatore_id") else None
     lav = conn.execute("SELECT * FROM lavorazioni WHERE preparazione_id=? AND farmacia_id=?", (p["id"], fid_)).fetchone()
+    # avvertenze obbligatorie automatiche: doping (se presente sostanza dopante) + Tabella 1.9 per categoria
+    avvertenze_auto = []
+    if ha_dopante:
+        fr = conn.execute("SELECT valore FROM parametri WHERE farmacia_id=? AND chiave='frase_doping'", (fid_,)).fetchone()
+        avvertenze_auto.append((fr["valore"] if fr and fr["valore"] else SA.FRASE_DOPING_DEFAULT))
+    for cat in cat_avvertenze:
+        if cat in SA.AVVERTENZE_TAB19:
+            avvertenze_auto.append(SA.AVVERTENZE_TAB19[cat][1])
     return {
         "cfg": impostazioni(fid_, conn), "lav": lav or {}, "righe": righe, "contenitori": contenitori, "operazioni": operazioni,
+        "avvertenze_auto": avvertenze_auto,
         "prezzo": prezzo, "n_conf": n_conf, "q_conf": q_conf, "q_conf_g": q_conf_g, "q_conf_ml": q_conf_ml,
         "peso_g": peso_g if peso_g else None, "operatore": operatore,
         "sigla": (operatore.get("sigla") or operatore.get("iniziali") or "") if operatore else "",

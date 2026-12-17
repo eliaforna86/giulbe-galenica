@@ -992,10 +992,40 @@ def register(app: Flask) -> None:
                "allestita": "Stato aggiornato."}[nuovo], "ok")
         return redirect(url_for("dettaglio", pid=pid))
 
+    def avvertenze_auto_prep(conn, p) -> list:
+        """Avvertenze obbligatorie automatiche per una preparazione: doping (se contiene una
+        sostanza dopante) + Tabella 1.9 per categoria delle sostanze presenti."""
+        import schema_avvisi_stampa as SA
+        cats, dop = [], False
+        for c in comps_of(p["id"]):
+            if not c.get("sostanza_id"):
+                continue
+            s = conn.execute("SELECT dopante, avvertenza_cat FROM sostanze WHERE id=? AND farmacia_id=?",
+                             (c["sostanza_id"], p["farmacia_id"])).fetchone()
+            if not s:
+                continue
+            if s["dopante"]:
+                dop = True
+            cat = (s["avvertenza_cat"] or "").strip()
+            if cat and cat not in cats:
+                cats.append(cat)
+        out = []
+        if dop:
+            fr = conn.execute("SELECT valore FROM parametri WHERE farmacia_id=? AND chiave='frase_doping'",
+                              (p["farmacia_id"],)).fetchone()
+            out.append(fr["valore"] if fr and fr["valore"] else SA.FRASE_DOPING_DEFAULT)
+        for cat in cats:
+            if cat in SA.AVVERTENZE_TAB19:
+                out.append(SA.AVVERTENZE_TAB19[cat][1])
+        return out
+
     @app.get("/app/preparazioni/<int:pid>/etichetta")
     @login_required
     def editor_etichetta(pid):
-        p = get_prep(pid)
+        p = dict(get_prep(pid))
+        auto = avvertenze_auto_prep(db.get_db(), p)
+        if auto:
+            p["avvertenze"] = "\n".join(x for x in ([p.get("avvertenze")] + auto) if x)
         etichette = db.q("SELECT e.*, u.nome operatore FROM etichette e LEFT JOIN utenti u ON u.id=e.operatore_id "
                          "WHERE e.preparazione_id=? ORDER BY revisione DESC", (pid,))
         return render_template("app/etichetta.html", p=p, etichette=[dict(e) for e in etichette],

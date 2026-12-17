@@ -128,7 +128,7 @@
   {% endif %}
 
   <div class="banda" style="margin-top:4mm">FRASI ED AVVERTENZE DA RIPORTARE IN ETICHETTA</div>
-  <div class="frasi">{{ [p.posologia, p.modo_uso, p.avvertenze, p.conservazione]|select|join('\n') }}</div>
+  <div class="frasi">{{ ([p.posologia, p.modo_uso, p.avvertenze, p.conservazione] + (d.avvertenze_auto or []))|select|join('\n') }}</div>
 
   <div class="riga" style="margin-top:3mm"><span class="k">Prezzo Praticato (Euro):</span><span>{{ ('%.2f'|format(p.prezzo_totale))|replace('.', ',') if p.prezzo_totale is not none else '' }}</span></div>
   <div class="riga"><span class="k">Operazioni Tecnologiche:</span><span>{% if d.operazioni %}{{ d.operazioni|length }} incluse: {% for o in d.operazioni %} - {{ o }}{% endfor %}{% endif %}</span><span class="sp"></span><span class="k">Data limite di utilizzazione:</span><span>{{ p.scadenza|data }}</span></div>
