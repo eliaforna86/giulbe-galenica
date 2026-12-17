@@ -233,7 +233,7 @@ def dati_foglio(h, p: dict) -> dict:
     lav = conn.execute("SELECT * FROM lavorazioni WHERE preparazione_id=? AND farmacia_id=?", (p["id"], fid_)).fetchone()
     # avvertenze obbligatorie automatiche: doping (se presente sostanza dopante) + Tabella 1.9 per categoria
     avvertenze_auto = []
-    if ha_dopante:
+    if ha_dopante or p.get("doping_manuale"):
         fr = conn.execute("SELECT valore FROM parametri WHERE farmacia_id=? AND chiave='frase_doping'", (fid_,)).fetchone()
         avvertenze_auto.append((fr["valore"] if fr and fr["valore"] else SA.FRASE_DOPING_DEFAULT))
     for cat in cat_avvertenze:

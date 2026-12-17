@@ -49,6 +49,8 @@ COLUMNS = [
     # Controlli aggiuntivi sulla preparazione (Blocco 3): uniformità di massa e altri controlli liberi.
     ("lavorazioni", "uniformita_massa", "TEXT"),
     ("lavorazioni", "altri_controlli", "TEXT"),
+    # Doping forzato manualmente dall'operatore (anche se nessuna sostanza risulta dopante).
+    ("preparazioni", "doping_manuale", "INTEGER NOT NULL DEFAULT 0"),
     # NB: le colonne forme.operazioni_incluse / operazioni_obblig sono definite in
     # schema_magazzino.COLUMNS, così esistono prima del backfill del magazzino che le popola.
 ]

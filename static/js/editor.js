@@ -40,6 +40,18 @@
       `<option value="${l.id}" ${String(r.lotto_id) === String(l.id) ? 'selected' : ''}>n.${l.numero_interno || '—'}/${l.anno || ''} · scad. ${d(l.scadenza)} · ${num(l.quantita_residua)} rim.</option>`).join('');
     return `<select class="in c-lot" aria-label="Lotto" style="margin-top:5px;font-size:12px;padding:4px 8px">${opts}</select>`;
   }
+  function drawFrasi() {
+    const box = $('frasi-chips'); if (!box) return;
+    box.innerHTML = (B.frasi_rapide || []).map((f) => `<button type="button" class="chip frase" data-frase="${esc(f)}">${esc(f)}</button>`).join('');
+  }
+  async function salvaFrase() {
+    const inp = $('frase-nuova'); const testo = (inp.value || '').trim();
+    if (!testo) return;
+    try {
+      const r = await api('/api/frasi-rapide', { method: 'POST', json: { testo } });
+      if (r && r.frasi) { B.frasi_rapide = r.frasi; drawFrasi(); inp.value = ''; toast('Frase salvata nella libreria'); }
+    } catch (e) { toast(e.message || 'Errore', 'err'); }
+  }
   function giacText(r) {
     // avviso "non in giacenza" dal vivo: confronto la quantità richiesta con il disponibile,
     // solo quando l'unità del componente coincide con quella della sostanza (confronto affidabile).
@@ -178,6 +190,7 @@
       quantita: v('quantita').replace(',', '.'), unita: v('unita'), uso: v('uso'),
       data_preparazione: v('data_preparazione'), scadenza: v('scadenza'), validita_giorni: v('validita_giorni'),
       posologia: v('posologia'), modo_uso: v('modo_uso'), avvertenze: v('avvertenze'), conservazione: v('conservazione'),
+      doping_manuale: $('doping_manuale') && $('doping_manuale').checked ? 1 : 0,
       paziente: v('paziente'), medico: v('medico'), ricetta: v('ricetta'), controllore: v('controllore'), note: v('note'),
       tariffa_modo: tariffaModo,
       tariffa_manuale: tariffaModo === 'manuale' ? manualDati() : null,
@@ -543,6 +556,7 @@
     const pj = (x, d) => { try { return x ? JSON.parse(x) : d; } catch (_) { return d; } };
     if (I.n_confezioni) $('n_confezioni').value = I.n_confezioni;
     if ($('tn_operazioni') && +I.tn_operazioni > 0) $('tn_operazioni').value = I.tn_operazioni;
+    if ($('doping_manuale') && +I.doping_manuale) $('doping_manuale').checked = true;
     if (I.q_confezione) { $('q_confezione').value = String(I.q_confezione).replace('.', ','); }
     ['data_ricetta', 'data_consegna'].forEach((k) => { if (I[k]) $(k).value = String(I[k]).slice(0, 10); });
     conts = pj(I.contenitori_json, []).filter((c) => M.contenitori.some((x) => x.id === +c.contenitore_id));
@@ -597,13 +611,16 @@
     $('data_preparazione').addEventListener('change', syncScadenza);
     $('scadenza').addEventListener('input', () => { scadenzaTouched = true; });
     $('tpl').addEventListener('change', drawLabel);
-    document.querySelectorAll('#frasi-rapide .frase').forEach((b) => b.addEventListener('click', () => {
+    drawFrasi();
+    $('frasi-chips').addEventListener('click', (e) => {
+      const b = e.target.closest('.frase'); if (!b) return;
       const t = $('avvertenze'); const fr = b.dataset.frase;
-      const righe = t.value.split('\n').map((x) => x.trim());
-      if (righe.includes(fr)) return;
+      if (t.value.split('\n').map((x) => x.trim()).includes(fr)) return;
       t.value = t.value.trim() ? (t.value.trim() + '\n' + fr) : fr;
       t.dispatchEvent(new Event('input', { bubbles: true }));
-    }));
+    });
+    if ($('frase-salva')) $('frase-salva').addEventListener('click', salvaFrase);
+    if ($('frase-nuova')) $('frase-nuova').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvaFrase(); } });
     $('add-comp').addEventListener('click', () => addRow({}, true));
     $('supp').addEventListener('click', (e) => {
       const ce = e.target.closest('.chip[data-ce]');

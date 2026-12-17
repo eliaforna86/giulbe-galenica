@@ -31,6 +31,23 @@ import tariffa
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
+# Frasi rapide selezionabili in etichetta (default). Ogni farmacia può aggiungerne di proprie
+# (salvate nel parametro 'frasi_rapide'); restano sempre disponibili.
+FRASI_RAPIDE_DEFAULT = [
+    "Agitare prima dell'uso", "Per uso esterno", "Non ingerire",
+    "Tenere fuori dalla portata dei bambini", "Conservare in frigorifero (2-8 °C)",
+    "Evitare l'esposizione alla luce solare diretta", "Non superare le dosi consigliate",
+    "Monouso: non riutilizzare",
+]
+
+
+def _frasi_rapide(par: dict) -> list:
+    try:
+        extra = json.loads(par.get("frasi_rapide") or "[]") or []
+    except (TypeError, ValueError):
+        extra = []
+    return FRASI_RAPIDE_DEFAULT + [x for x in extra if x and x not in FRASI_RAPIDE_DEFAULT]
+
 
 def catalogo_upsert(nome: str, prezzo_ufficiale: float | None = None, fonte: str = "community") -> None:
     """Fa crescere il catalogo nazionale GLOBALE: inserisce il NOME della sostanza se non presente.
@@ -1010,7 +1027,7 @@ def register(app: Flask) -> None:
             if cat and cat not in cats:
                 cats.append(cat)
         out = []
-        if dop:
+        if dop or p.get("doping_manuale"):
             fr = conn.execute("SELECT valore FROM parametri WHERE farmacia_id=? AND chiave='frase_doping'",
                               (p["farmacia_id"],)).fetchone()
             out.append(fr["valore"] if fr and fr["valore"] else SA.FRASE_DOPING_DEFAULT)
@@ -1083,7 +1100,27 @@ def register(app: Flask) -> None:
             "templates": [dict(r) for r in template_per_utente()],
             "farmacia": {k: farm[k] for k in ("nome", "indirizzo", "cap", "citta", "provincia", "telefono", "direttore")},
             "operatore": g.user["nome"], "ai": ext.ai_enabled(), "parametri": parametri(),
+            "frasi_rapide": _frasi_rapide(parametri()),
         })
+
+    @app.post("/api/frasi-rapide")
+    @login_required
+    def api_frasi_rapide():
+        testo = ((request.get_json(silent=True) or {}).get("testo") or "").strip()[:200]
+        if not testo:
+            return jsonify({"errore": "Frase vuota"}), 400
+        try:
+            extra = json.loads(parametri().get("frasi_rapide") or "[]") or []
+        except (TypeError, ValueError):
+            extra = []
+        if testo not in extra and testo not in FRASI_RAPIDE_DEFAULT:
+            extra.append(testo)
+        conn = db.get_db()
+        conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,?,?) "
+                     "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore",
+                     (fid(), "frasi_rapide", json.dumps(extra)))
+        conn.commit()
+        return jsonify({"ok": True, "frasi": FRASI_RAPIDE_DEFAULT + extra})
 
     @app.post("/api/prezzo")
     @login_required
@@ -1156,8 +1193,8 @@ def register(app: Flask) -> None:
         cur = conn.execute(
             "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
             "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
-            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale, doping_manuale) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
@@ -1165,7 +1202,8 @@ def register(app: Flask) -> None:
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []), g.user["id"],
              payload.get("controllore"), payload.get("note"), "allestita" if registra else "bozza",
              1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0,
-             max(0, parse_int(payload.get("tn_operazioni")) or 0), 1 if manuale else 0))
+             max(0, parse_int(payload.get("tn_operazioni")) or 0), 1 if manuale else 0,
+             1 if payload.get("doping_manuale") else 0))
         pid = cur.lastrowid
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
         try:
@@ -1234,7 +1272,7 @@ def register(app: Flask) -> None:
         conn.execute(
             "UPDATE preparazioni SET tipo=?, nome=?, forma_id=?, forma_nome=?, quantita=?, unita=?, paziente=?, medico=?, ricetta=?, "
             "posologia=?, modo_uso=?, avvertenze=?, conservazione=?, uso=?, data_preparazione=?, scadenza=?, prezzo_json=?, prezzo_totale=?, "
-            "supplementi_manuali=?, controllore=?, note=?, updated_at=? WHERE id=?",
+            "supplementi_manuali=?, controllore=?, note=?, doping_manuale=?, updated_at=? WHERE id=?",
             (payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else p["forma_nome"], parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
@@ -1242,7 +1280,7 @@ def register(app: Flask) -> None:
              parse_iso_date(payload.get("data_preparazione")) or p["data_preparazione"][:10],
              parse_iso_date(payload.get("scadenza")) or p["scadenza"],
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []),
-             payload.get("controllore"), payload.get("note"), db.now_iso(), pid))
+             payload.get("controllore"), payload.get("note"), 1 if payload.get("doping_manuale") else 0, db.now_iso(), pid))
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=p["stato"] != "annullata")
         conn.commit()
         p2 = get_prep(pid)

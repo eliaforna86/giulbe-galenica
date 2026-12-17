@@ -67,13 +67,12 @@
         <label class="f">Posologia<textarea class="in" id="posologia" rows="2" placeholder="es. Applicare 2 volte al giorno"></textarea></label>
         <label class="f">Modalità d'uso<textarea class="in" id="modo_uso" rows="2"></textarea></label>
         <label class="f">Avvertenze<textarea class="in" id="avvertenze" rows="2"></textarea>
-          <div id="frasi-rapide" class="frasi-rapide">
-            <span class="hint">Frasi rapide:</span>
-            {% for fr in ["Agitare prima dell'uso","Per uso esterno","Non ingerire","Tenere fuori dalla portata dei bambini","Conservare in frigorifero (2-8 °C)","Evitare l'esposizione alla luce solare diretta","Non superare le dosi consigliate","Monouso: non riutilizzare"] %}<button type="button" class="chip frase" data-frase="{{ fr }}">{{ fr }}</button>{% endfor %}
-          </div>
-          <p class="hint" id="avv-auto-nota" hidden>Verranno aggiunte in automatico le avvertenze obbligatorie (doping / Tabella 1.9) per le sostanze presenti.</p>
+          <div id="frasi-rapide" class="frasi-rapide"><span class="hint">Frasi rapide:</span><span id="frasi-chips"></span></div>
+          <div class="frase-add"><input class="in" id="frase-nuova" placeholder="Aggiungi una frase alla libreria…" maxlength="200"><button type="button" class="chip" id="frase-salva" title="Salva nelle frasi rapide">+</button></div>
+          <p class="hint">Le avvertenze obbligatorie (doping / Tabella 1.9) vengono aggiunte in automatico in base alle sostanze.</p>
         </label>
         <label class="f">Conservazione<textarea class="in" id="conservazione" rows="2"></textarea></label>
+        <label class="check span2"><input type="checkbox" id="doping_manuale"> Riporta la scritta <b>doping</b> in etichetta <span class="hint">(oltre a quella automatica per le sostanze dopanti: usala se una sostanza dubbia va segnalata)</span></label>
         <label class="f">Validità (giorni) <span class="hint">calcola la data limite</span><input class="in num" id="validita_giorni" inputmode="numeric"></label>
         <label class="f">Data limite di utilizzo<input class="in" type="date" id="scadenza"></label>
       </div>
@@ -185,9 +184,12 @@
   #comps .giac-warn::before{content:"⚠ "}
   .frasi-rapide{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
   .frasi-rapide .chip.frase{font-size:11.5px;padding:3px 9px;cursor:pointer}
+  .frase-add{display:flex;gap:6px;margin-top:6px;align-items:center}
+  .frase-add .in{font-size:12px;padding:5px 9px;flex:1}
+  .frase-add #frase-salva{font-size:16px;line-height:1;padding:3px 12px;cursor:pointer}
 </style>
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=15"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=16"></script>
 {% endblock %}
