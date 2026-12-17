@@ -331,7 +331,10 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             onor = prep_b * TN.INCREMENTO
             r.onorario = onor
             _esempio(r, forma, "forma", f"Costo di preparazione · {forma.get('nome')}")
-            r.righe.append(Riga("Costo di preparazione (TN2017)", dett_b + f" ×1,40", round(onor, 2), "onorario"))
+            # dettaglio parlante: componenti, operazioni minime incluse + eventuali in più, incremento 40%
+            op_incl = min(n_sel, incluse)
+            dett_full = f"{dett_b} · {n_comp_eff} compon. · {op_incl} oper. tecnol. minime incluse · +40% (TN2017)"
+            r.righe.append(Riga("Costo di preparazione (TN2017)", dett_full, round(onor, 2), "onorario"))
         rec = _f(forma.get("recipiente"))
         if rec and not contenitori:
             r.recipiente = rec

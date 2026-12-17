@@ -325,12 +325,28 @@
   function change() { dirty = true; refreshPrice(); drawLabel(); drawGhs(); }
 
   // ---------------------------------------------------------- riepilogo prezzo (come Magistra)
+  // dettaglio "da cosa è composto" per una voce del riepilogo (hover): prende le righe del motore del/i tipo/i indicato/i
+  function comp(res, tipi) {
+    const righe = (res.righe || []).filter((x) => tipi.includes(x.tipo));
+    if (!righe.length) return '';
+    const n = res.n_confezioni > 1 ? ` (× ${res.n_confezioni} conf.)` : '';
+    return righe.map((x) => `• ${x.voce}${x.dettaglio ? ' — ' + x.dettaglio : ''}: ${euro(x.importo)}`).join('\n') + n;
+  }
   function drawRiepilogo(res) {
     const iva = B.parametri.iva_inclusa === '1' ? `IVA ${B.parametri.iva}% (inclusa)` : `IVA ${B.parametri.iva}%`;
-    const r = [['Sostanze', res.materie], ['Contenitore', res.recipiente], [res.operazioni ? 'Onorario + operazioni' : 'Onorario', (res.onorario || 0) + (res.operazioni || 0)],
-      ['Supplementi', res.supplementi], ...(res.extra ? [['Altri costi', res.extra]] : []), [iva, res.iva]];
-    $('riepilogo').innerHTML = r.map(([k, v]) => `<dt style="letter-spacing:0;text-transform:none;font-size:13px">${esc(k)}</dt><dd class="num" style="text-align:right">${euro(v)}</dd>`).join('')
-      + `<dt style="letter-spacing:0;text-transform:none;font-size:13px;color:var(--ink);font-weight:700">Totale${res.n_confezioni > 1 ? ` · ${res.n_confezioni} conf.` : ''}</dt><dd class="num" style="text-align:right;font-weight:700">${euro(res.totale)}</dd>`;
+    // ogni voce: [etichetta, importo, tipi-delle-righe-che-la-compongono]
+    const r = [['Sostanze', res.materie, ['materia']], ['Contenitore', res.recipiente, ['recipiente']],
+      [res.operazioni ? 'Onorario + operazioni' : 'Onorario', (res.onorario || 0) + (res.operazioni || 0), ['onorario', 'operazione']],
+      ['Supplementi', res.supplementi, ['supplemento']], ...(res.extra ? [['Altri costi', res.extra, ['extra']]] : []), [iva, res.iva, []]];
+    const cell = (k, v, tipi, bold) => {
+      const t = comp(res, tipi || []);
+      const tip = t ? ` title="${esc(k)}:\n${esc(t)}" style="cursor:help;letter-spacing:0;text-transform:none;font-size:13px${bold ? ';color:var(--ink);font-weight:700' : ''}"`
+        : ` style="letter-spacing:0;text-transform:none;font-size:13px${bold ? ';color:var(--ink);font-weight:700' : ''}"`;
+      return `<dt${tip}>${esc(k)}${t ? ' <span class="muted" style="font-weight:400">ⓘ</span>' : ''}</dt>`
+        + `<dd class="num" style="text-align:right${bold ? ';font-weight:700' : ''}"${t ? ` title="${esc(k)}:\n${esc(t)}"` : ''}>${euro(v)}</dd>`;
+    };
+    $('riepilogo').innerHTML = r.map(([k, v, tipi]) => cell(k, v, tipi, false)).join('')
+      + cell(`Totale${res.n_confezioni > 1 ? ` · ${res.n_confezioni} conf.` : ''}`, res.totale, [], true);
   }
 
   // ---------------------------------------------------------- pericolosità dei componenti (pittogrammi GHS)
