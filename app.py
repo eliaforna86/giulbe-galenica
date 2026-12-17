@@ -2294,6 +2294,23 @@ def register(app: Flask) -> None:
         flash("Template salvato.", "ok")
         return redirect(url_for("templates_view", t=tid))
 
+    @app.post("/api/etichette/<int:tid>/posizione")
+    @login_required
+    def salva_posizione_etichetta(tid):
+        # salva formato foglio e offset di posizionamento dell'etichetta sul template (default per le stampe)
+        t = db.q("SELECT * FROM template_etichette WHERE id=? AND farmacia_id=?", (tid, fid()), one=True)
+        if not t or t["utente_id"] not in (None, g.user["id"]):
+            abort(404)
+        body = request.get_json(silent=True) or {}
+        cfg = json.loads(t["config_json"] or "{}")
+        fmt = str(body.get("pagina_formato") or "etichetta").lower()
+        cfg["pagina_formato"] = fmt if fmt in ("etichetta", "a4", "a5", "a6") else "etichetta"
+        cfg["offset_x_mm"] = round(min(max(parse_float(body.get("offset_x_mm"), 0), 0), 300), 1)
+        cfg["offset_y_mm"] = round(min(max(parse_float(body.get("offset_y_mm"), 0), 0), 400), 1)
+        db.ex("UPDATE template_etichette SET config_json=? WHERE id=?", (json.dumps(cfg), tid))
+        return jsonify({"ok": True, "pagina_formato": cfg["pagina_formato"],
+                        "offset_x_mm": cfg["offset_x_mm"], "offset_y_mm": cfg["offset_y_mm"]})
+
     @app.post("/app/etichette/<int:tid>/duplica")
     @login_required
     def duplica_template(tid):

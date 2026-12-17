@@ -3,34 +3,139 @@
 <meta name="csrf-token" content="{{ csrf_token }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=12">
+<style id="pagecss">@page { size: {{ t.larghezza_mm }}mm {{ t.altezza_mm }}mm; margin: 0; }</style>
 <style>
-  @page { size: {{ t.larghezza_mm }}mm {{ t.altezza_mm }}mm; margin: 0; }
   html,body{background:#ECE9E3!important;color:#111;color-scheme:light}
-  .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 18px;background:#0F3B2C;color:#F5F2FB;font-size:14px;z-index:5;color-scheme:dark}
+  .bar-top{position:sticky;top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:#0F3B2C;color:#F5F2FB;font-size:14px;z-index:5;color-scheme:dark}
   .bar-top .grow{flex:1}
-  .sheet{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
-  .page{page-break-after:always;break-after:page}
+  .bar-top label{display:flex;align-items:center;gap:5px;font-size:12.5px;opacity:.95}
+  .bar-top .in{height:28px;padding:2px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:13px}
+  .bar-top .in option{color:#111}
+  .bar-top .num{width:62px}
+  .sheet{display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+  .page{page-break-after:always;break-after:page;position:relative;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 18px 40px -22px rgba(0,0,0,.45)}
   .page:last-child{page-break-after:auto;break-after:auto}
-  .lbl{box-shadow:0 1px 2px rgba(0,0,0,.1),0 14px 30px -18px rgba(0,0,0,.4)}
+  .page.foglio{outline:1px dashed #b7bcc6}
+  .lbl-pos{position:absolute;left:0;top:0}
+  .page.drag .lbl-pos{cursor:grab}
+  .page.drag .lbl-pos.grabbing{cursor:grabbing}
+  .lbl-pos .lbl{box-shadow:0 0 0 1px rgba(0,0,0,.08)}
   .lbl .lb-overflow{display:none}
-  .sheet.bloccato{filter:grayscale(1) opacity(.25)}
-  @media print{ .sheet.bloccato{display:none!important} }
-  @media print{ html,body{background:#fff!important} .bar-top{display:none} .sheet{padding:0;gap:0;display:block} .lbl{box-shadow:none} body *{visibility:visible} }
+  .sheet.bloccato{filter:grayscale(1) opacity(.25);pointer-events:none}
+  .hint-pos{display:flex;align-items:center;gap:6px;font-size:12px;color:#6b6f78;justify-content:center}
+  @media print{
+    .sheet.bloccato{display:none!important}
+    html,body{background:#fff!important}
+    .bar-top,.noprint{display:none!important}
+    .sheet{padding:0;gap:0;display:block}
+    .page{box-shadow:none;outline:none;background:transparent}
+    .lbl-pos .lbl{box-shadow:none}
+    body *{visibility:visible}
+  }
 </style></head>
 <body>
-<div class="bar-top"><b>{{ numero_txt(p) }}</b> · {{ p.nome }} · rev. {{ e.revisione }} · {{ copie }} copi{{ 'a' if copie == 1 else 'e' }} · {{ t.nome }} ({{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm)<span class="grow"></span><span id="st" class="mono" style="font-size:12px;opacity:.7">registro stampa…</span><button class="btn btn-sm" onclick="window.print()">Stampa di nuovo</button><button class="btn btn-sm" onclick="window.close()">Chiudi</button></div>
+<div class="bar-top">
+  <b>{{ numero_txt(p) }}</b> · {{ p.nome }} · rev. {{ e.revisione }} · {{ copie }} copi{{ 'a' if copie == 1 else 'e' }}
+  <span class="grow"></span>
+  <label>Foglio
+    <select class="in" id="fmt">
+      <option value="etichetta">Etichetta ({{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm)</option>
+      <option value="a4">A4 (210×297)</option>
+      <option value="a5">A5 (148×210)</option>
+      <option value="a6">A6 (105×148)</option>
+    </select>
+  </label>
+  <label>X <input class="in num" id="ox" type="number" step="0.5" min="0" value="0"> mm</label>
+  <label>Y <input class="in num" id="oy" type="number" step="0.5" min="0" value="0"> mm</label>
+  <button class="btn btn-sm" id="btn-save-pos">Salva posizione</button>
+  <button class="btn btn-sm" id="btn-print">Stampa</button>
+  <button class="btn btn-sm" onclick="window.close()">Chiudi</button>
+  <span id="st" class="mono" style="font-size:12px;opacity:.7;width:100%;text-align:right">registro stampa…</span>
+</div>
+<p class="hint-pos noprint" style="margin:10px 0 0">Trascina l'etichetta sul foglio per posizionarla; oppure usa X/Y. Nel dialogo di stampa imposta margini «Nessuno» e scala 100%.</p>
 <div class="sheet" id="sheet"></div>
-<p style="text-align:center;color:#6b6f78;font-size:12px" class="noprint">Imposta nel dialogo di stampa: margini «Nessuno», scala 100%, la stampante per etichette e il formato {{ t.larghezza_mm|num }}×{{ t.altezza_mm|num }} mm.</p>
 <script src="{{ url_for('static', filename='js/common.js') }}?v=3"></script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script>
-const dati = {{ dati|tojson }}; const tpl = {larghezza_mm: {{ t.larghezza_mm }}, altezza_mm: {{ t.altezza_mm }}, config: {{ config|tojson }}};
+const dati = {{ dati|tojson }};
+const tpl = {larghezza_mm: {{ t.larghezza_mm }}, altezza_mm: {{ t.altezza_mm }}, config: {{ config|tojson }}};
+const COPIE = {{ copie }}, TID = {{ t.id }};
+const CODICE = 'FRM-{{ p.anno }}-{{ "%04d"|format(p.numero) }}-R{{ e.revisione }}';
+const MM = 96 / 25.4;                 // px per mm sullo schermo (96 dpi)
+const FORMATI = { etichetta: [tpl.larghezza_mm, tpl.altezza_mm], a4: [210, 297], a5: [148, 210], a6: [105, 148] };
+
+// posizione e formato: dai valori salvati sul template, altrimenti default
+let fmt = FORMATI[tpl.config.pagina_formato] ? tpl.config.pagina_formato : 'etichetta';
+let ox = +tpl.config.offset_x_mm || 0;
+let oy = +tpl.config.offset_y_mm || 0;
+
 const sheet = document.getElementById('sheet');
-for (let i = 0; i < {{ copie }}; i++) { const pg = document.createElement('div'); pg.className = 'page'; const l = document.createElement('div'); pg.appendChild(l); sheet.appendChild(pg);
-  FormaLabel.render(l, dati, tpl, {print: true, codice: 'FRM-{{ p.anno }}-{{ "%04d"|format(p.numero) }}-R{{ e.revisione }}'}); }
-sheet.classList.add('bloccato'); // si stampa solo dopo la registrazione (e se non ci sono avvisi gravi bloccanti)
-Forma.api('/api/stampe', {method: 'POST', json: {preparazione_id: {{ p.id }}, revisione: {{ e.revisione }}, copie: {{ copie }}, motivo: {{ motivo|tojson }}, tipo: 'etichetta'}})
-  .then(r => { sheet.classList.remove('bloccato'); document.getElementById('st').textContent = 'Registrata: ' + r.motivo; setTimeout(() => window.print(), 350); })
-  .catch(err => { document.getElementById('st').textContent = 'Stampa non registrata: ' + err.message; document.getElementById('st').style.color = '#FF9EAA'; });
+const pagecss = document.getElementById('pagecss');
+
+function clamp() {
+  const [pw, ph] = FORMATI[fmt];
+  ox = Math.max(0, Math.min(ox, Math.max(0, pw - tpl.larghezza_mm)));
+  oy = Math.max(0, Math.min(oy, Math.max(0, ph - tpl.altezza_mm)));
+}
+
+function buildSheet() {
+  clamp();
+  const [pw, ph] = FORMATI[fmt];
+  pagecss.textContent = `@page { size: ${pw}mm ${ph}mm; margin: 0; }`;
+  document.getElementById('ox').value = Math.round(ox * 10) / 10;
+  document.getElementById('oy').value = Math.round(oy * 10) / 10;
+  sheet.innerHTML = '';
+  for (let i = 0; i < COPIE; i++) {
+    const pg = document.createElement('div');
+    pg.className = 'page drag' + (fmt === 'etichetta' ? '' : ' foglio');
+    pg.style.width = pw + 'mm'; pg.style.height = ph + 'mm';
+    const pos = document.createElement('div');
+    pos.className = 'lbl-pos';
+    pos.style.left = ox + 'mm'; pos.style.top = oy + 'mm';
+    const l = document.createElement('div');
+    pos.appendChild(l); pg.appendChild(pos); sheet.appendChild(pg);
+    FormaLabel.render(l, dati, tpl, {print: true, codice: CODICE});
+    enableDrag(pg, pos);
+  }
+}
+
+function enableDrag(pg, pos) {
+  pos.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const r = pg.getBoundingClientRect();
+    const startX = e.clientX, startY = e.clientY, ox0 = ox, oy0 = oy;
+    pos.classList.add('grabbing'); pos.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      ox = ox0 + (ev.clientX - startX) / MM;
+      oy = oy0 + (ev.clientY - startY) / MM;
+      clamp();
+      pos.style.left = ox + 'mm'; pos.style.top = oy + 'mm';
+      document.getElementById('ox').value = Math.round(ox * 10) / 10;
+      document.getElementById('oy').value = Math.round(oy * 10) / 10;
+    };
+    const up = () => { pos.classList.remove('grabbing'); pos.removeEventListener('pointermove', move); pos.removeEventListener('pointerup', up); };
+    pos.addEventListener('pointermove', move); pos.addEventListener('pointerup', up);
+  });
+}
+
+document.getElementById('fmt').value = fmt;
+document.getElementById('fmt').addEventListener('change', (e) => { fmt = e.target.value; ox = 0; oy = 0; buildSheet(); });
+document.getElementById('ox').addEventListener('input', (e) => { ox = +e.target.value || 0; clamp(); [...document.querySelectorAll('.lbl-pos')].forEach((p) => p.style.left = ox + 'mm'); });
+document.getElementById('oy').addEventListener('input', (e) => { oy = +e.target.value || 0; clamp(); [...document.querySelectorAll('.lbl-pos')].forEach((p) => p.style.top = oy + 'mm'); });
+
+document.getElementById('btn-save-pos').addEventListener('click', () => {
+  Forma.api(`/api/etichette/${TID}/posizione`, {method: 'POST', json: {pagina_formato: fmt, offset_x_mm: ox, offset_y_mm: oy}})
+    .then(() => { const s = document.getElementById('st'); s.textContent = 'Posizione salvata come predefinita'; s.style.color = '#9FE7C4'; })
+    .catch((err) => { const s = document.getElementById('st'); s.textContent = 'Posizione non salvata: ' + err.message; s.style.color = '#FF9EAA'; });
+});
+document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+buildSheet();
+
+// registrazione della stampa (audit): sblocca la stampa dopo la registrazione
+sheet.classList.add('bloccato');
+Forma.api('/api/stampe', {method: 'POST', json: {preparazione_id: {{ p.id }}, revisione: {{ e.revisione }}, copie: COPIE, motivo: {{ motivo|tojson }}, tipo: 'etichetta'}})
+  .then((r) => { sheet.classList.remove('bloccato'); const s = document.getElementById('st'); s.textContent = 'Registrata: ' + r.motivo + ' · posiziona e premi Stampa'; })
+  .catch((err) => { sheet.classList.remove('bloccato'); const s = document.getElementById('st'); s.textContent = 'Stampa non registrata: ' + err.message; s.style.color = '#FF9EAA'; });
 </script>
 </body></html>
