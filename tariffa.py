@@ -20,6 +20,12 @@ UNITA_VOLUME = {"ml": 1.0, "l": 1000.0, "gtt": 0.05}
 TN_FORMA_B = {
     "CPS": "CPS", "CRT": "CAR", "CRM": "SEM", "UNG": "SEM", "GEL": "SEM", "PST": "SEM",
     "LOZ": "LIQ", "SOL": "LIQ", "SCI": "LIQ", "SOS": "EMU", "SUP": "SUP", "OVU": "SUP", "COL": "COL",
+    # forme standard Magistra aggiunte
+    "BOL": "PIL", "CAC": "CPR", "CPR": "CPR", "CSP": "CPR", "CML": "CPR", "CIO": "CPR",
+    "LEC": "CPR", "GLT": "CPR", "GOM": "CPR", "CND": "SUP", "CRO": "CPR", "FLM": "CPR",
+    "GRN": "POL", "GRA": "POL", "DRV": "POL", "DPI": "POL", "CER": "SEM", "EMP": "SEM",
+    "OME": "LIQ", "EML": "EMU", "ESS": "STE", "ESM": "STE", "ETR": "EST", "FIA": "STE",
+    "LQD": "LIQ", "OLI": "LIQ", "OFL": "COL", "OFS": "COL",
 }
 TN_FORMA_B_NOME = {
     "capsule": "CPS", "cartine": "CAR", "crema": "SEM", "unguento": "SEM", "pomata": "SEM",

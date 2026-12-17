@@ -267,6 +267,7 @@ def backfill(conn) -> None:
             _seed_operazioni(conn, fid_)
         if not conn.execute("SELECT 1 FROM contenitori WHERE farmacia_id=? LIMIT 1", (fid_,)).fetchone():
             _seed_contenitori(conn, fid_)
+    ensure_forme_complete(conn)      # forme standard Magistra mancanti aggiunte a tutte le farmacie
     ensure_operazioni_complete(conn)
     set_obbligatorie_default(conn)
     allinea_operazioni_forme(conn)   # obbligatorie (blu) + consigliate (verdi) per forma, come Magistra
@@ -408,6 +409,21 @@ def _codici_per_nomi(conn, fid: int, nomi: list) -> str:
     return ",".join(out)
 
 
+def ensure_forme_complete(conn, farmacia_id: int | None = None) -> None:
+    """Aggiunge a ogni farmacia le forme standard (db.FORME_DEMO) eventualmente mancanti, per codice.
+    Idempotente: non tocca le forme già presenti né quelle personalizzate dalla farmacia."""
+    import db as _db
+    fids = [farmacia_id] if farmacia_id else [r["id"] for r in conn.execute("SELECT id FROM farmacie").fetchall()]
+    for fid in fids:
+        esistenti = {r["codice"] for r in conn.execute("SELECT codice FROM forme WHERE farmacia_id=?", (fid,)).fetchall()}
+        for f in _db.FORME_DEMO:
+            if f[0] in esistenti:
+                continue
+            conn.execute("INSERT INTO forme (farmacia_id, codice, nome, unita, quantita_base, onorario_base, "
+                         "quantita_incremento, incremento, recipiente, validita_giorni, uso) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                         (fid, *f))
+
+
 def allinea_operazioni_forme(conn, farmacia_id: int | None = None) -> None:
     """Allinea per OGNI farmacia le operazioni tecnologiche obbligatorie (blu) e consigliate (verdi)
     di ciascuna forma, come da Magistra (mapping FORME_OPERAZIONI). Idempotente: riscrive i valori
@@ -442,6 +458,7 @@ def seed_farmacia(conn, farmacia_id: int) -> None:
     """Dati iniziali DEMO per una nuova farmacia: contenitori, operazioni tecnologiche, un paio di anagrafiche fittizie."""
     if not conn.execute("SELECT 1 FROM operazioni_tecnologiche WHERE farmacia_id=? LIMIT 1", (farmacia_id,)).fetchone():
         _seed_operazioni(conn, farmacia_id)
+    ensure_forme_complete(conn, farmacia_id)
     ensure_operazioni_complete(conn, farmacia_id)
     set_obbligatorie_default(conn, farmacia_id)
     allinea_operazioni_forme(conn, farmacia_id)
