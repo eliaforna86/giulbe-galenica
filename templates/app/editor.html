@@ -137,15 +137,26 @@
         </div>
         <p class="muted" id="sim-nota" style="font-size:12.5px;margin:8px 0 0" hidden>Senza «Copia registro» si salva una <b>bozza</b>: nessun numero definitivo e nessuno scarico. Dal dettaglio potrai «Registra e scarica».</p>
         {% endif %}
-        <details id="sim-controlli" style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Controlli e pulizia · procedura n. <span id="sim-proc-txt">{{ LAV.procedura_default }}</span></summary>
-          <div class="fields f2" style="margin-top:8px">
-            {% for k, t in [('pulizia_locali','Pulizia locali'),('pulizia_attrezzatura','Pulizia attrezzatura'),('pulizia_piano','Pulizia piano (fine)'),('pulizia_attrezzatura_fine','Pulizia attrezz. (fine)'),('accettazione','Accettazione')] %}
-            <label class="f">{{ t }}<select class="in lav-f" data-k="{{ k }}"><option value="">—</option>{% for o in ['SI','NO'] %}<option {{ 'selected' if LAV['def_' ~ k] == o }}>{{ o }}</option>{% endfor %}</select></label>{% endfor %}
-            <label class="f">Esito controlli<select class="in lav-f" data-k="esito"><option value="">—</option><option value="conforme" {{ 'selected' if LAV.def_esito == 'conforme' }}>Conforme</option><option value="non_conforme" {{ 'selected' if LAV.def_esito == 'non_conforme' }}>Non conforme</option></select></label>
-            <label class="f">Procedura operativa n.<input class="in lav-f" data-k="procedura" value="{{ LAV.procedura_default }}" maxlength="40"></label>
-            <label class="f">Integrazioni<input class="in lav-f" data-k="note_procedura" maxlength="1000" placeholder="facoltative"></label>
+        <div id="sim-controlli" style="margin-top:14px;border-top:2px solid var(--blue);padding-top:12px">
+          <h4 style="margin:0 0 4px;font-size:14.5px">Procedure e controlli</h4>
+          <p class="muted" style="font-size:12px;margin:0 0 10px">Procedura operativa n. <span id="sim-proc-txt">{{ LAV.procedura_default }}</span> · questi dati finiscono sul foglio di lavorazione.</p>
+          {% if LAV.controlli_lista %}
+          <div style="background:var(--blue-wash);border-radius:10px;padding:9px 12px;margin-bottom:10px">
+            <div class="muted" style="font-size:12px;font-weight:600;margin-bottom:3px">Controlli standard eseguiti</div>
+            <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.5">{% for c in LAV.controlli_lista %}<li>{{ c }}</li>{% endfor %}</ul>
           </div>
-        </details>
+          {% endif %}
+          <div class="fields f2">
+            {% for k, t in [('pulizia_locali','Pulizia locali'),('pulizia_attrezzatura','Pulizia attrezzatura'),('pulizia_piano','Pulizia piano (fine)'),('pulizia_attrezzatura_fine','Pulizia attrezz. (fine)')] %}
+            <label class="f">{{ t }}<select class="in lav-f" data-k="{{ k }}"><option value="">—</option>{% for o in ['SI','NO'] %}<option {{ 'selected' if LAV['def_' ~ k] == o }}>{{ o }}</option>{% endfor %}</select></label>{% endfor %}
+            <label class="f">Controllo uniformità di massa<input class="in lav-f" data-k="uniformita_massa" maxlength="200" placeholder="es. conforme / valori"></label>
+            <label class="f">Esito controlli di qualità<select class="in lav-f" data-k="esito"><option value="">—</option><option value="conforme" {{ 'selected' if LAV.def_esito == 'conforme' }}>Conforme</option><option value="non_conforme" {{ 'selected' if LAV.def_esito == 'non_conforme' }}>Non conforme</option></select></label>
+            <label class="f">Accettazione preparazione<select class="in lav-f" data-k="accettazione"><option value="">—</option>{% for o in ['SI','NO'] %}<option {{ 'selected' if LAV.def_accettazione == o }}>{{ o }}</option>{% endfor %}</select></label>
+            <label class="f">Procedura operativa n.<input class="in lav-f" data-k="procedura" value="{{ LAV.procedura_default }}" maxlength="40"></label>
+          </div>
+          <label class="f" style="margin-top:8px;display:block">Altri controlli<input class="in lav-f" data-k="altri_controlli" maxlength="1000" placeholder="es. pH 5, limpidezza, controllo peso… (facoltativo)"></label>
+          <label class="f" style="margin-top:8px;display:block">Integrazioni / osservazioni<input class="in lav-f" data-k="note_procedura" maxlength="1000" placeholder="facoltative"></label>
+        </div>
         {% if not prep %}<button class="btn btn-blue sim-esegui" type="button" id="btn-esegui">{{ icon('check') }}Esegui</button>{% endif %}
       </div>
     </section>
