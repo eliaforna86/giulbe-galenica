@@ -55,7 +55,7 @@
         <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Contenitori <span class="hint">sostituiscono il recipiente fisso della forma</span></div>
           <div class="stack" id="conts" style="gap:8px"></div>
           <button class="btn btn-sm" type="button" id="add-cont" style="margin-top:8px">{{ icon('plus') }}Aggiungi contenitore</button></div>
-        <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Operazioni tecnologiche</div><div class="chips" id="ops"></div></div>
+        <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Operazioni tecnologiche <span style="font-size:11.5px">· <span style="color:#c0392b">rosso * = obbligatoria</span> · <span style="color:#1e8449">verde ◦ = consigliata</span></span></div><div class="chips" id="ops"></div></div>
         {% if tn2017 %}<label class="f span2" id="tn-op-wrap">Operazioni tecnologiche in più (Tariffa 2017) <span class="hint">lascia vuoto = conteggio automatico dalle operazioni selezionate oltre quelle incluse nella forma · 2,30 € l'una</span><input class="in num" id="tn_operazioni" inputmode="numeric" placeholder="auto"></label>{% endif %}
       </div>
     </section>
@@ -190,6 +190,8 @@
   #sim-lav .sim-esegui{width:100%;justify-content:center;margin-top:14px;padding-top:12px;padding-bottom:12px;font-size:15px}
   #ops .chip.req{border-color:#c0392b;color:#c0392b}
   #ops .chip.req.on{background:#fdecea;border-color:#c0392b;color:#a93226}
+  #ops .chip.cons{border-color:#1e8449;color:#1e8449}
+  #ops .chip.cons.on{background:#eafaf1;border-color:#1e8449;color:#196f3d}
   #comps .giac-warn{margin-top:4px;font-size:11.5px;color:#c0392b;line-height:1.2}
   #comps .giac-warn::before{content:"⚠ "}
   #comps .conv-hint{margin-top:3px;font-size:11px;color:var(--muted);line-height:1.2}
@@ -204,5 +206,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=19"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=20"></script>
 {% endblock %}

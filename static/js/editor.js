@@ -423,6 +423,10 @@
     const f = B.forme.find((x) => String(x.id) === $('forma').value);
     return (f && f.operazioni_obblig ? String(f.operazioni_obblig).split(',') : []).map((s) => s.trim()).filter(Boolean);
   }
+  function consigCodes() {
+    const f = B.forme.find((x) => String(x.id) === $('forma').value);
+    return (f && f.operazioni_consig ? String(f.operazioni_consig).split(',') : []).map((s) => s.trim()).filter(Boolean);
+  }
   function applyObbligatorie() {
     // preseleziona le operazioni obbligatorie della forma scelta (senza togliere le altre)
     const req = obbligCodes(); let added = false;
@@ -430,10 +434,14 @@
     return added;
   }
   function drawOps() {
-    const req = obbligCodes();
+    const req = obbligCodes(), cons = consigCodes();
     $('ops').innerHTML = M.operazioni.map((o) => {
       const isReq = o.codice && req.includes(o.codice);
-      return `<button type="button" class="chip ${ops.includes(o.id) ? 'on' : ''}${isReq ? ' req' : ''}" data-op="${o.id}" aria-pressed="${ops.includes(o.id)}"${isReq ? ' title="Obbligatoria per questa forma"' : ''}>${esc(o.nome)}${isReq ? ' *' : ''}${o.onorario ? ` · +${euro(o.onorario)}` : ''}</button>`;
+      const isCons = !isReq && o.codice && cons.includes(o.codice);
+      const cls = isReq ? ' req' : isCons ? ' cons' : '';
+      const tip = isReq ? ' title="Obbligatoria per questa forma"' : isCons ? ' title="Consigliata per questa forma"' : '';
+      const mark = isReq ? ' *' : isCons ? ' ◦' : '';
+      return `<button type="button" class="chip ${ops.includes(o.id) ? 'on' : ''}${cls}" data-op="${o.id}" aria-pressed="${ops.includes(o.id)}"${tip}>${esc(o.nome)}${mark}${o.onorario ? ` · +${euro(o.onorario)}` : ''}</button>`;
     }).join('')
       || '<span class="muted" style="font-size:13px">Nessuna operazione configurata (Contenitori e lavorazioni).</span>';
   }

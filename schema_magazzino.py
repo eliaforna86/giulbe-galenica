@@ -160,6 +160,7 @@ COLUMNS = [
     # disponibili PRIMA del backfill del magazzino, che le popola).
     ("forme", "operazioni_incluse", "INTEGER NOT NULL DEFAULT 2"),
     ("forme", "operazioni_obblig", "TEXT"),
+    ("forme", "operazioni_consig", "TEXT"),
 ]
 
 INDEXES = """
@@ -268,15 +269,11 @@ def backfill(conn) -> None:
             _seed_contenitori(conn, fid_)
     ensure_operazioni_complete(conn)
     set_obbligatorie_default(conn)
+    allinea_operazioni_forme(conn)   # obbligatorie (blu) + consigliate (verdi) per forma, come Magistra
     normalizza_unita_forme(conn)
     # le capsule vuote non sono contenitori (sono materie prime): togliamole dalla lista contenitori
     # disattivandole (nessun dato perso; restano nello storico degli scarichi già fatti).
     conn.execute("UPDATE contenitori SET attivo=0 WHERE tipo='capsule' AND attivo=1")
-    # allineamento obbligatorie già impostate automaticamente alle regole aggiornate (capsule/liquidi
-    # = Pesata + Dissoluzione, come Magistra). Tocca solo i valori impostati in automatico.
-    conn.execute("UPDATE forme SET operazioni_obblig='PES,S0003' "
-                 "WHERE lower(nome) LIKE '%capsul%' AND operazioni_obblig IN ('PES,MIS','PES,SOL')")
-    conn.execute("UPDATE forme SET operazioni_obblig='PES,S0003' WHERE operazioni_obblig='PES,SOL'")
 
 
 def _norm_op(s: str) -> str:
@@ -347,6 +344,66 @@ def set_obbligatorie_default(conn, farmacia_id: int | None = None) -> None:
         conn.execute("UPDATE forme SET operazioni_obblig=?, operazioni_incluse=? WHERE id=?", (codes, n, r["id"]))
 
 
+# Operazioni tecnologiche per forma, come da Magistra: (obbligatorie/blu, consigliate/verdi).
+# Chiave = sottostringa del nome forma (prima corrispondenza vince: le voci più specifiche prima).
+# I nomi vengono risolti nel codice reale dell'operazione di ciascuna farmacia (per nome).
+# Solo le forme effettivamente nelle schermate Magistra inviate da Elia (17/12/2026), lette da quelle.
+# Le forme non presenti in foto NON sono qui: restano al default semplice (set_obbligatorie_default).
+FORME_OPERAZIONI = [
+    ("compresse spatolate", (["Pesata", "Miscelazione", "Essiccamento", "Riempimento"], ["Macinazione"])),
+    ("compress",            (["Pesata", "Miscelazione", "Compressione"], ["Macinazione"])),
+    ("capsul",              (["Pesata", "Miscelazione", "Riempimento"], ["Macinazione", "Gastroresistenza"])),
+    ("cartin",              (["Pesata", "Miscelazione", "Riempimento"], ["Macinazione"])),
+    ("cachet",              (["Pesata", "Miscelazione", "Riempimento"], ["Macinazione", "Raffreddamento"])),
+    ("cialdin",             (["Pesata", "Miscelazione", "Riempimento"], ["Macinazione", "Raffreddamento"])),
+    ("bol",                 (["Pesata", "Miscelazione", "Riempimento"], ["Macinazione", "Essiccamento", "Raffreddamento"])),
+    ("candelett",           (["Pesata", "Miscelazione", "Fusione", "Riempimento"], ["Macinazione", "Raffreddamento"])),
+    ("caramell",            (["Pesata", "Miscelazione", "Fusione", "Riempimento"], ["Dissoluzione", "Raffreddamento"])),
+    ("cioccolat",           (["Pesata", "Miscelazione", "Fusione", "Riempimento"], ["Dissoluzione", "Raffreddamento"])),
+    ("crocchett",           (["Pesata", "Miscelazione", "Riempimento"], ["Macinazione", "Essiccamento"])),
+    ("cerott",              (["Pesata", "Miscelazione"], ["Macinazione"])),
+    ("empiastr",            (["Pesata", "Miscelazione"], ["Macinazione", "Fusione"])),
+    ("dpi",                 (["Pesata", "Miscelazione"], ["Macinazione", "Micronizzazione"])),
+    ("omeopat",             (["Diluizione", "Dinamizzazione", "Prelievo"], [])),
+    ("emulsione sterile",   (["Pesata", "Misura volumetrica", "Dissoluzione"], ["Filtrazione"])),
+    ("emulsion",            (["Pesata", "Dissoluzione", "Miscelazione"], ["Filtrazione", "Fusione"])),
+    ("crem",                (["Pesata", "Miscelazione"], ["Macinazione", "Fusione", "Filtrazione"])),
+]
+
+
+def _codici_per_nomi(conn, fid: int, nomi: list) -> str:
+    """Risolve una lista di NOMI operazione nei codici reali della farmacia (match per nome
+    normalizzato). Restituisce i codici separati da virgola, nell'ordine dato, senza duplicati."""
+    mappa = {}
+    for r in conn.execute("SELECT codice, nome FROM operazioni_tecnologiche WHERE farmacia_id=?", (fid,)).fetchall():
+        mappa[_norm_op(r["nome"])] = r["codice"]
+    out = []
+    for nome in nomi:
+        c = mappa.get(_norm_op(nome))
+        if c and c not in out:
+            out.append(c)
+    return ",".join(out)
+
+
+def allinea_operazioni_forme(conn, farmacia_id: int | None = None) -> None:
+    """Allinea per OGNI farmacia le operazioni tecnologiche obbligatorie (blu) e consigliate (verdi)
+    di ciascuna forma, come da Magistra (mapping FORME_OPERAZIONI). Idempotente: riscrive i valori
+    standard a ogni avvio, così tutte le farmacie restano uguali. Non cambia 'operazioni_incluse'
+    (resta la regola TN2017). Le forme non mappate restano invariate."""
+    fids = [farmacia_id] if farmacia_id else [r["id"] for r in conn.execute("SELECT id FROM farmacie").fetchall()]
+    for fid in fids:
+        for r in conn.execute("SELECT id, nome FROM forme WHERE farmacia_id=?", (fid,)).fetchall():
+            n = (r["nome"] or "").lower()
+            match = next((v for k, v in FORME_OPERAZIONI if k in n), None)
+            if not match:
+                continue
+            obbl = _codici_per_nomi(conn, fid, match[0])
+            consig = _codici_per_nomi(conn, fid, match[1])
+            if obbl:
+                conn.execute("UPDATE forme SET operazioni_obblig=?, operazioni_consig=? WHERE id=?",
+                             (obbl, consig, r["id"]))
+
+
 def _seed_operazioni(conn, farmacia_id: int) -> None:
     conn.executemany("INSERT INTO operazioni_tecnologiche (farmacia_id, codice, nome, onorario, ordine) VALUES (?,?,?,?,?)",
                      [(farmacia_id, c, n, o, i) for i, (c, n, o) in enumerate(OPERAZIONI_DEMO)])
@@ -364,6 +421,7 @@ def seed_farmacia(conn, farmacia_id: int) -> None:
         _seed_operazioni(conn, farmacia_id)
     ensure_operazioni_complete(conn, farmacia_id)
     set_obbligatorie_default(conn, farmacia_id)
+    allinea_operazioni_forme(conn, farmacia_id)
     normalizza_unita_forme(conn, farmacia_id)
     if not conn.execute("SELECT 1 FROM contenitori WHERE farmacia_id=? LIMIT 1", (farmacia_id,)).fetchone():
         _seed_contenitori(conn, farmacia_id)
