@@ -11,6 +11,7 @@
   let lastPrice = null;
   let tariffaModo = 'auto';   // 'auto' = tariffa calcolata · 'manuale' = cifre inserite dall'operatore
   let validitaTouched = false;
+  let acquosaTouched = false;
   let scadenzaTouched = false;
   let dirty = false;
   // magazzino (contenitori, operazioni tecnologiche, anagrafiche): /api/magazzino/bootstrap
@@ -105,6 +106,7 @@
       const sp = tr.querySelector('.lot-split'); if (sp) { const t = splitText(r); sp.textContent = t; sp.hidden = !t; }
       const cv = tr.querySelector('.conv-hint'); if (cv) { const c = convText(r); cv.textContent = c; cv.hidden = !c; }
     });
+    if (typeof syncScadenza === 'function') syncScadenza();   // la scadenza più breve dei lotti può cambiare → ricalcola il limite NBP
   }
   // Conversione peso↔volume (via densità) e gocce, mostrata dal vivo per i liquidi.
   // Convenzione Farmacopea: 1 ml ≈ 20 gocce (gtt). La densità è quella registrata sulla sostanza.
@@ -256,6 +258,7 @@
       data_preparazione: v('data_preparazione'), scadenza: v('scadenza'), validita_giorni: v('validita_giorni'),
       posologia: v('posologia'), modo_uso: v('modo_uso'), avvertenze: v('avvertenze'), conservazione: v('conservazione'),
       doping_manuale: $('doping_manuale') && $('doping_manuale').checked ? 1 : 0,
+      acquosa: $('acquosa') && $('acquosa').checked ? 1 : 0,
       paziente: v('paziente'), medico: v('medico'), ricetta: v('ricetta'), controllore: v('controllore'), note: v('note'),
       tariffa_modo: tariffaModo,
       tariffa_manuale: tariffaModo === 'manuale' ? manualDati() : null,
@@ -506,13 +509,51 @@
     $('lbl').parentElement.style.minHeight = (t.altezza_mm * mmToPx * scale + 56) + 'px';
   }
 
-  // ---------------------------------------------------------- scadenza da validità
+  // ---------------------------------------------------------- scadenza / validità (regola NBP)
+  function scadenzaMinimaComp() {
+    // giorni mancanti alla scadenza più breve tra i lotti dei componenti usati (null se ignota)
+    const d0 = $('data_preparazione').value; if (!d0) return null;
+    const base = new Date(d0 + 'T12:00:00');
+    let best = null;
+    rows.forEach((r) => {
+      if (!r.sostanza_id || r.qb) return;
+      const lots = (B.lotti[r.sostanza_id] || []);
+      let lot = r.lotto_id ? lots.find((l) => String(l.id) === String(r.lotto_id)) : null;
+      if (!lot) lot = lots.find((l) => l.scadenza);   // FIFO: primo lotto con scadenza (già ordinati)
+      if (lot && lot.scadenza) {
+        const g = Math.round((new Date(lot.scadenza + 'T12:00:00') - base) / 86400000);
+        if (g > 0 && (best === null || g < best)) best = g;
+      }
+    });
+    return best;
+  }
+  function maxValiditaNBP() {
+    // Manuale preparazioni galeniche cap.10: acquose 30 gg; solide/non acquose/alcol≥25% = 25% della
+    // scadenza più breve dei componenti, comunque ≤ 6 mesi (180 gg).
+    if ($('acquosa') && $('acquosa').checked) return 30;
+    const gmin = scadenzaMinimaComp();
+    if (gmin && gmin > 0) return Math.max(0, Math.min(Math.floor(gmin * 0.25), 180));
+    return 180;
+  }
   function syncScadenza() {
-    const g = +$('validita_giorni').value;
+    const dIn = $('validita_giorni');
     const d = $('data_preparazione').value;
+    const max = maxValiditaNBP();
+    let g = +dIn.value;
+    let limitata = false;
+    if (g && g > max) { g = max; dIn.value = max; limitata = true; }
+    if (!g && !dIn.value) g = max;                 // campo vuoto: propone il massimo consentito
     if (g && d && !scadenzaTouched) {
       const dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() + g);
       $('scadenza').value = dt.toISOString().slice(0, 10);
+    }
+    const w = $('validita-warn');
+    if (w) {
+      const acq = $('acquosa') && $('acquosa').checked;
+      if (limitata) w.textContent = `⚠ Validità limitata a ${max} giorni (regola NBP) · data limite ${$('scadenza').value || '—'}`;
+      else w.textContent = acq ? 'Formulazione acquosa: max 30 giorni (NBP)' : `Max ${max} giorni (NBP: 25% della scadenza più breve delle materie prime, ≤ 6 mesi)`;
+      w.style.color = limitata ? '#c0392b' : 'var(--muted)';
+      w.hidden = false;
     }
   }
 
@@ -523,7 +564,12 @@
     const u = f.unita === 'cps' || f.unita === 'n' ? f.unita : f.unita;
     $('unita').value = [...$('unita').options].some((o) => o.value === u) ? u : 'g';
     if (f.uso) $('uso').value = f.uso;
-    if (!validitaTouched && f.validita_giorni) { $('validita_giorni').value = f.validita_giorni; syncScadenza(); }
+    // default formulazione acquosa: forme liquide acquose → acquosa (30 gg); l'operatore la cambia se alcolica/non acquosa
+    if ($('acquosa') && !acquosaTouched) {
+      $('acquosa').checked = /liquid|soluzion|sciropp|lozion|collir|gocce|sospension|oftalmica liquida|sciacqu/i.test(f.nome) && !/alcol|tintura|estratto|olio|olii|oleos/i.test(f.nome);
+    }
+    if (!validitaTouched && f.validita_giorni) { $('validita_giorni').value = f.validita_giorni; }
+    syncScadenza();
     if (/colliro/i.test(f.nome)) toast('Le preparazioni oftalmiche richiedono allestimento sterile (NBP integrali).', 'err');
     applyObbligatorie();
     drawOps();
@@ -624,6 +670,7 @@
     if (I.forma_id) $('forma').value = I.forma_id;
     if (I.tipo) document.querySelector(`input[name=tipo][value=${I.tipo}]`).checked = true;
     if (I.scadenza) { $('scadenza').value = I.scadenza.slice(0, 10); scadenzaTouched = true; }
+    if ($('acquosa') && I.acquosa) { $('acquosa').checked = true; acquosaTouched = true; }
     if (I.validita_giorni) { $('validita_giorni').value = I.validita_giorni; validitaTouched = true; syncScadenza(); }
     suppManuali = I.supplementi_manuali || [];
     // costi extra «a scelta»: chip accanto ai supplementi, preselezionati quelli salvati nel prezzo
@@ -684,6 +731,7 @@
     $('forma').addEventListener('change', onForma);
     $('unita').addEventListener('change', () => { drawRows(); change(); });
     $('validita_giorni').addEventListener('input', () => { validitaTouched = true; scadenzaTouched = false; syncScadenza(); });
+    if ($('acquosa')) $('acquosa').addEventListener('change', () => { acquosaTouched = true; scadenzaTouched = false; syncScadenza(); });
     $('data_preparazione').addEventListener('change', syncScadenza);
     $('scadenza').addEventListener('input', () => { scadenzaTouched = true; });
     $('tpl').addEventListener('change', drawLabel);

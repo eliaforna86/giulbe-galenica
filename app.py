@@ -71,6 +71,60 @@ def _frasi_rapide(par: dict) -> list:
     return FRASI_RAPIDE_DEFAULT + [x for x in extra if x and x not in FRASI_RAPIDE_DEFAULT]
 
 
+def _scadenza_minima_componenti(conn, fid, dprep, componenti):
+    """Giorni mancanti alla scadenza più breve tra i lotti delle materie prime usate (None se ignota)."""
+    d0 = date.fromisoformat(dprep)
+    giorni = []
+    for c in componenti or []:
+        sid = parse_int(c.get("sostanza_id"))
+        if not sid:
+            continue
+        lot = parse_int(c.get("lotto_id"))
+        if lot:
+            row = conn.execute("SELECT scadenza FROM lotti WHERE id=? AND farmacia_id=?", (lot, fid)).fetchone()
+        else:
+            row = conn.execute("SELECT scadenza FROM lotti WHERE sostanza_id=? AND farmacia_id=? AND IFNULL(stato,'A')='A' "
+                               "AND scadenza IS NOT NULL ORDER BY scadenza LIMIT 1", (sid, fid)).fetchone()
+        if row and row["scadenza"]:
+            try:
+                g = (date.fromisoformat(row["scadenza"]) - d0).days
+                if g > 0:
+                    giorni.append(g)
+            except (TypeError, ValueError):
+                pass
+    return min(giorni) if giorni else None
+
+
+def _max_validita_nbp(dprep, componenti_o_giorni, acquosa, conn=None, fid=None):
+    """Massimo di validità (giorni) ammesso dalla regola NBP di stabilità (Manuale preparazioni
+    galeniche, cap. 10). Acquose: 30 giorni. Solide / non acquose / alcol ≥25%: 25% della scadenza
+    più breve dei componenti, comunque non oltre 6 mesi (180 giorni)."""
+    if acquosa:
+        return 30
+    if isinstance(componenti_o_giorni, int):
+        gmin = componenti_o_giorni
+    else:
+        gmin = _scadenza_minima_componenti(conn, fid, dprep, componenti_o_giorni) if conn is not None else None
+    if gmin and gmin > 0:
+        return max(0, min(int(gmin * 0.25), 180))
+    return 180
+
+
+def _cap_scadenza_nbp(conn, fid, dprep, scad, componenti, acquosa):
+    """Limita la data limite di utilizzazione alla regola NBP. Restituisce (scadenza_iso, limitata)."""
+    d0 = date.fromisoformat(dprep)
+    max_g = _max_validita_nbp(dprep, componenti, acquosa, conn=conn, fid=fid)
+    if scad:
+        try:
+            g_req = (date.fromisoformat(scad) - d0).days
+        except (TypeError, ValueError):
+            g_req = None
+        if g_req is not None and g_req > max_g:
+            return (d0 + timedelta(days=max_g)).isoformat(), True
+        return scad, False
+    return (d0 + timedelta(days=max_g)).isoformat(), False
+
+
 def catalogo_upsert(nome: str, prezzo_ufficiale: float | None = None, fonte: str = "community") -> None:
     """Fa crescere il catalogo nazionale GLOBALE: inserisce il NOME della sostanza se non presente.
 
@@ -1206,6 +1260,11 @@ def register(app: Flask) -> None:
         elif not scad and forma and forma.get("validita_giorni"):
             scad = (date.fromisoformat(dprep) + timedelta(days=int(forma["validita_giorni"]))).isoformat()
         conn = db.get_db()
+        # Regola NBP sulla stabilità (Manuale preparazioni galeniche, cap. 10): la data limite non può
+        # superare il 25% della scadenza più breve delle materie prime (max 6 mesi) per formulazioni
+        # solide / non acquose / alcol ≥25%; per le acquose il limite è 30 giorni.
+        scad, _validita_limitata = _cap_scadenza_nbp(conn, fid(), dprep, scad,
+                                                     payload.get("componenti"), bool(payload.get("acquosa")))
         # simulazione lavorazione: «Copia registro» tolta = bozza con numero provvisorio negativo (fuori registro)
         def _si(k):
             return payload.get(k, True) not in (False, 0, "0", "false", "no")
@@ -1218,8 +1277,8 @@ def register(app: Flask) -> None:
         cur = conn.execute(
             "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
             "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
-            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale, doping_manuale, n_confezioni) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale, doping_manuale, n_confezioni, acquosa) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
@@ -1228,7 +1287,8 @@ def register(app: Flask) -> None:
              payload.get("controllore"), payload.get("note"), "allestita" if registra else "bozza",
              1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0,
              max(0, parse_int(payload.get("tn_operazioni")) or 0), 1 if manuale else 0,
-             1 if payload.get("doping_manuale") else 0, max(1, parse_int(payload.get("n_confezioni")) or 1)))
+             1 if payload.get("doping_manuale") else 0, max(1, parse_int(payload.get("n_confezioni")) or 1),
+             1 if payload.get("acquosa") else 0))
         pid = cur.lastrowid
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
         try:
@@ -1294,19 +1354,23 @@ def register(app: Flask) -> None:
                  "componenti": [f"{c['nome']} {c['quantita']}" for c in comps_of(pid)]}
         conn = db.get_db()
         ripristina_scarichi(conn, pid)
+        # data limite con regola NBP (come nella creazione)
+        _dprep = parse_iso_date(payload.get("data_preparazione")) or p["data_preparazione"][:10]
+        scad, _ = _cap_scadenza_nbp(conn, fid(), _dprep, parse_iso_date(payload.get("scadenza")) or p["scadenza"],
+                                    payload.get("componenti"), bool(payload.get("acquosa")))
         conn.execute(
             "UPDATE preparazioni SET tipo=?, nome=?, forma_id=?, forma_nome=?, quantita=?, unita=?, paziente=?, medico=?, ricetta=?, "
             "posologia=?, modo_uso=?, avvertenze=?, conservazione=?, uso=?, data_preparazione=?, scadenza=?, prezzo_json=?, prezzo_totale=?, "
-            "supplementi_manuali=?, controllore=?, note=?, doping_manuale=?, n_confezioni=?, updated_at=? WHERE id=?",
+            "supplementi_manuali=?, controllore=?, note=?, doping_manuale=?, n_confezioni=?, acquosa=?, updated_at=? WHERE id=?",
             (payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else p["forma_nome"], parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
              payload.get("avvertenze"), payload.get("conservazione"), payload.get("uso") or "esterno",
              parse_iso_date(payload.get("data_preparazione")) or p["data_preparazione"][:10],
-             parse_iso_date(payload.get("scadenza")) or p["scadenza"],
+             scad or parse_iso_date(payload.get("scadenza")) or p["scadenza"],
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []),
              payload.get("controllore"), payload.get("note"), 1 if payload.get("doping_manuale") else 0,
-             max(1, parse_int(payload.get("n_confezioni")) or 1), db.now_iso(), pid))
+             max(1, parse_int(payload.get("n_confezioni")) or 1), 1 if payload.get("acquosa") else 0, db.now_iso(), pid))
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=p["stato"] != "annullata")
         conn.commit()
         p2 = get_prep(pid)

@@ -51,6 +51,8 @@ COLUMNS = [
     ("lavorazioni", "altri_controlli", "TEXT"),
     # Doping forzato manualmente dall'operatore (anche se nessuna sostanza risulta dopante).
     ("preparazioni", "doping_manuale", "INTEGER NOT NULL DEFAULT 0"),
+    # formulazione acquosa (1) o solida/non acquosa/alcol≥25% (0): decide il limite di validità NBP
+    ("preparazioni", "acquosa", "INTEGER NOT NULL DEFAULT 0"),
     # NB: le colonne forme.operazioni_incluse / operazioni_obblig sono definite in
     # schema_magazzino.COLUMNS, così esistono prima del backfill del magazzino che le popola.
 ]
