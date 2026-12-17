@@ -206,6 +206,9 @@ OPERAZIONI_STD = [
     ("S0034", "Prelievo"), ("S0035", "Imbibizione"), ("S0036", "Sospensione"),
     ("S0037", "Decarbossilazione"), ("S0038", "Sonicazione"), ("S0039", "Corrente di azoto"),
     ("S0040", "Blisteratura"),
+    # Confezionamento — operazioni facoltative scelte dall'operatore (non obbligatorie per forma):
+    # se selezionate oltre quelle incluse incidono sull'onorario (TN2017: 2,30 € l'una ×1,40).
+    ("S0041", "Riempimento capsule (confezionamento)"), ("S0042", "Imbustamento (confezionamento)"),
 ]
 
 MEDICI_DEMO = [("Dott. L. B. (esempio)", "Dermatologia", "", ""), ("Dott.ssa A. M. (esempio)", "Medicina generale", "", "")]
