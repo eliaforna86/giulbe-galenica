@@ -317,16 +317,20 @@ def _obbligatorie_default(nome_forma: str) -> str:
 
 
 def normalizza_unita_forme(conn, farmacia_id: int | None = None) -> None:
-    """Rende generica l'unità "pz" (pezzi) per tutte le forme contabili (capsule, compresse,
-    cartine, ovuli, pillole…), al posto di etichette specifiche come 'cps'/'n'/'u'. Idempotente."""
-    where = "WHERE unita IN ('cps','n','u','cpr','pil','ovuli','supp')"
-    args: tuple = ()
-    if farmacia_id:
-        where += " AND farmacia_id=?"
-        args = (farmacia_id,)
-    conn.execute(f"UPDATE forme SET unita='pz' {where}", args)
-    # Stessa cosa per i preparati già salvati, così aprendoli il menù mostra 'pz' (non perde il valore).
-    conn.execute(f"UPDATE preparazioni SET unita='pz' {where}", args)
+    """Ripristina l'unità di misura standard di ciascuna forma dalla tabella di riferimento
+    (FORME_DEMO), per codice: così Capsule torna a 'cps', Ovuli/Supposte a 'n', creme a 'g', ecc.,
+    in modo uguale su tutte le farmacie. L'operatore resta libero di scegliere qualunque unità
+    nella singola preparazione (il menù le offre tutte); qui si fissa solo il default della forma.
+    Non tocca i preparati già salvati né le forme personalizzate (codice non standard). Idempotente."""
+    import db as _db
+    # unità specifiche al posto della generica 'n' del seed, così il default è parlante
+    _override = {"CRT": "cartine", "SUP": "supp", "OVU": "ovuli"}
+    std = {f[0]: _override.get(f[0], f[2]) for f in _db.FORME_DEMO}   # codice -> unità standard
+    args_f = (farmacia_id,) if farmacia_id else ()
+    where_f = " AND farmacia_id=?" if farmacia_id else ""
+    for codice, unita in std.items():
+        conn.execute(f"UPDATE forme SET unita=? WHERE codice=? AND IFNULL(unita,'')<>?{where_f}",
+                     (unita, codice, unita, *args_f))
 
 
 def set_obbligatorie_default(conn, farmacia_id: int | None = None) -> None:

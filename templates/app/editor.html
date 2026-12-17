@@ -31,7 +31,7 @@
         <label class="f span2">Nome<input class="in" id="nome" placeholder="es. Unguento salicilico 5%" autocomplete="off"></label>
         <label class="f span2">Forma farmaceutica<select class="in" id="forma"></select></label>
         <label class="f">Quantità totale<input class="in num" id="quantita" inputmode="decimal" placeholder="100"></label>
-        <label class="f">Unità<select class="in" id="unita"><option>g</option><option>ml</option><option>pz</option></select></label>
+        <label class="f">Unità<select class="in" id="unita"><option>g</option><option>mg</option><option>ml</option><option>l</option><option>gtt</option><option>pz</option><option>cps</option><option>cpr</option><option>ovuli</option><option>supp</option><option>cartine</option><option>n</option><option>UI</option></select></label>
         <label class="f">Via<select class="in" id="uso">{% for k,v in USO_TXT.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
         <label class="f">Data preparazione<input class="in" type="date" id="data_preparazione"></label>
       </div>

@@ -67,7 +67,7 @@ def _tn_unita(prep: dict, forma: dict, totale_q: float):
         # Se la quantità totale è espressa in un'unità di conteggio (pz, cps, n, u...), è già il
         # numero di pezzi; altrimenti (es. grammi) non è deducibile e serve tn_unita.
         u = (prep.get("unita") or "").lower()
-        if u in ("pz", "pezzi", "cps", "cpr", "n", "u", "ovuli", "supp", "pil"):
+        if u in ("pz", "pezzi", "cps", "cpr", "n", "u", "ovuli", "supp", "pil", "cartine", "cartina", "supposte"):
             return totale_q or None
         return None
     return totale_q or None
