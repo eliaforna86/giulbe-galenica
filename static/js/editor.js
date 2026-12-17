@@ -430,15 +430,20 @@
     const f = B.forme.find((x) => String(x.id) === $('forma').value);
     return (f && f.operazioni_consig ? String(f.operazioni_consig).split(',') : []).map((s) => s.trim()).filter(Boolean);
   }
-  function applyObbligatorie() {
-    // preseleziona le operazioni obbligatorie della forma scelta (senza togliere le altre)
-    const req = obbligCodes(); let added = false;
-    M.operazioni.forEach((o) => { if (o.codice && req.includes(o.codice) && !ops.includes(o.id)) { ops.push(o.id); added = true; } });
-    return added;
-  }
   function drawOps() {
+    // come Magistra: NON preseleziona nulla. Mette le obbligatorie (asterisco) per prime, poi le
+    // consigliate, poi le altre; l'operatore resta libero di scegliere. Colore solo sul bordo.
     const req = obbligCodes(), cons = consigCodes();
-    $('ops').innerHTML = M.operazioni.map((o) => {
+    const rank = (o) => {
+      if (o.codice && req.includes(o.codice)) return [0, req.indexOf(o.codice)];
+      if (o.codice && cons.includes(o.codice)) return [1, cons.indexOf(o.codice)];
+      return [2, 0];
+    };
+    const ordinate = M.operazioni.map((o, i) => ({ o, i })).sort((a, b) => {
+      const ra = rank(a.o), rb = rank(b.o);
+      return ra[0] - rb[0] || ra[1] - rb[1] || a.i - b.i;
+    }).map((x) => x.o);
+    $('ops').innerHTML = ordinate.map((o) => {
       const isReq = o.codice && req.includes(o.codice);
       const isCons = !isReq && o.codice && cons.includes(o.codice);
       const cls = isReq ? ' req' : isCons ? ' cons' : '';
@@ -571,8 +576,7 @@
     if (!validitaTouched && f.validita_giorni) { $('validita_giorni').value = f.validita_giorni; }
     syncScadenza();
     if (/colliro/i.test(f.nome)) toast('Le preparazioni oftalmiche richiedono allestimento sterile (NBP integrali).', 'err');
-    applyObbligatorie();
-    drawOps();
+    drawOps();   // non preseleziona nulla: solo riordino (obbligatorie prima) e asterischi
     change();
   }
 
