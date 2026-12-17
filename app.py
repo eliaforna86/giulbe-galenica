@@ -475,6 +475,9 @@ def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) ->
     bozza = fl.get("stato") == "bozza"
     scarico_cont = bool(scarico and not bozza and fl.get("scarico_contenitori", 1) != 0)
     scarico = bool(scarico and not bozza and fl.get("scarico_magazzino", 1) != 0)
+    # Multi-confezione: formula e quantità sono "per confezione"; lo scarico fisico dal magazzino
+    # è però per l'intero lotto, quindi × N confezioni.
+    n_conf = max(1, parse_int(payload.get("n_confezioni")) or 1)
     conn.execute("DELETE FROM componenti WHERE preparazione_id=?", (pid,))
     for i, c in enumerate(payload.get("componenti", [])):
         nome = (c.get("nome") or "").strip()
@@ -498,7 +501,7 @@ def salva_componenti(conn, pid: int, payload: dict, idx: dict, scarico: bool) ->
         scarichi, lotti_txt, avv = [], (c.get("lotto") or ""), None
         lotto_scelto = parse_int(c.get("lotto_id")) if c.get("lotto_id") else None
         if scarico and s and q_pesata:
-            scarichi, auto_txt, avv = scarica_lotti(conn, s, q_pesata, c.get("unita") or "g", parse_float(payload.get("quantita"), 0),
+            scarichi, auto_txt, avv = scarica_lotti(conn, s, q_pesata * n_conf, c.get("unita") or "g", parse_float(payload.get("quantita"), 0),
                                                     payload.get("unita") or "g", lotto_scelto=lotto_scelto)
             lotti_txt = lotti_txt or auto_txt
         if avv:
@@ -1076,7 +1079,7 @@ def register(app: Flask) -> None:
     @app.get("/api/bootstrap")
     @login_required
     def api_bootstrap():
-        sost = [dict(r) for r in db.q("SELECT id, nome, cas, prezzo_grammo, unita, pericolosa, stupefacente, dopante, ruolo_tipico "
+        sost = [dict(r) for r in db.q("SELECT id, nome, cas, prezzo_grammo, unita, densita, pericolosa, stupefacente, dopante, ruolo_tipico "
                                        "FROM sostanze WHERE farmacia_id=? AND attiva=1 ORDER BY nome", (fid(),))]
         giac = {r["sostanza_id"]: r["g"] for r in db.q(
             "SELECT sostanza_id, SUM(quantita_residua) g FROM lotti WHERE farmacia_id=? AND COALESCE(stato,'A')='A' AND (scadenza IS NULL OR scadenza>=date('now')) "
@@ -1193,8 +1196,8 @@ def register(app: Flask) -> None:
         cur = conn.execute(
             "INSERT INTO preparazioni (farmacia_id, numero, anno, tipo, nome, forma_id, forma_nome, quantita, unita, paziente, medico, ricetta, "
             "posologia, modo_uso, avvertenze, conservazione, uso, data_preparazione, scadenza, prezzo_json, prezzo_totale, supplementi_manuali, "
-            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale, doping_manuale) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "operatore_id, controllore, note, stato, scarico_magazzino, scarico_contenitori, tn_operazioni, tariffa_manuale, doping_manuale, n_confezioni) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (fid(), numero, anno, payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else payload.get("forma_nome"), parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
@@ -1203,7 +1206,7 @@ def register(app: Flask) -> None:
              payload.get("controllore"), payload.get("note"), "allestita" if registra else "bozza",
              1 if _si("scarica_magazzino") else 0, 1 if _si("scarica_contenitori") else 0,
              max(0, parse_int(payload.get("tn_operazioni")) or 0), 1 if manuale else 0,
-             1 if payload.get("doping_manuale") else 0))
+             1 if payload.get("doping_manuale") else 0, max(1, parse_int(payload.get("n_confezioni")) or 1)))
         pid = cur.lastrowid
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=True)
         try:
@@ -1272,7 +1275,7 @@ def register(app: Flask) -> None:
         conn.execute(
             "UPDATE preparazioni SET tipo=?, nome=?, forma_id=?, forma_nome=?, quantita=?, unita=?, paziente=?, medico=?, ricetta=?, "
             "posologia=?, modo_uso=?, avvertenze=?, conservazione=?, uso=?, data_preparazione=?, scadenza=?, prezzo_json=?, prezzo_totale=?, "
-            "supplementi_manuali=?, controllore=?, note=?, doping_manuale=?, updated_at=? WHERE id=?",
+            "supplementi_manuali=?, controllore=?, note=?, doping_manuale=?, n_confezioni=?, updated_at=? WHERE id=?",
             (payload.get("tipo", "magistrale"), payload["nome"].strip(), forma["id"] if forma else None,
              forma["nome"] if forma else p["forma_nome"], parse_float(payload.get("quantita")), payload.get("unita"),
              payload.get("paziente"), payload.get("medico"), payload.get("ricetta"), payload.get("posologia"), payload.get("modo_uso"),
@@ -1280,7 +1283,8 @@ def register(app: Flask) -> None:
              parse_iso_date(payload.get("data_preparazione")) or p["data_preparazione"][:10],
              parse_iso_date(payload.get("scadenza")) or p["scadenza"],
              json.dumps(res.to_dict()), res.totale, json.dumps(payload.get("supplementi_manuali") or []),
-             payload.get("controllore"), payload.get("note"), 1 if payload.get("doping_manuale") else 0, db.now_iso(), pid))
+             payload.get("controllore"), payload.get("note"), 1 if payload.get("doping_manuale") else 0,
+             max(1, parse_int(payload.get("n_confezioni")) or 1), db.now_iso(), pid))
         avvisi = salva_componenti(conn, pid, payload, sostanze_index(), scarico=p["stato"] != "annullata")
         conn.commit()
         p2 = get_prep(pid)
@@ -1444,10 +1448,14 @@ def register(app: Flask) -> None:
         if not nome:
             flash("Il nome è obbligatorio.", "errore")
             return None
+        import schema_avvisi_stampa as _SA
+        cat_av = (f.get("avvertenza_cat") or "").strip()
+        if cat_av not in _SA.AVVERTENZE_TAB19:
+            cat_av = ""   # categoria non valida → nessuna avvertenza per categoria
         vals = (nome, f.get("cas") or None, parse_float(f.get("prezzo_grammo"), 0), f.get("unita") if f.get("unita") in ("g", "ml") else "g",
                 parse_float(f.get("densita"), 1) or 1, 1 if f.get("pericolosa") else 0, f.get("stupefacente") or None,
                 1 if f.get("dopante") else 0, parse_float(f.get("scorta_minima"), 0), f.get("ruolo_tipico") or "attivo",
-                f.get("note") or None)
+                f.get("note") or None, cat_av)
         if sid and g.user["ruolo"] != "titolare":
             # la lista dopanti (che blocca la stampa senza frase doping) la gestisce solo il titolare (Avvisi):
             # gli altri ruoli possono segnare una sostanza come dopante, non togliere il segno
@@ -1457,12 +1465,12 @@ def register(app: Flask) -> None:
                 flash("Solo il titolare può togliere una sostanza dalla lista dei dopanti.", "errore")
         if sid:
             db.ex("UPDATE sostanze SET nome=?, cas=?, prezzo_grammo=?, unita=?, densita=?, pericolosa=?, stupefacente=?, dopante=?, "
-                  "scorta_minima=?, ruolo_tipico=?, note=?, fonte='manuale', updated_at=? WHERE id=? AND farmacia_id=?",
+                  "scorta_minima=?, ruolo_tipico=?, note=?, avvertenza_cat=?, fonte='manuale', updated_at=? WHERE id=? AND farmacia_id=?",
                   vals + (db.now_iso(), sid, fid()))
             db.audit(fid(), g.user["id"], "sostanza modificata", "sostanza", sid, {"nome": nome, "prezzo": vals[2]})
             return sid
         sid = db.ex("INSERT INTO sostanze (nome, cas, prezzo_grammo, unita, densita, pericolosa, stupefacente, dopante, scorta_minima, "
-                    "ruolo_tipico, note, fonte, farmacia_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'manuale',?)", vals + (fid(),))
+                    "ruolo_tipico, note, avvertenza_cat, fonte, farmacia_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'manuale',?)", vals + (fid(),))
         # nuova sostanza manuale: il suo nome entra nel catalogo nazionale (community, senza prezzo privato).
         # Prima dell'audit, così il commit dell'audit rende persistente anche l'upsert del catalogo.
         catalogo_upsert(nome, fonte="community")
@@ -1477,7 +1485,9 @@ def register(app: Flask) -> None:
             if sid:
                 flash("Sostanza aggiunta.", "ok")
                 return redirect(url_for("sostanza", sid=sid))
-        return render_template("app/sostanza.html", s=None, lotti=[], movimenti=[])
+        import schema_avvisi_stampa as _SA
+        cat_av = [(k, v[0]) for k, v in _SA.AVVERTENZE_TAB19.items()]
+        return render_template("app/sostanza.html", s=None, lotti=[], movimenti=[], cat_avvertenze=cat_av)
 
     @app.route("/app/sostanze/<int:sid>", methods=["GET", "POST"])
     @login_required
@@ -1493,7 +1503,9 @@ def register(app: Flask) -> None:
         movimenti = db.q("SELECT c.*, p.numero, p.anno, p.nome pnome, p.data_preparazione, p.id pid FROM componenti c "
                          "JOIN preparazioni p ON p.id=c.preparazione_id WHERE c.sostanza_id=? AND p.farmacia_id=? "
                          "ORDER BY p.data_preparazione DESC LIMIT 30", (sid, fid()))
-        return render_template("app/sostanza.html", s=s, lotti=lotti, movimenti=movimenti)
+        import schema_avvisi_stampa as _SA
+        cat_av = [(k, v[0]) for k, v in _SA.AVVERTENZE_TAB19.items()]
+        return render_template("app/sostanza.html", s=s, lotti=lotti, movimenti=movimenti, cat_avvertenze=cat_av)
 
     @app.post("/app/sostanze/<int:sid>/lotti")
     @login_required

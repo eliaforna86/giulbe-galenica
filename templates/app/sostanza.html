@@ -22,6 +22,7 @@
         <label class="f">Densità (g/ml) <span class="hint">per convertire g ↔ ml</span><input class="in num" name="densita" value="{{ s.densita|numin if s else '1' }}"></label>
         <label class="f">Giacenza minima<input class="in num" name="scorta_minima" value="{{ s.scorta_minima|numin if s else '' }}"></label>
         <label class="f span2">Tabella stupefacenti <span class="hint">vuoto se non applicabile</span><input class="in" name="stupefacente" value="{{ s.stupefacente or '' if s else '' }}"></label>
+        <label class="f span2">Avvertenza obbligatoria (Tab. 1.9 FU) <span class="hint">stampa la frase in etichetta · usa per es. i lassativi non riconosciuti dal nome</span><select class="in" name="avvertenza_cat"><option value="">— nessuna —</option>{% for k, lab in cat_avvertenze %}<option value="{{ k }}" {{ 'selected' if s and s.avvertenza_cat == k }}>{{ lab }}</option>{% endfor %}</select></label>
         <div class="spanall row" style="gap:22px"><label class="check"><input type="checkbox" name="pericolosa" {{ 'checked' if s and s.pericolosa }}> Pericolosa / tossica (applica supplemento)</label><label class="check"><input type="checkbox" name="dopante" {{ 'checked' if s and s.dopante }}> Sostanza dopante</label></div>
       </div>
       <div class="card-h" style="border-top:1px solid var(--line)"><h3>Prezzi di costo da listino commerciale</h3><span class="r hint">informativi · per taglio di acquisto</span></div>

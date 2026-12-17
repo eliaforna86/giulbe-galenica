@@ -209,8 +209,10 @@ def salva_extra(conn, pid: int, payload: dict, scarico: bool) -> list[str]:
         args.append(json.dumps([o["id"] for o in ops]))
     conn.execute(f"UPDATE preparazioni SET {', '.join(sets)} WHERE id=?", args + [pid])
     if scarico and cont:
+        # multi-confezione: la quantità dei contenitori è "per confezione" → scarico fisico × N confezioni
+        n_conf = min(max(_i(payload.get("n_confezioni"), 1) or 1, 1), 1000)
         for c in cont:
-            avv = _scarica_contenitore(conn, farmacia_id, pid, c["id"], c["quantita"])
+            avv = _scarica_contenitore(conn, farmacia_id, pid, c["id"], c["quantita"] * n_conf)
             if avv:
                 avvisi.append(avv)
     return avvisi

@@ -59,23 +59,46 @@
     const s = B.sostanze.find((x) => x.id === r.sostanza_id); if (!s) return '';
     const su = s.unita || 'g';
     if ((r.unita || 'g') !== su) return '';
-    const q = +String(r.quantita).replace(',', '.'); if (!q || q <= 0) return '';
+    const q0 = +String(r.quantita).replace(',', '.'); if (!q0 || q0 <= 0) return '';
+    const nc = +$('n_confezioni').value || 1;     // consumo reale = quantità per confezione × N confezioni
+    const q = q0 * nc;
     const disp = +s.giacenza || 0;
-    if (q > disp + 1e-9) return `Giacenza insufficiente: disponibili ${num(disp)} ${su}`;
+    if (q > disp + 1e-9) return `Giacenza insufficiente: servono ${num(q)} ${su}${nc > 1 ? ` (${num(q0)} × ${nc} conf.)` : ''}, disponibili ${num(disp)} ${su}`;
     return '';
   }
   function updateGiacAll() {
     [...document.querySelectorAll('#comps tr')].forEach((tr) => {
       const r = rows[+tr.dataset.i]; if (!r) return;
-      const el = tr.querySelector('.giac-warn'); if (!el) return;
-      const t = giacText(r); el.textContent = t; el.hidden = !t;
+      const el = tr.querySelector('.giac-warn'); if (el) { const t = giacText(r); el.textContent = t; el.hidden = !t; }
+      const cv = tr.querySelector('.conv-hint'); if (cv) { const c = convText(r); cv.textContent = c; cv.hidden = !c; }
     });
+  }
+  // Conversione peso↔volume (via densità) e gocce, mostrata dal vivo per i liquidi.
+  // Convenzione Farmacopea: 1 ml ≈ 20 gocce (gtt). La densità è quella registrata sulla sostanza.
+  const GTT_PER_ML = 20;
+  function convText(r) {
+    if (!r.sostanza_id || r.qb) return '';
+    const s = B.sostanze.find((x) => x.id === r.sostanza_id); if (!s) return '';
+    const dens = +s.densita || 0; if (!dens || dens <= 0) return '';
+    const q = +String(r.quantita).replace(',', '.'); if (!q || q <= 0) return '';
+    const u = r.unita || 'g';
+    const toG = { g: 1, mg: 0.001, mcg: 0.000001, kg: 1000 };
+    let ml = null, g = null;
+    if (u in toG) { g = q * toG[u]; ml = g / dens; }
+    else if (u === 'ml') { ml = q; g = q * dens; }
+    else if (u === 'l') { ml = q * 1000; g = ml * dens; }
+    else return '';
+    if (ml === null) return '';
+    const gtt = ml * GTT_PER_ML;
+    // Mostro l'equivalente nell'altra unità + le gocce (densità ≠ 1 è il caso utile).
+    const alt = (u in toG) ? `≈ ${num(ml)} ml` : `≈ ${num(g)} g`;
+    return `${alt} · ≈ ${Math.round(gtt)} gtt (dens. ${num(dens)})`;
   }
   function drawRows() {
     const tb = $('comps');
     tb.innerHTML = rows.map((r, i) => `
       <tr class="comp-row" data-i="${i}">
-        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}<div class="giac-warn" hidden></div></td>
+        <td class="ac"><input class="in c-nome" value="${esc(r.nome)}" placeholder="Sostanza" autocomplete="off" aria-label="Sostanza ${i + 1}"><div class="ac-list" hidden></div>${lotSelect(r)}<div class="giac-warn" hidden></div><div class="conv-hint" hidden></div></td>
         <td><input class="in num c-q" value="${r.qb ? '' : esc(r.quantita === null ? '' : String(r.quantita).replace('.', ','))}" ${r.qb ? 'disabled placeholder="q.b."' : 'placeholder="0"'} inputmode="decimal" aria-label="Quantità"></td>
         <td><select class="in c-u" aria-label="Unità">${UNITS.map((u) => `<option ${u === r.unita ? 'selected' : ''}>${u}</option>`).join('')}</select></td>
         <td><input class="in num c-p" value="${esc(String(r.perdita || '').replace('.', ','))}" placeholder="0" inputmode="decimal" aria-label="Perdita % ${i + 1}" title="Eccesso di lavorazione: si pesa teorica × (1 + perdita%)"></td>
@@ -197,7 +220,7 @@
       componenti: rows.filter((r) => r.nome.trim()).map((r) => ({ ...r, nome: r.nome.trim() })),
       supplementi_manuali: suppManuali, costi_extra: costiExtra.slice(), template_id: v('tpl') || null,
       paziente_id: pazienteId, medico_id: medicoId, data_ricetta: v('data_ricetta'), data_consegna: v('data_consegna'),
-      n_confezioni: v('n_confezioni') || 1, q_confezione: v('q_confezione').replace(',', '.'),
+      n_confezioni: v('n_confezioni') || 1,
       tn_operazioni: ($('tn_operazioni') ? $('tn_operazioni').value.trim() : ''),
       contenitori: conts.filter((c) => c.contenitore_id && +c.quantita > 0).map((c) => ({ contenitore_id: +c.contenitore_id, quantita: +c.quantita })),
       operazioni: ops.slice(),
@@ -333,7 +356,7 @@
   function suggerisciContenitore() {
     // proposta in base a forma e quantità per confezione (vasetto/flacone della capacità giusta)
     const f = B.forme.find((x) => String(x.id) === $('forma').value);
-    const q = +($('q_confezione').value || $('quantita').value || '0').replace(',', '.');
+    const q = +($('quantita').value || '0').replace(',', '.');
     const tipi = !f ? [] : /capsul/i.test(f.nome) ? ['barattolo'] : /lozione|soluzione|sospensione|sciroppo|colliro/i.test(f.nome) ? ['flacone'] : ['vasetto', 'tubetto'];
     const cand = M.contenitori.filter((c) => tipi.includes(c.tipo) && (!q || !c.capacita || c.capacita >= q)).sort((a, b) => (a.capacita || 0) - (b.capacita || 0));
     return cand[0] || M.contenitori[0];
@@ -356,12 +379,6 @@
     }).join('')
       || '<span class="muted" style="font-size:13px">Nessuna operazione configurata (Contenitori e lavorazioni).</span>';
   }
-  function syncMultiflacone() {
-    if (!$('multiflacone').checked) return;
-    const n = +$('n_confezioni').value || 1; const q = +($('q_confezione').value || '').replace(',', '.');
-    if (q > 0) { $('quantita').value = num(n * q).replace(/\./g, ''); drawRows(); }
-  }
-
   // ---------------------------------------------------------- paziente / medico da anagrafica
   function anagAc(inputId, listId, elenco, onPick, sub) {
     const inp = $(inputId), list = $(listId);
@@ -557,7 +574,6 @@
     if (I.n_confezioni) $('n_confezioni').value = I.n_confezioni;
     if ($('tn_operazioni') && +I.tn_operazioni > 0) $('tn_operazioni').value = I.tn_operazioni;
     if ($('doping_manuale') && +I.doping_manuale) $('doping_manuale').checked = true;
-    if (I.q_confezione) { $('q_confezione').value = String(I.q_confezione).replace('.', ','); }
     ['data_ricetta', 'data_consegna'].forEach((k) => { if (I[k]) $(k).value = String(I[k]).slice(0, 10); });
     conts = pj(I.contenitori_json, []).filter((c) => M.contenitori.some((x) => x.id === +c.contenitore_id));
     ops = pj(I.operazioni_json, []).map(Number).filter((id) => M.operazioni.some((o) => o.id === id));
@@ -569,7 +585,7 @@
     if (pazienteId) avvisoPaziente(M.pazienti.find((x) => x.id === pazienteId));
     $('add-cont').addEventListener('click', () => {
       const sug = suggerisciContenitore();
-      conts.push({ contenitore_id: sug ? sug.id : '', quantita: +$('n_confezioni').value || 1 }); drawConts(); change();
+      conts.push({ contenitore_id: sug ? sug.id : '', quantita: 1 }); drawConts(); change();
     });
     $('conts').addEventListener('change', (e) => { const row = e.target.closest('.cont-row'); if (!row) return; const c = conts[+row.dataset.i];
       if (e.target.classList.contains('ct-id')) c.contenitore_id = e.target.value; });
@@ -578,14 +594,8 @@
     $('conts').addEventListener('click', (e) => { const d = e.target.closest('.ct-del'); if (!d) return; conts.splice(+d.closest('.cont-row').dataset.i, 1); drawConts(); change(); });
     $('ops').addEventListener('click', (e) => { const c = e.target.closest('.chip[data-op]'); if (!c) return; const id = +c.dataset.op;
       ops = ops.includes(id) ? ops.filter((x) => x !== id) : [...ops, id]; c.classList.toggle('on'); c.setAttribute('aria-pressed', ops.includes(id)); change(); });
-    let nPrec = +$('n_confezioni').value || 1;
-    $('n_confezioni').addEventListener('input', () => {
-      const n = +$('n_confezioni').value || 1;
-      conts.forEach((c) => { if (+c.quantita === nPrec) c.quantita = n; }); nPrec = n; drawConts(); syncMultiflacone();
-    });
-    $('q_confezione').addEventListener('input', syncMultiflacone);
-    $('multiflacone').addEventListener('change', syncMultiflacone);
-    if (I.q_confezione && I.n_confezioni > 1) $('multiflacone').checked = true;
+    // Multi-confezione: quantità e formula sono "per confezione"; N. confezioni moltiplica tutto ×N.
+    $('n_confezioni').addEventListener('input', () => { updateGiacAll(); change(); });
 
     const ed = $('editor');
     ed.addEventListener('input', (e) => { if (!e.target.closest('#comps')) change(); });

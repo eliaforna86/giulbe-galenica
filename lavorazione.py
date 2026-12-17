@@ -220,14 +220,15 @@ def dati_foglio(h, p: dict) -> dict:
     if not operazioni:
         operazioni = [o.get("nome") for o in (prezzo.get("operazioni_dettaglio") or []) if isinstance(o, dict) and o.get("nome")]
     n_conf = int(p.get("n_confezioni") or 1) or 1
-    q_conf = p.get("q_confezione") or (tot_q / n_conf if tot_q else None)
-    # quantità per confezione in g (con ≈ ml) come nel foglio di Magistra
-    q_conf_g = (peso_g / n_conf) if peso_g else None
+    # Multi-confezione: quantità e formula sono riferite a UNA confezione; il totale è × N confezioni.
+    q_conf = tot_q or None                 # quantità per confezione (come inserita)
+    q_conf_g = peso_g or None              # peso per confezione
     q_conf_ml = None
     if unita_tot == "ml" and q_conf:
         q_conf_ml = q_conf
     elif vol_ok and vol_ml and abs(vol_ml - peso_g) > 1e-6:
-        q_conf_ml = vol_ml / n_conf
+        q_conf_ml = vol_ml                 # volume per confezione
+    peso_tot = (peso_g * n_conf) if peso_g else None   # peso totale del lotto (tutte le confezioni)
     operatore = conn.execute("SELECT nome, sigla, iniziali FROM utenti WHERE id=? AND farmacia_id=?",
                              (p.get("operatore_id"), fid_)).fetchone() if p.get("operatore_id") else None
     lav = conn.execute("SELECT * FROM lavorazioni WHERE preparazione_id=? AND farmacia_id=?", (p["id"], fid_)).fetchone()
@@ -243,7 +244,7 @@ def dati_foglio(h, p: dict) -> dict:
         "cfg": impostazioni(fid_, conn), "lav": lav or {}, "righe": righe, "contenitori": contenitori, "operazioni": operazioni,
         "avvertenze_auto": avvertenze_auto,
         "prezzo": prezzo, "n_conf": n_conf, "q_conf": q_conf, "q_conf_g": q_conf_g, "q_conf_ml": q_conf_ml,
-        "peso_g": peso_g if peso_g else None, "operatore": operatore,
+        "peso_g": peso_g if peso_g else None, "peso_tot": peso_tot, "operatore": operatore,
         "sigla": (operatore.get("sigla") or operatore.get("iniziali") or "") if operatore else "",
         "codice": p.get("codice_formula") or f"{p['id']:06d}",
         "tariffazione": prezzo.get("tariffazione") or ("Magistrale" if p.get("tipo") == "magistrale" else "Officinale")

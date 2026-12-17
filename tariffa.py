@@ -334,9 +334,8 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
             r.righe.append(Riga("Costo di preparazione (TN2017)", dett_b + f" ×1,40", round(onor, 2), "onorario"))
         rec = _f(forma.get("recipiente"))
         if rec and not contenitori:
-            r.recipiente = rec * n_conf
-            r.righe.append(Riga("Recipiente", "Contenitore e chiusura" + (f" × {n_conf} confezioni" if n_conf > 1 else ""),
-                                round(rec * n_conf, 2), "recipiente"))
+            r.recipiente = rec
+            r.righe.append(Riga("Recipiente", "Contenitore e chiusura", round(rec, 2), "recipiente"))
     elif forma:
         base = _f(forma.get("onorario_base"))
         qb = _f(forma.get("quantita_base"))
@@ -353,9 +352,8 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         r.righe.append(Riga("Onorario professionale", dettaglio, round(onor, 2), "onorario"))
         rec = _f(forma.get("recipiente"))
         if rec and not contenitori:
-            r.recipiente = rec * n_conf
-            r.righe.append(Riga("Recipiente", "Contenitore e chiusura" + (f" × {n_conf} confezioni" if n_conf > 1 else ""),
-                                round(rec * n_conf, 2), "recipiente"))
+            r.recipiente = rec
+            r.righe.append(Riga("Recipiente", "Contenitore e chiusura", round(rec, 2), "recipiente"))
     else:
         r.avvisi.append("Forma farmaceutica non selezionata: onorario non calcolato")
 
@@ -421,6 +419,23 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
         _esempio(r, ce, "extra", ce.get("descrizione") or "Altro costo")
         r.costi_extra.append({"id": ce.get("id"), "descrizione": ce.get("descrizione"), "importo": round(imp, 2), "modalita": mod})
         r.righe.append(Riga("Altri costi", ce.get("descrizione") or "", round(imp, 2), "extra"))
+
+    # Multi-confezione: tutto il calcolo sopra è riferito a UNA confezione (quantità e formula
+    # inserite sono "per confezione"). Con N confezioni ogni voce — materie, onorario, operazioni,
+    # supplementi, recipiente, altri costi — si moltiplica per N (prezzo di una confezione × N).
+    if n_conf > 1:
+        for _a in ("materie", "onorario", "operazioni", "supplementi", "recipiente", "extra"):
+            setattr(r, _a, getattr(r, _a) * n_conf)
+        for _rg in r.righe:
+            _rg.importo = round(_rg.importo * n_conf, 4)
+            if n_conf > 1 and "× " not in _rg.dettaglio:
+                _rg.dettaglio = (_rg.dettaglio + f"  × {n_conf} conf.").strip()
+        for _c in r.componenti:
+            if _c.get("costo"):
+                _c["costo"] = round(_c["costo"] * n_conf, 4)
+        for _ct in r.contenitori:
+            if _ct.get("importo"):
+                _ct["importo"] = round(_ct["importo"] * n_conf, 4)
 
     lordo = r.materie + r.onorario + r.operazioni + r.supplementi + r.recipiente + r.extra
     iva_pct = _f(parametri.get("iva"), 10)

@@ -249,7 +249,8 @@ def test_tariffa_retrocompatibile():
     assert r0.recipiente == 1.1 and r0.operazioni == 0 and r0.totale == round(2 + 9 + 1.1, 2)
     r1 = tariffa.calcola({"quantita": 100, "unita": "g", "n_confezioni": 3}, [{"nome": "X", "quantita": 2, "unita": "g", "perdita": 50}],
                          s, forma, [], par, contenitori=None, operazioni=[{"nome": "Sterilizzazione", "onorario": 3}])
-    assert r1.recipiente == 3.3 and r1.materie == 3.0 and r1.operazioni == 3 and r1.totale == round(3 + 9 + 3 + 3.3, 2)
+    # Multi-confezione (modello "per confezione × N"): con 3 confezioni tutto si moltiplica ×3.
+    assert r1.recipiente == 3.3 and r1.materie == 9.0 and r1.operazioni == 9 and r1.totale == round(9 + 27 + 9 + 3.3, 2)
     r2 = tariffa.calcola({"quantita": 100, "unita": "g"}, [{"nome": "X", "quantita": 2, "unita": "g"}], s, forma, [], par,
                          contenitori=[{"nome": "Vasetto", "prezzo": 0.65, "quantita": 2}])
     assert r2.recipiente == 1.3 and any(x.tipo == "recipiente" and "Vasetto" in x.voce + x.dettaglio for x in r2.righe)
@@ -262,16 +263,17 @@ def test_contenitori_nel_prezzo_e_scarico(app, client):
     op = next(o for o in m["operazioni"] if o["onorario"] > 0)
     p = payload(client, contenitori=[{"contenitore_id": vas["id"], "quantita": 2}], operazioni=[op["id"]], n_confezioni=2)
     pr = client.post("/api/prezzo", json=p, headers=H(client)).get_json()
-    assert abs(pr["recipiente"] - 2 * vas["prezzo"]) < 1e-9 and pr["operazioni"] == op["onorario"]
+    # modello "per confezione × N": 2 contenitori per confezione × 2 confezioni = 4 × prezzo; operazioni ×2
+    assert abs(pr["recipiente"] - 4 * vas["prezzo"]) < 1e-9 and pr["operazioni"] == 2 * op["onorario"]
     res = client.post("/api/preparazioni", json=p, headers=H(client)).get_json()
     giac = next(c for c in mboot(client)["contenitori"] if c["id"] == vas["id"])["giacenza"]
-    assert giac == vas["giacenza"] - 2
+    assert giac == vas["giacenza"] - 4
     prep = db_rows(app, "SELECT * FROM preparazioni WHERE id=?", (res["id"],))[0]
     assert json.loads(prep["operazioni_json"]) == [op["id"]] and prep["n_confezioni"] == 2
-    # correzione: lo scarico contenitori si ripristina e si rifà
+    # correzione: lo scarico contenitori si ripristina e si rifà (1 per confezione × 2 confezioni = 2)
     p2 = dict(p, contenitori=[{"contenitore_id": vas["id"], "quantita": 1}], motivo="Quantità errata")
     client.put(f"/api/preparazioni/{res['id']}", json=p2, headers=H(client))
-    assert next(c for c in mboot(client)["contenitori"] if c["id"] == vas["id"])["giacenza"] == vas["giacenza"] - 1
+    assert next(c for c in mboot(client)["contenitori"] if c["id"] == vas["id"])["giacenza"] == vas["giacenza"] - 2
     client.post(f"/app/preparazioni/{res['id']}/stato", data={"csrf": T(client), "stato": "annullata", "motivo": "x"})
     assert next(c for c in mboot(client)["contenitori"] if c["id"] == vas["id"])["giacenza"] == vas["giacenza"]
 

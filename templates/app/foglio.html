@@ -94,7 +94,7 @@
   <div class="titolo"><span><span class="k">Titolo:</span> {{ p.nome }}</span><span class="sp" style="flex:1"></span><span style="white-space:nowrap"><span class="k">Codice:</span> {{ d.codice }}</span></div>
   <div class="riga"><span><span class="k">Forma Farmaceutica:</span> {{ p.forma_nome or '' }}</span><span class="sp"></span><span><span class="k">Tariffazione:</span> {{ d.tariffazione }}</span><span class="sp"></span><span><span class="k">Uso:</span> {{ USO_TXT.get(p.uso, p.uso or '') }}</span></div>
   <div class="riga"><span class="k">Quantità per Confezione:</span><span>{% if d.q_conf_g %}{{ d.q_conf_g|round(2)|num }}g{% if d.q_conf_ml %} ( ≈ {{ d.q_conf_ml|round(1)|num }} ml ){% endif %}{% elif d.q_conf %}{{ d.q_conf|num }} {{ p.unita or '' }}{% endif %}</span></div>
-  <div class="riga"><span class="k">Confezioni:</span><span>{{ d.n_conf }}</span><span class="k" style="margin-left:4mm">Peso totale (g):</span><span>{{ d.peso_g|round(2)|num if d.peso_g else '' }}</span></div>
+  <div class="riga"><span class="k">Confezioni:</span><span>{{ d.n_conf }}</span>{% if d.n_conf and d.n_conf > 1 and d.q_conf %}<span class="k" style="margin-left:4mm">Totale ({{ d.n_conf }} conf.):</span><span>{{ (d.q_conf * d.n_conf)|num }} {{ p.unita or '' }}</span>{% endif %}<span class="k" style="margin-left:4mm">Peso totale (g):</span><span>{{ d.peso_tot|round(2)|num if d.peso_tot else '' }}</span></div>
   <div class="boxes"><span class="box">Verifica Pulizia Locali, Puliti: <b>{{ lav.pulizia_locali or '' }}</b></span><span class="box">Verifica Pulizia Attrezzatura, Utensili, Confezionamento, Puliti: <b>{{ lav.pulizia_attrezzatura or '' }}</b></span></div>
 
   <div class="banda">RIFERIMENTI ALLE PROCEDURE OPERATIVE ED EVENTUALI INTEGRAZIONI</div>

@@ -51,8 +51,7 @@
       <div class="card-h"><h2>Confezionamento e lavorazione</h2><span class="r muted" style="font-size:12.5px">Contenitori dal magazzino · operazioni nel foglio di lavorazione</span></div>
       <div class="card-b fields f4">
         <label class="f">N. confezioni<input class="in num" id="n_confezioni" inputmode="numeric" value="1"></label>
-        <label class="f">Q.tà per confezione<input class="in num" id="q_confezione" inputmode="decimal" placeholder="—"></label>
-        <label class="check span2" style="align-self:end"><input type="checkbox" id="multiflacone"> Multiflacone: quantità totale = confezioni × q.tà per confezione</label>
+        <p class="span3 muted" id="nconf-nota" style="font-size:12px;align-self:end;margin:0;line-height:1.35">Quantità e formula sono riferite a <b>una</b> confezione: aumentando il numero di confezioni, tutto (materie, onorario, contenitori) viene moltiplicato di conseguenza.</p>
         <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Contenitori <span class="hint">sostituiscono il recipiente fisso della forma</span></div>
           <div class="stack" id="conts" style="gap:8px"></div>
           <button class="btn btn-sm" type="button" id="add-cont" style="margin-top:8px">{{ icon('plus') }}Aggiungi contenitore</button></div>
@@ -182,6 +181,7 @@
   #ops .chip.req.on{background:#fdecea;border-color:#c0392b;color:#a93226}
   #comps .giac-warn{margin-top:4px;font-size:11.5px;color:#c0392b;line-height:1.2}
   #comps .giac-warn::before{content:"⚠ "}
+  #comps .conv-hint{margin-top:3px;font-size:11px;color:var(--muted);line-height:1.2}
   .frasi-rapide{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
   .frasi-rapide .chip.frase{font-size:11.5px;padding:3px 9px;cursor:pointer}
   .frase-add{display:flex;gap:6px;margin-top:6px;align-items:center}
@@ -191,5 +191,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=16"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=17"></script>
 {% endblock %}
