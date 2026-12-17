@@ -269,6 +269,11 @@ def backfill(conn) -> None:
     # le capsule vuote non sono contenitori (sono materie prime): togliamole dalla lista contenitori
     # disattivandole (nessun dato perso; restano nello storico degli scarichi già fatti).
     conn.execute("UPDATE contenitori SET attivo=0 WHERE tipo='capsule' AND attivo=1")
+    # allineamento obbligatorie già impostate automaticamente alle regole aggiornate (capsule/liquidi
+    # = Pesata + Dissoluzione, come Magistra). Tocca solo i valori impostati in automatico.
+    conn.execute("UPDATE forme SET operazioni_obblig='PES,S0003' "
+                 "WHERE lower(nome) LIKE '%capsul%' AND operazioni_obblig IN ('PES,MIS','PES,SOL')")
+    conn.execute("UPDATE forme SET operazioni_obblig='PES,S0003' WHERE operazioni_obblig='PES,SOL'")
 
 
 def _norm_op(s: str) -> str:
@@ -298,11 +303,13 @@ def _obbligatorie_default(nome_forma: str) -> str:
     """Operazioni obbligatorie di default per forma (codici delle operazioni demo già presenti).
     Valori di partenza da confermare: 2 operazioni "incluse" per forma."""
     n = (nome_forma or "").lower()
+    if "capsul" in n:
+        return "PES,S0003"  # Pesata + Dissoluzione (come Magistra)
     if "suppost" in n or "ovul" in n:
         return "PES,FUS"
     if any(x in n for x in ("liquid", "soluzion", "sciropp", "lozion", "collir", "gocce", "sospension")):
-        return "PES,SOL"
-    # capsule, compresse, polveri, cartine, creme, pomate, gel, unguenti, paste, semisolidi, ...
+        return "PES,S0003"  # Pesata + Dissoluzione
+    # compresse, polveri, cartine, creme, pomate, gel, unguenti, paste, semisolidi, ...
     return "PES,MIS"
 
 

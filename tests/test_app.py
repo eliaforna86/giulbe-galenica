@@ -129,7 +129,7 @@ def test_motore_prezzo_qb_e_incremento():
     supp = [{"codice": "PER", "descrizione": "Pericolose", "importo": 2.5, "condizione": "pericolosa"},
             {"codice": "URG", "descrizione": "Urgente", "importo": 3, "condizione": "manuale"}]
     r = tariffa.calcola({"quantita": 160, "unita": "g"}, [{"nome": "A", "quantita": 10, "unita": "g"}, {"nome": "B", "qb": True, "unita": "g"}],
-                        sost, forma_, supp, {"iva": "10", "iva_inclusa": "1", "arrotondamento": "0.01"}, ["URG"])
+                        sost, forma_, supp, {"iva": "10", "iva_inclusa": "1", "arrotondamento": "0.01", "motore_tariffa": "classico"}, ["URG"])
     assert r.materie == pytest.approx(10 + 150 * 0.01, abs=0.01)
     assert r.onorario == pytest.approx(9 + 2 * 1.5)        # 160 g: 2 incrementi da 50 g
     assert r.supplementi == pytest.approx(5.5)

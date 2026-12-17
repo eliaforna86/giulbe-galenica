@@ -62,6 +62,16 @@ def forma(b, nome):
     return next(f for f in b["forme"] if f["nome"].startswith(nome))
 
 
+def motore_classico(app):
+    """Fissa il motore tariffa su 'classico' (default prodotto = tn2017)."""
+    with app.app_context():
+        conn = A.db.get_db()
+        for r in conn.execute("SELECT id FROM farmacie").fetchall():
+            conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,'motore_tariffa','classico') "
+                         "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore='classico'", (r["id"],))
+        conn.commit()
+
+
 def payload(c, **kw):
     b = boot(c)
     p = {"tipo": "magistrale", "nome": "Unguento salicilico 5%", "forma_id": forma(b, "Unguento")["id"], "quantita": "100", "unita": "g",
@@ -234,7 +244,7 @@ def test_perdita_su_costo_e_scarico(app, client):
 def test_tariffa_retrocompatibile():
     s = {1: {"id": 1, "nome": "X", "prezzo_grammo": 1.0, "unita": "g"}, "x": {"id": 1, "nome": "X", "prezzo_grammo": 1.0, "unita": "g"}}
     forma = {"nome": "Crema", "unita": "g", "quantita_base": 100, "onorario_base": 9, "quantita_incremento": 50, "incremento": 1.5, "recipiente": 1.1}
-    par = {"iva": "10", "iva_inclusa": "1"}
+    par = {"iva": "10", "iva_inclusa": "1", "motore_tariffa": "classico"}
     r0 = tariffa.calcola({"quantita": 100, "unita": "g"}, [{"nome": "X", "quantita": 2, "unita": "g"}], s, forma, [], par)
     assert r0.recipiente == 1.1 and r0.operazioni == 0 and r0.totale == round(2 + 9 + 1.1, 2)
     r1 = tariffa.calcola({"quantita": 100, "unita": "g", "n_confezioni": 3}, [{"nome": "X", "quantita": 2, "unita": "g", "perdita": 50}],
@@ -246,6 +256,7 @@ def test_tariffa_retrocompatibile():
 
 
 def test_contenitori_nel_prezzo_e_scarico(app, client):
+    motore_classico(app)
     m = mboot(client)
     vas = next(c for c in m["contenitori"] if c["codice"] == "VAS50")
     op = next(o for o in m["operazioni"] if o["onorario"] > 0)
@@ -359,6 +370,7 @@ def test_resoconto(app, client):
 # ------------------------------------------------------------------ ri-tariffa
 
 def test_ritariffa(app, client):
+    motore_classico(app)
     res = client.post("/api/preparazioni", json=payload(client), headers=H(client)).get_json()
     pid = res["id"]
     prima = db_rows(app, "SELECT prezzo_totale FROM preparazioni WHERE id=?", (pid,))[0]["prezzo_totale"]

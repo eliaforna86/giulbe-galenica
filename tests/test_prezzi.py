@@ -73,6 +73,16 @@ def salva(c, voci, nota=None):
     return c.post("/api/prezzi/salva", json={"voci": voci, "nota": nota}, headers=H(c))
 
 
+def motore_classico(app):
+    """Fissa il motore tariffa su 'classico' per le farmacie del test (default prodotto = tn2017)."""
+    with app.app_context():
+        conn = A.db.get_db()
+        for r in conn.execute("SELECT id FROM farmacie").fetchall():
+            conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,'motore_tariffa','classico') "
+                         "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore='classico'", (r["id"],))
+        conn.commit()
+
+
 def rows(app, sql, args=()):
     with app.app_context():
         return [dict(r) for r in A.db.get_db().execute(sql, args).fetchall()]
@@ -147,6 +157,7 @@ def test_modifica_prezzo_sostanza_usata_nei_nuovi_calcoli(app, client):
 
 
 def test_contenitore_onorario_supplemento_operazione(app, client):
+    motore_classico(app)
     b = boot(client)
     f = forma(b, "Unguento")
     mb = client.get("/api/magazzino/bootstrap").get_json()
@@ -183,6 +194,7 @@ def test_valori_non_validi_rifiutati(app, client):
 
 
 def test_preparazioni_salvate_non_cambiano_finche_non_ritariffate(app, client):
+    motore_classico(app)
     b = boot(client)
     r = client.post("/api/preparazioni", json=payload(b), headers=H(client))
     assert r.status_code == 200, r.get_json()
@@ -205,6 +217,7 @@ def nuovo_costo(c, **kw):
 
 
 def test_costo_extra_sempre(app, client):
+    motore_classico(app)
     b = boot(client)
     prima = prezzo(client, payload(b))
     r = nuovo_costo(client, descrizione="Materiale monouso", importo="0,80")
@@ -426,13 +439,13 @@ def test_tariffa_calcola_retrocompatibile():
     s = {1: {"id": 1, "nome": "X", "prezzo_grammo": 1.0, "unita": "g"}, "x": {"id": 1, "nome": "X", "prezzo_grammo": 1.0, "unita": "g"}}
     forma_ = {"id": 7, "nome": "Crema", "unita": "g", "onorario_base": 10, "quantita_base": 100, "quantita_incremento": 0,
               "incremento": 0, "recipiente": 1}
-    r = tariffa.calcola({"quantita": 100, "unita": "g"}, [{"nome": "X", "quantita": 2, "unita": "g"}], s, forma_, [], {"iva": "10"})
+    r = tariffa.calcola({"quantita": 100, "unita": "g"}, [{"nome": "X", "quantita": 2, "unita": "g"}], s, forma_, [], {"iva": "10", "motore_tariffa": "classico"})
     assert r.totale == 13 and r.extra == 0 and r.prezzi_esempio == []
     ce = [{"id": 1, "descrizione": "A", "importo": 1, "modalita": "sempre"},
           {"id": 2, "descrizione": "B", "importo": 2, "modalita": "forme", "forme": [7]},
           {"id": 3, "descrizione": "C", "importo": 4, "modalita": "forme", "forme": [8]},
           {"id": 4, "descrizione": "D", "importo": 8, "modalita": "scelta", "prezzo_stato": "esempio"}]
     r = tariffa.calcola({"quantita": 100, "unita": "g", "costi_extra": [4]}, [{"nome": "X", "quantita": 2, "unita": "g"}], s, forma_, [],
-                        {"iva": "10"}, costi_extra=ce)
+                        {"iva": "10", "motore_tariffa": "classico"}, costi_extra=ce)
     assert r.extra == 11 and r.totale == 24
     assert r.prezzi_esempio == [{"tipo": "extra", "id": 4, "nome": "D"}]

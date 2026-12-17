@@ -72,3 +72,22 @@ def _seed_ufficiali(conn) -> None:
 def backfill(conn) -> None:
     """Eseguito una volta a livello globale in init_db (non per farmacia). Semina il catalogo ufficiale."""
     _seed_ufficiali(conn)
+    _propaga_sostanze_esistenti(conn)
+
+
+def _propaga_sostanze_esistenti(conn) -> None:
+    """Porta nel catalogo nazionale (globale) il NOME di ogni sostanza già presente nelle farmacie,
+    incluse quelle importate. Così una sostanza inserita in una farmacia (es. citisina) è poi
+    trovabile e aggiungibile da tutte le altre farmacie e dal Palazzo. Solo il nome: i prezzi
+    restano privati di ogni farmacia. Idempotente (INSERT OR IGNORE su nome_norm)."""
+    try:
+        nomi = {}
+        for r in conn.execute("SELECT DISTINCT nome FROM sostanze WHERE nome IS NOT NULL AND nome<>''").fetchall():
+            nn = norm(r["nome"])
+            if nn and nn not in nomi:
+                nomi[nn] = r["nome"]
+        for nn, nome in nomi.items():
+            conn.execute("INSERT OR IGNORE INTO catalogo_sostanze (nome, nome_norm, fonte) VALUES (?,?,'community')",
+                         (nome, nn))
+    except Exception:  # noqa: BLE001 — la propagazione non deve mai bloccare l'avvio
+        pass

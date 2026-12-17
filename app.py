@@ -933,7 +933,7 @@ def register(app: Flask) -> None:
                 iniziale["componenti"] = json.loads(fr["componenti_json"])
                 iniziale["origine_txt"] = f"Dal formulario: {fr['nome']}"
         return render_template("app/editor.html", iniziale=iniziale, prep=None,
-                               tn2017=(parametri().get("motore_tariffa") == "tn2017"),
+                               tn2017=(parametri().get("motore_tariffa", "tn2017") != "classico"),
                                prossimo=f"{next_numero(date.today().year):04d}/{date.today().year}")
 
     @app.get("/app/preparazioni/<int:pid>/modifica")
@@ -946,7 +946,7 @@ def register(app: Flask) -> None:
                                   for c in comps_of(pid)]
         iniziale["supplementi_manuali"] = json.loads(p["supplementi_manuali"] or "[]")
         return render_template("app/editor.html", iniziale=iniziale, prep=p, prossimo=numero_txt(p),
-                               tn2017=(parametri().get("motore_tariffa") == "tn2017"))
+                               tn2017=(parametri().get("motore_tariffa", "tn2017") != "classico"))
 
     @app.get("/app/preparazioni/<int:pid>")
     @login_required

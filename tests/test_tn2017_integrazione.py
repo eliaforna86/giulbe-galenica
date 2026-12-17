@@ -42,12 +42,12 @@ def test_minoxidil_soluzione():
 
 
 def test_classico_invariato():
-    # senza motore_tariffa=tn2017 il calcolo classico non cambia
+    # con motore_tariffa=classico il calcolo classico non cambia
     forma = {"id": 1, "codice": "CPS", "nome": "Capsule", "unita": "cps", "recipiente": 0.9,
              "onorario_base": 14.0, "quantita_base": 30, "quantita_incremento": 10, "incremento": 1.2}
     comp = [{"nome": "x", "quantita": 1, "unita": "g"}]
     idx = {"x": _sost("x", 1.0)}
-    r = tariffa.calcola({"quantita": 30, "unita": "cps"}, comp, idx, forma, [], {"iva": 10})
+    r = tariffa.calcola({"quantita": 30, "unita": "cps"}, comp, idx, forma, [], {"iva": 10, "motore_tariffa": "classico"})
     assert r.onorario == 14.0, r.onorario
 
 

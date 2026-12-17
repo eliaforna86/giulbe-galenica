@@ -308,7 +308,9 @@ def calcola(prep: dict, componenti: list[dict], sostanze: dict[int | str, dict],
                             + (f" (incl. perdita {_fmt(perdita)}%)" if perdita else ""),
                             round(costo, 4), "materia"))
 
-    motore = (parametri.get("motore_tariffa") or "classico").lower()
+    # Default NAZIONALE: Tariffa 2017 (Allegato B). Così tutte le farmacie calcolano l'onorario
+    # allo stesso modo; solo chi imposta esplicitamente "classico" usa il vecchio metodo.
+    motore = (parametri.get("motore_tariffa") or "tn2017").lower()
 
     if forma and motore == "tn2017":
         # Tariffa Nazionale 2017 (DM 22/9/2017): costo di preparazione da Allegato B,
