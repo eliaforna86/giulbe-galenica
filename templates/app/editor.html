@@ -71,11 +71,11 @@
           <p class="hint">Le avvertenze obbligatorie (doping / Tabella 1.9) vengono aggiunte in automatico in base alle sostanze.</p>
         </label>
         <label class="f">Conservazione<textarea class="in" id="conservazione" rows="2"></textarea></label>
-        <label class="check span2"><input type="checkbox" id="doping_manuale"> Riporta la scritta <b>doping</b> in etichetta <span class="hint">(oltre a quella automatica per le sostanze dopanti: usala se una sostanza dubbia va segnalata)</span></label>
+        <label class="check span2" style="align-items:flex-start"><input type="checkbox" id="doping_manuale"><span style="flex:1;min-width:0">Riporta la scritta <b>doping</b> in etichetta <span class="hint">(oltre a quella automatica per le sostanze dopanti: usala se una sostanza dubbia va segnalata)</span></span></label>
         <label class="f">Validità (giorni) <span class="hint">calcola la data limite</span><input class="in num" id="validita_giorni" inputmode="numeric"></label>
         <label class="f">Data limite di utilizzo<input class="in" type="date" id="scadenza"></label>
-        <label class="check span2"><input type="checkbox" id="acquosa"> Formulazione <b>acquosa</b> <span class="hint">(se spuntata: validità max 30 giorni; lascia deselezionata per solide, non acquose o con alcol ≥ 25%)</span></label>
-        <p class="span3 muted" id="validita-warn" hidden style="font-size:12px;margin:2px 0 0;line-height:1.3"></p>
+        <label class="check span2" style="align-items:flex-start"><input type="checkbox" id="acquosa"><span style="flex:1;min-width:0">Formulazione <b>acquosa</b> <span class="hint">(se spuntata: validità max 30 giorni; lascia deselezionata per solide, non acquose o con alcol ≥ 25%)</span></span></label>
+        <p class="spanall muted" id="validita-warn" hidden style="font-size:12px;margin:2px 0 0;line-height:1.3"></p>
       </div>
     </section>
 
