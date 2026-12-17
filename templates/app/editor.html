@@ -14,6 +14,7 @@
 </div>
 
 <div class="split" id="editor">
+  {% set LAV = lav_cfg() %}
   <div class="stack">
     <section class="card">
       <div class="card-h" style="flex-wrap:wrap;gap:10px"><h2>Preparazione</h2>
@@ -93,33 +94,6 @@
         <div class="spanall"><div class="muted" style="font-size:13px;margin-bottom:6px">Supplementi da applicare a mano</div><div class="chips" id="supp"></div></div>
       </div>
     </section>
-  </div>
-
-  <aside class="stack sticky">
-    <section class="card price" aria-live="polite">
-      <div class="row" style="justify-content:space-between"><span class="eyebrow" style="margin:0">Prezzo al pubblico</span><span class="tag" id="iva-tag">IVA inclusa</span></div>
-      <div class="tot"><span class="v num" id="tot">€ 0,00</span></div>
-      <div id="auto-box">
-        <div class="bar" id="bar"><i style="background:var(--ink)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
-        <div class="legend"><span><i style="background:var(--ink)"></i>Materie <b class="num" id="l-mat"></b></span><span><i style="background:var(--blue)"></i>Onorario <b class="num" id="l-on"></b></span><span><i style="background:var(--amber)"></i>Suppl. <b class="num" id="l-sup"></b></span><span><i style="background:var(--green)"></i>Recip. <b class="num" id="l-rec"></b></span></div>
-        <dl class="kv" id="riepilogo" style="grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:13.5px"></dl>
-        <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
-      </div>
-      <div id="manual-box" hidden style="margin-top:6px">
-        <p class="muted" style="font-size:12.5px;margin:0 0 10px">Tariffa manuale · modifica ogni cifra come vuoi. Queste voci compaiono sull'etichetta.</p>
-        <div class="fields f2" style="gap:8px 10px">
-          <label class="f">Sostanze €<input class="in num mman" id="m-materie" inputmode="decimal" value="0"></label>
-          <label class="f">Onorario €<input class="in num mman" id="m-onorario" inputmode="decimal" value="0"></label>
-          <label class="f">Supplementi €<input class="in num mman" id="m-supplementi" inputmode="decimal" value="0"></label>
-          <label class="f">Recipiente €<input class="in num mman" id="m-recipiente" inputmode="decimal" value="0"></label>
-          <label class="f">Altri costi €<input class="in num mman" id="m-extra" inputmode="decimal" value="0"></label>
-          <label class="f" style="background:var(--wash,#f3f6f3);border-radius:8px">Totale al pubblico €<input class="in num mman" id="m-totale" inputmode="decimal" value="0" style="font-weight:700"></label>
-        </div>
-        <button type="button" class="btn btn-sm" id="m-somma" style="margin-top:9px">{{ icon('plus') }}Somma le voci nel totale</button>
-      </div>
-      <div class="alerts" id="alerts"></div>
-    </section>
-    {% set LAV = lav_cfg() %}
     <section class="card" id="sim-lav" aria-label="Simulazione lavorazione">
       <div class="card-h"><h3>{{ 'Controlli di lavorazione' if prep else 'Simulazione lavorazione' }}</h3>{% if not prep %}<span class="r muted" style="font-size:12.5px">Prep. N° <b class="num" id="sim-num">{{ prossimo }}</b></span>{% endif %}</div>
       <div class="card-b" style="padding-top:4px">
@@ -162,6 +136,32 @@
         {% if not prep %}<button class="btn btn-blue sim-esegui" type="button" id="btn-esegui">{{ icon('check') }}Esegui</button>{% endif %}
       </div>
     </section>
+  </div>
+
+  <aside class="stack sticky">
+    <section class="card price" aria-live="polite">
+      <div class="row" style="justify-content:space-between"><span class="eyebrow" style="margin:0">Prezzo al pubblico</span><span class="tag" id="iva-tag">IVA inclusa</span></div>
+      <div class="tot"><span class="v num" id="tot">€ 0,00</span></div>
+      <div id="auto-box">
+        <div class="bar" id="bar"><i style="background:var(--ink)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Materie <b class="num" id="l-mat"></b></span><span><i style="background:var(--blue)"></i>Onorario <b class="num" id="l-on"></b></span><span><i style="background:var(--amber)"></i>Suppl. <b class="num" id="l-sup"></b></span><span><i style="background:var(--green)"></i>Recip. <b class="num" id="l-rec"></b></span></div>
+        <dl class="kv" id="riepilogo" style="grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:13.5px"></dl>
+        <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Dettaglio del calcolo</summary><div class="price-lines" id="lines" style="margin-top:8px"></div></details>
+      </div>
+      <div id="manual-box" hidden style="margin-top:6px">
+        <p class="muted" style="font-size:12.5px;margin:0 0 10px">Tariffa manuale · modifica ogni cifra come vuoi. Queste voci compaiono sull'etichetta.</p>
+        <div class="fields f2" style="gap:8px 10px">
+          <label class="f">Sostanze €<input class="in num mman" id="m-materie" inputmode="decimal" value="0"></label>
+          <label class="f">Onorario €<input class="in num mman" id="m-onorario" inputmode="decimal" value="0"></label>
+          <label class="f">Supplementi €<input class="in num mman" id="m-supplementi" inputmode="decimal" value="0"></label>
+          <label class="f">Recipiente €<input class="in num mman" id="m-recipiente" inputmode="decimal" value="0"></label>
+          <label class="f">Altri costi €<input class="in num mman" id="m-extra" inputmode="decimal" value="0"></label>
+          <label class="f" style="background:var(--wash,#f3f6f3);border-radius:8px">Totale al pubblico €<input class="in num mman" id="m-totale" inputmode="decimal" value="0" style="font-weight:700"></label>
+        </div>
+        <button type="button" class="btn btn-sm" id="m-somma" style="margin-top:9px">{{ icon('plus') }}Somma le voci nel totale</button>
+      </div>
+      <div class="alerts" id="alerts"></div>
+    </section>
     <section class="card" id="avvisi-live" hidden aria-live="polite"></section>
     <section class="card">
       <div class="card-h"><h3>Etichetta</h3><select class="in r" id="tpl" style="width:auto;padding:5px 8px;font-size:13px" aria-label="Modello etichetta"></select></div>
@@ -196,6 +196,9 @@
   #ops .chip.cons.on{background:#eafaf1;border-color:#1e8449;color:#196f3d}
   #comps .giac-warn{margin-top:4px;font-size:11.5px;color:#c0392b;line-height:1.2}
   #comps .giac-warn::before{content:"⚠ "}
+  /* tendina ricerca materie prime: più larga della cella così i nomi si leggono per intero */
+  #comps td.ac .ac-list{right:auto;min-width:340px;width:max-content;max-width:min(560px,82vw)}
+  #comps .ac-item{white-space:nowrap}
   #comps .conv-hint{margin-top:3px;font-size:11px;color:var(--muted);line-height:1.2}
   #comps .lot-split{margin-top:3px;font-size:11px;color:#1d6fb8;line-height:1.25}
   #comps .lot-split::before{content:"↳ "}
