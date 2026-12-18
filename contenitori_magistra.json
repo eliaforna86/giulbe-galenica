@@ -1,0 +1,4871 @@
+[
+{
+"codice": "A008001",
+"nome": "flacone ml 5 sterilizzato",
+"tipo": "flacone",
+"capacita": 5.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008004",
+"nome": "flacone c/SPRAY MINITRIGGER ml500",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008005",
+"nome": "flacone c/DISPENSER ml 500",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008069",
+"nome": "siringa graduata LUER-LOK ml 10",
+"tipo": "siringa",
+"capacita": 10.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008070",
+"nome": "tappo x siringa graduata LUER-LOK",
+"tipo": "siringa",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008074",
+"nome": "siringa graduata LUER-LOK ml 50",
+"tipo": "siringa",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008085",
+"nome": "busta tisana ml 1000",
+"tipo": "busta",
+"capacita": 1000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008126",
+"nome": "VASETTO x SAMIX ml 50/70",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008170",
+"nome": "tappo con spatola tige x ml20-30-50",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008171",
+"nome": "tappo con spatola tige x ml 10",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008173",
+"nome": "tappo con pennello x ml 20-30-50",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008180",
+"nome": "VASETTO x SAMIX ml 15/28",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008181",
+"nome": "tappo con pennello x ml 10",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008215",
+"nome": "vasetti x cosmet.ml 30 c/tappo +piattel",
+"tipo": "accessorio",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008216",
+"nome": "vasetti x cosmet.ml 50 c/tappo +piattel",
+"tipo": "accessorio",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008217",
+"nome": "vasetti x cosmet.ml 100 c/tappo +piattel",
+"tipo": "accessorio",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008219",
+"nome": "vasetti x cosmet.ml 250 c/tappo +piattel",
+"tipo": "accessorio",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008262",
+"nome": "VASETTO x SAMIX (con pistone)ml 300/390",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008270",
+"nome": "bulbo Micro-Clisma ml 6",
+"tipo": "accessorio",
+"capacita": 6.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008276",
+"nome": "bulbo Micro-Clisma ml 9",
+"tipo": "accessorio",
+"capacita": 9.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008290",
+"nome": "tappo X siringa graduataLUER-LOK rosso",
+"tipo": "siringa",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008314",
+"nome": "VASETTO x SAMIX ml 300/390",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008315",
+"nome": "VASETTO x SAMIX ml 200/280",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008318",
+"nome": "VASETTO x SAMIX ml 500/600",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008319",
+"nome": "VASETTO x SAMIX (con pistone)ml 500/600",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008320",
+"nome": "VASETTO x SAMIX ml 1000/1250",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008322",
+"nome": "fl.plast. DUMA BL ml 750 + tappobianco",
+"tipo": "flacone",
+"capacita": 750.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008323",
+"nome": "VASETTO x SAMIX ml 30/42",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008324",
+"nome": "VASETTO x SAMIX ml 100/140",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008325",
+"nome": "fl.plast. DUMA BL ml 500 + tappobianco",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008326",
+"nome": "fl.plast. DUMA BL ml 1500 + tappobianco",
+"tipo": "flacone",
+"capacita": 1500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008413",
+"nome": "pilloliera DUMA BS ml 30",
+"tipo": "pilloliera",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008414",
+"nome": "pilloliera DUMA BS ml 50",
+"tipo": "pilloliera",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 6.0
+},
+{
+"codice": "A008415",
+"nome": "tappo DUMA BS bianco da ml 30 aml 50",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 8.0
+},
+{
+"codice": "A008417",
+"nome": "pilloliera DUMA BS ml 100",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 9.0
+},
+{
+"codice": "A008419",
+"nome": "pilloliera DUMA BS ml 150",
+"tipo": "pilloliera",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008420",
+"nome": "pilloliera DUMA BS ml 200",
+"tipo": "pilloliera",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008421",
+"nome": "tappo DUMA BS bianco da ml 75 aml 500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008422",
+"nome": "tappo DUMA BS blu da ml 75 a ml500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008423",
+"nome": "tappo DUMA BS verde da ml 75 aml 500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008424",
+"nome": "tappo DUMA BS arancio da ml 75 aml 500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008427",
+"nome": "pilloliera DUMA BS ml 75",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008428",
+"nome": "tappo DUMA BS giallo da ml 75 aml 500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008436",
+"nome": "tappo DUMA BS rosso da ml 75 aml 500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008438",
+"nome": "pilloliera DUMA BS ml 400",
+"tipo": "pilloliera",
+"capacita": 400.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008559",
+"nome": "pilloliera PULVIS ml 30 + tappo",
+"tipo": "pilloliera",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008560",
+"nome": "pilloliera PULVIS ml 50 + tappo",
+"tipo": "pilloliera",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008561",
+"nome": "pilloliera PULVIS ml 75 + tappo",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008562",
+"nome": "pilloliera PULVIS ml 100 + tappo",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008563",
+"nome": "pilloliera PULVIS ml 150 + tappo",
+"tipo": "pilloliera",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008564",
+"nome": "pilloliera PULVIS ml 250 + tappo",
+"tipo": "pilloliera",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008601",
+"nome": "pilloliera PULVIS ml 500 + tappo",
+"tipo": "pilloliera",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008602",
+"nome": "vaso tappo vite NOA ml 5 + tappo",
+"tipo": "vasetto",
+"capacita": 5.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008603",
+"nome": "vaso tappo vite ml 65 + tappo",
+"tipo": "vasetto",
+"capacita": 65.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008604",
+"nome": "vaso tappo vite ml 100 + tappo",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 6.0
+},
+{
+"codice": "A008605",
+"nome": "vaso tappo vite ml 150 + tappo",
+"tipo": "vasetto",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008606",
+"nome": "vaso tappo vite ml 190 + tappo",
+"tipo": "vasetto",
+"capacita": 190.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008607",
+"nome": "vaso tappo vite ml 250 + tappo",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008608",
+"nome": "vaso tappo vite ml 185 + tappo",
+"tipo": "vasetto",
+"capacita": 185.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008617",
+"nome": "pilloliera PULVIS ml 200 + tappo",
+"tipo": "pilloliera",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008618",
+"nome": "pilloliera PULVIS ml 300 + tappo",
+"tipo": "pilloliera",
+"capacita": 300.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008645",
+"nome": "bottiglie PET ambra ml 250 + tappo",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008646",
+"nome": "bottiglie PET ambra ml 500 + tappo",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008647",
+"nome": "bottiglie PET ambra ml 1000 +tappo",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008657",
+"nome": "astucci x tubetti all. ml 10",
+"tipo": "tubo",
+"capacita": 10.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008658",
+"nome": "astucci x tubetti all. ml 30",
+"tipo": "tubo",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008659",
+"nome": "astucci x tubetti all. ml 50",
+"tipo": "tubo",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008660",
+"nome": "astucci x tubetti all. ml 100",
+"tipo": "tubo",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008663",
+"nome": "fl.x creme fluide ml 200+tappo",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008664",
+"nome": "vasetto satinato ml 50 + tappo +piat.",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008665",
+"nome": "vasetto satinato ml 100 + tappo +piat.",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008674",
+"nome": "pilloliera PULVIS blu ml 75 + tappo",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008675",
+"nome": "pilloliera PULVIS blu ml 100 + tappo",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008676",
+"nome": "pilloliera PULVIS blu ml 150 + tappo",
+"tipo": "pilloliera",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008681",
+"nome": "vasetti x cosmet.ml 500 c/tappo +piattel",
+"tipo": "accessorio",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008690",
+"nome": "pilloliera PULVIS blu ml 250 + tappo",
+"tipo": "pilloliera",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008727",
+"nome": "fl.plast. DUMA BL ml 500",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008728",
+"nome": "fl.plast. DUMA BL ml 750",
+"tipo": "flacone",
+"capacita": 750.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008729",
+"nome": "fl.plast. DUMA BL ml 1500",
+"tipo": "flacone",
+"capacita": 1500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008730",
+"nome": "tappo DUMA BL bianco ml 500 a ml1500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008731",
+"nome": "pilloliera DUMA BL ml 250",
+"tipo": "pilloliera",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008732",
+"nome": "tappo DUMA BL arancio da ml 250",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008739",
+"nome": "flacone AIRLESS MICROc/DISPENSER ml 15",
+"tipo": "flacone",
+"capacita": 15.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008740",
+"nome": "flacone AIRLESS MICROc/DISPENSER ml 30",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008741",
+"nome": "flacone AIRLESS MACROc/PISTONE ml 50",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 7.0
+},
+{
+"codice": "A008743",
+"nome": "flacone AIRLESS MACROc/PISTONE ml 100",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008760",
+"nome": "flacone AIRLESS MACROc/PISTONE ml 200",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008761",
+"nome": "pilloliera DUMA BS ml 300",
+"tipo": "pilloliera",
+"capacita": 300.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008765",
+"nome": "pilloliera DUMA BS ml 500",
+"tipo": "pilloliera",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008802",
+"nome": "pilloliera VITAPOT ml 50 + tappo",
+"tipo": "pilloliera",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008803",
+"nome": "pilloliera VITAPOT ml 100 + tappo",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008804",
+"nome": "pilloliera VITAPOT ml 150 + tappo",
+"tipo": "pilloliera",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008838",
+"nome": "misurino plastica ml 30",
+"tipo": "accessorio",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008861",
+"nome": "FLACONI ml 10 STERILIZZATI",
+"tipo": "flacone",
+"capacita": 10.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008868",
+"nome": "fl.plast.BL PQ ml 15 bianco + tappo",
+"tipo": "flacone",
+"capacita": 15.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008869",
+"nome": "fl.plast.BL PQ ml 50 bianco + tappo",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008870",
+"nome": "fl.plast.BL PQ ml 100 bianco +tappo",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008871",
+"nome": "fl.plast.BL PQ ml 150 bianco +tappo",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008872",
+"nome": "fl.plast.BL PQ ml 250 bianco +tappo",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008873",
+"nome": "fl.plast.BL PQ ml 350 bianco +tappo",
+"tipo": "flacone",
+"capacita": 350.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008875",
+"nome": "fl.plast.BL PQ ml 750 bianco +tappo",
+"tipo": "flacone",
+"capacita": 750.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008876",
+"nome": "fl.plast.BL PQ ml 1000 bianco +tappo",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008877",
+"nome": "fl.plast.BL PQ ml 1500 bianco +tappo",
+"tipo": "flacone",
+"capacita": 1500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A008979",
+"nome": "flacone x sapone liquido PVC SAT.ml 250",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080000",
+"nome": "busta tisana bianco/verde ml 500",
+"tipo": "busta",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080001",
+"nome": "busta tisana bianco/verde ml 750",
+"tipo": "busta",
+"capacita": 750.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080009",
+"nome": "bottiglie PET ambra ml 50 + tappo",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080010",
+"nome": "bottiglie PET ambra ml 100 + tappo",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080011",
+"nome": "bottiglie PET ambra ml 150 + tappo",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080012",
+"nome": "astucci x tubetti ALL. ml 5",
+"tipo": "tubo",
+"capacita": 5.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080021",
+"nome": "siringa 3 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 3.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080022",
+"nome": "siringa 5 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 5.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080024",
+"nome": "tappo LUER-LOK blu",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080030",
+"nome": "tappo LUER-LOCK rosso",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080031",
+"nome": "siringa 1 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 1.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080032",
+"nome": "siringa 10 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 10.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080033",
+"nome": "siringa 20 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 20.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080034",
+"nome": "siringa 50 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080035",
+"nome": "siringa 30 ML LUER-LOK",
+"tipo": "siringa",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "A080037",
+"nome": "misurino PP neutro x CP28 2-15 ML",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F800822",
+"nome": "flac.plast.ambra 100 ml t/sig - tappoPCS 4003",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F800823",
+"nome": "flac.plast.ambra 130 ml t/sig - tappoPCS 4003",
+"tipo": "flacone",
+"capacita": 130.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F800824",
+"nome": "flac.plast.ambra 1 L t/sig - tappoPCS 4003",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F800826",
+"nome": "flac.plast.ambra 250 ml t/sig - tappoPCS 4003",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F800827",
+"nome": "flac.plast.ambra 300 ml t/sig - tappoPCS 4003",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F800828",
+"nome": "flac.plast.ambra 500 ml t/sig - tappoPCS 4003",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F801305",
+"nome": "cont.schiuma foamer 75 ml",
+"tipo": "contenitore",
+"capacita": 75.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F802710",
+"nome": "pill.pulvis 75cc blu - tappo",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F803191",
+"nome": "flacone PET trasp.- cap 100 ml",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804752",
+"nome": "pill.pulvis 100cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804753",
+"nome": "pill.pulvis 150cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804755",
+"nome": "pill.pulvis 200cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804756",
+"nome": "pill.pulvis 250cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804757",
+"nome": "pill.pulvis 30cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804758",
+"nome": "pill. pulvis 500 cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804759",
+"nome": "pill.pulvis 50 cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804760",
+"nome": "pill.pulvis 75 cc ambra - tappoturnlock",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804762",
+"nome": "pilloliere bia 50cc t/sct - capsula",
+"tipo": "contenitore",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804764",
+"nome": "pilloliere bia 100cc t/sct - capsula",
+"tipo": "contenitore",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804766",
+"nome": "pilloliere bia 150 cc t/sct - capsula",
+"tipo": "contenitore",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804767",
+"nome": "pilloliere bia 200 cc t/sct - capsula",
+"tipo": "contenitore",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F804768",
+"nome": "pilloliere bia 85cc t/sct - capsula",
+"tipo": "contenitore",
+"capacita": 85.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805081",
+"nome": "secchiello bianco 11 L - coperchio",
+"tipo": "accessorio",
+"capacita": 11000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805084",
+"nome": "secchiello bianco 32 L - coperchio",
+"tipo": "accessorio",
+"capacita": 32000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805360",
+"nome": "tubi alluminio 100 g",
+"tipo": "tubo",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805680",
+"nome": "vetri con contagocce 100 cc",
+"tipo": "contagocce",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805682",
+"nome": "pipett.contagocce 100cc all.",
+"tipo": "contagocce",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805694",
+"nome": "bott. Vetro giallo tonde 250 cc Vetro",
+"tipo": "contenitore",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805698",
+"nome": "barattolo 10 ml cod. BS10 - tapposigillo strappo laterale BS10 - BS15",
+"tipo": "barattolo",
+"capacita": 10.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805701",
+"nome": "barattolo 30 ml cod. BS30 - tapposigillo strappo lateraleBS20-BS30-BS40-BS50",
+"tipo": "barattolo",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805702",
+"nome": "barattolo 50 ml cod. BS50 - tapposigillo strappo lateraleBS20-BS30-BS40-BS50",
+"tipo": "barattolo",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805703",
+"nome": "barattolo 75 ml cod. BS75 - tapposigillo strappo lateraleBS75-BS100-BS150-BS200",
+"tipo": "barattolo",
+"capacita": 75.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805704",
+"nome": "barattolo 1000 ml cod. BS1000 -tappo sigil strap. lateraleBS500-BS750-BS1000-BS1300-BS1500",
+"tipo": "barattolo",
+"capacita": 1000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805705",
+"nome": "barattolo 100 ml cod. BS100 - tappostrap. lat. BS100-BS150-BS200linea bassa-BS250-BS350",
+"tipo": "barattolo",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805707",
+"nome": "barattolo 1300 ml cod. BS1300 -tappo sigil strap. lateraleBS500-BS750-BS1000-BS1300-BS1500",
+"tipo": "barattolo",
+"capacita": 1300.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805709",
+"nome": "barattolo 150 ml cod. BS150 - tappostrap. lat. BS100-BS150-BS200linea bassa-BS250-BS350",
+"tipo": "barattolo",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805710",
+"nome": "barattolo 200 ml cod. BS200 - tappostrap. lat. BS100-BS150-BS200linea bassa-BS250-BS350",
+"tipo": "barattolo",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805711",
+"nome": "barattolo 250 ml cod. BS250 - tappostrap. lat. BS100-BS150-BS200linea bassa-BS250-BS350",
+"tipo": "barattolo",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805712",
+"nome": "barattolo 350 ml cod. BS350 - tappostrap. lat. BS100-BS150-BS200linea bassa-BS250-BS350",
+"tipo": "barattolo",
+"capacita": 350.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805713",
+"nome": "barattolo 500 ml cod. BS500 - tappostrap. lat. BS100-BS150-BS200linea bassa-BS250-BS350",
+"tipo": "barattolo",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805714",
+"nome": "barattolo 750 ml cod. BS750 - tapposigil strap. lateraleBS500-BS750-BS1000-BS1300-BS1500",
+"tipo": "barattolo",
+"capacita": 750.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805853",
+"nome": "vas.a vite per cosmesi 55 ml",
+"tipo": "vasetto",
+"capacita": 55.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805855",
+"nome": "vas.a vite per cosmesi 100 ml",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805856",
+"nome": "vas.a vite per cosmesi 150 ml",
+"tipo": "vasetto",
+"capacita": 150.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F805858",
+"nome": "vas.a vite per cosm. 250 ml",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806102",
+"nome": "cont.airless bia 30 ml",
+"tipo": "contenitore",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806103",
+"nome": "cont.airless bia 50 ml",
+"tipo": "contenitore",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806165",
+"nome": "secchiello bianco 17 L - coperchio",
+"tipo": "accessorio",
+"capacita": 17000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806294",
+"nome": "secchiello tappo rosso 3,4 L -coperchio",
+"tipo": "accessorio",
+"capacita": 3400.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806347",
+"nome": "topi-CLICK 35mL white",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806459",
+"nome": "topitec vas 100G - mescolatore",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806460",
+"nome": "topitec vas 200G - mescolatore",
+"tipo": "vasetto",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806461",
+"nome": "topitec vas 20G - mescolatore",
+"tipo": "vasetto",
+"capacita": 20.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806462",
+"nome": "topitec vas 30G - mescolatore",
+"tipo": "vasetto",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806463",
+"nome": "topitec vas 50G - mescolatore",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806560",
+"nome": "topitec vas 500G - mescolatore",
+"tipo": "vasetto",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806647",
+"nome": "topi-CLICK 35mL gold",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 6.0
+},
+{
+"codice": "F806648",
+"nome": "topi-CLICK 35mL pink",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806649",
+"nome": "topi-CLICK 35mL blue",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806650",
+"nome": "topi-CLICK 35mL red",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806711",
+"nome": "cont.airless bia 100 ml",
+"tipo": "contenitore",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806712",
+"nome": "cont.airless bia 15 ml",
+"tipo": "contenitore",
+"capacita": 15.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806761",
+"nome": "tappo per topitec vas 500G",
+"tipo": "vasetto",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806818",
+"nome": "dispen. spray trico 100cc - pompaspray",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806908",
+"nome": "cont. MixerFL 30 ml",
+"tipo": "contenitore",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806909",
+"nome": "cont. MixerFL 50 ml",
+"tipo": "contenitore",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806910",
+"nome": "cont. MixerFL 100 ml",
+"tipo": "contenitore",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806911",
+"nome": "cont. MixerFL 200 ml",
+"tipo": "contenitore",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806916",
+"nome": "cont. MixerFL 1000 ml AD",
+"tipo": "contenitore",
+"capacita": 1000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806920",
+"nome": "cont. MixerFL 500 ml AD",
+"tipo": "contenitore",
+"capacita": 500.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806953",
+"nome": "cont. MixerFL 2000 ml AD",
+"tipo": "contenitore",
+"capacita": 2000.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806984",
+"nome": "scatola lozione 100 cc",
+"tipo": "scatola",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F806985",
+"nome": "scatola foamer 100 cc",
+"tipo": "scatola",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807032",
+"nome": "topi-CLICK 140 mL green",
+"tipo": "contenitore",
+"capacita": 140.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807033",
+"nome": "topi-CLICK 140 mL blue",
+"tipo": "contenitore",
+"capacita": 140.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807034",
+"nome": "topi-CLICK 140 mL silver",
+"tipo": "contenitore",
+"capacita": 140.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807163",
+"nome": "neb. Spray 100 ml pe bianco -pompa spray bianca",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807170",
+"nome": "flac. spray nasale 30 ml",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807202",
+"nome": "flac.shampoo bianco 250 ml + top",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807207",
+"nome": "pill.pulvis 75cc trasp - tappo",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807208",
+"nome": "pill.pulvis100 cc trasp - tappo",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807209",
+"nome": "pill.pulvis200 cc trasp - tappo",
+"tipo": "pilloliera",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807211",
+"nome": "pill.pulvis 200 cc blu - tappo",
+"tipo": "pilloliera",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807212",
+"nome": "pill.pulvis 100 cc blu - tappo",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807213",
+"nome": "pill.pulvis 300 cc blu - tappo",
+"tipo": "pilloliera",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807238",
+"nome": "topi-CLICK Micro 5mL blue",
+"tipo": "contenitore",
+"capacita": 5.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807321",
+"nome": "topi-CLICK 35mL green",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "F807322",
+"nome": "topi-CLICK 35mL purple",
+"tipo": "contenitore",
+"capacita": 35.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01317",
+"nome": "vasetto t/scatto/sig 1000cc F35",
+"tipo": "vasetto",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01333",
+"nome": "flacone BL/VS 30cc B21",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01334",
+"nome": "tubo tondo chiuso 150cc F17 c/t",
+"tipo": "tubo",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01336",
+"nome": "flacone BL 100cc B16 VS",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01341",
+"nome": "flacone CS 100cc A13 VS",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01342",
+"nome": "flacone CS 250cc A21 VS",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01343",
+"nome": "flacone CS 1000cc A3 VS",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01377",
+"nome": "carta pergamino (25 x 37)",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01378",
+"nome": "flacone CS 15cc B6 VS",
+"tipo": "flacone",
+"capacita": 15.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01379",
+"nome": "contagocce 100cc 24mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01381",
+"nome": "flacone CS 50cc B3 VS 18/50",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01386",
+"nome": "contagocce 30cc 18mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01387",
+"nome": "contagocce 50cc 22mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01388",
+"nome": "flacone BL 50cc B14 VS",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01396",
+"nome": "flacone BL 150cc B17 VS",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01403",
+"nome": "vasetto opalina 50cc G12 c/t",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01404",
+"nome": "vasetto COSMESI 50cc G2 bianco",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01405",
+"nome": "vaso t/vite PE 125cc H1",
+"tipo": "vasetto",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01406",
+"nome": "vaso t/vite PE 1000cc H4",
+"tipo": "vasetto",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01409",
+"nome": "flacone CS 50cc B1 VS 50/22",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01416",
+"nome": "flacone CS 500cc A2 VS",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01417",
+"nome": "flacone CS 150cc A17 VS",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01419",
+"nome": "flacone TALCO 300cc H5 c/t",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01420",
+"nome": "vaso t/vite PE 500cc H3",
+"tipo": "vasetto",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01421",
+"nome": "flacone Univi 100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01423",
+"nome": "flacone CS 200cc A19 VS",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01431",
+"nome": "flacone CS 125cc A15 VS",
+"tipo": "flacone",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01434",
+"nome": "flacone Vaporizzatore 100cc H6 c/t",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01435",
+"nome": "flacone PET C/S 125cc neutro E1",
+"tipo": "flacone",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01436",
+"nome": "flacone PET C/S 125cc marr. E5",
+"tipo": "flacone",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01441",
+"nome": "erogatore spray nasale 18mmc/capp",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01443",
+"nome": "flacone PET C/S 150cc neutro E2",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01446",
+"nome": "flacone PET C/S 150cc marr. E6",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01447",
+"nome": "flacone PET C/S 200cc neutro E3",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01448",
+"nome": "flacone PET C/S 200cc marr. E7",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01449",
+"nome": "flacone PET C/S 250cc neutro E4",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01450",
+"nome": "flacone PET C/S 250cc marr. E8",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01451",
+"nome": "flacone PE tondo t/a leva 125ccF10",
+"tipo": "flacone",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01452",
+"nome": "flacone PE ovale t/a leva 250cc F9",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01453",
+"nome": "flacone PIL 125cc F24 t/sig",
+"tipo": "flacone",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01456",
+"nome": "vasetto COSMESI 250cc G5 bianco",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01457",
+"nome": "flacone Dispenser 250cc H9 c/t",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01458",
+"nome": "vaso t/vite PE 250cc H2",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01459",
+"nome": "vasetto COSMESI 100cc G3 bianco",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01460",
+"nome": "flacone PIL 30cc F20 t/sig",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01461",
+"nome": "flacone PIL 50cc F21 t/sig",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01462",
+"nome": "flacone PIL 100cc F23 t/sig",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01463",
+"nome": "flacone PIL 150cc F25 t/sig",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01464",
+"nome": "flacone PIL 200cc F26 t/sig",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01465",
+"nome": "vasetto t/scatto/sig 20cc F27",
+"tipo": "vasetto",
+"capacita": 20.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01466",
+"nome": "vasetto t/scatto/sig 100cc F29",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01467",
+"nome": "vasetto t/scatto/sig 250cc F32",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01468",
+"nome": "vasetto t/scatto/sig 500cc F34",
+"tipo": "vasetto",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01469",
+"nome": "vasetto t/scatto/sig 1250cc F36",
+"tipo": "vasetto",
+"capacita": 1250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01470",
+"nome": "vasetto t/scatto/sig 150cc F30",
+"tipo": "vasetto",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01471",
+"nome": "vasetto t/scatto/sig 50cc F28",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01472",
+"nome": "vasetto COSMESI 150cc G4 bianco",
+"tipo": "vasetto",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01479",
+"nome": "flacone PIL 85cc F22 t/sig",
+"tipo": "flacone",
+"capacita": 85.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01486",
+"nome": "vaso farmacia 200cc t/vite F65",
+"tipo": "vasetto",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01492",
+"nome": "flacone CS 10cc B7 VS",
+"tipo": "flacone",
+"capacita": 10.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01493",
+"nome": "flacone CS 30cc B4 VS",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01494",
+"nome": "flacone CS 60cc A12 VS 60/24 alto",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01497",
+"nome": "flacone BL/VS 10cc/24mm B9",
+"tipo": "flacone",
+"capacita": 10.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01498",
+"nome": "flacone BL/VS 20cc/28mm B10",
+"tipo": "flacone",
+"capacita": 20.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01499",
+"nome": "flacone BL/VS 40cc B12",
+"tipo": "flacone",
+"capacita": 40.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01500",
+"nome": "contagocce 10/15cc 18mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01501",
+"nome": "contagocce 20cc 18mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01503",
+"nome": "flacone PE tondo 100cc F1",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01504",
+"nome": "flacone PE tondo 200cc F2",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01510",
+"nome": "flacone ovale alto 250cc c/t F9",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01511",
+"nome": "flacone PE tondo t/a leva 500cc F8",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01514",
+"nome": "vasetto t/scatto/sig 200cc F31",
+"tipo": "vasetto",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01515",
+"nome": "vasetto t/scatto/sig 290cc F33",
+"tipo": "vasetto",
+"capacita": 290.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01516",
+"nome": "vasetto COSMESI 30cc G1 bianco",
+"tipo": "vasetto",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01522",
+"nome": "vasetto opalina 30cc G11 c/t",
+"tipo": "vasetto",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01528",
+"nome": "flacone BL 80cc B15 VS",
+"tipo": "flacone",
+"capacita": 80.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01529",
+"nome": "flacone Collirio 40cc H20",
+"tipo": "flacone",
+"capacita": 40.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01623",
+"nome": "tubo tondo chiuso 250cc F15 c/t",
+"tipo": "tubo",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01906",
+"nome": "tappo COSMESI 50cc R/oro + S/T",
+"tipo": "accessorio",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01913",
+"nome": "flacone CS 20cc B5 VS",
+"tipo": "flacone",
+"capacita": 20.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01914",
+"nome": "flacone Collirio 20cc H19",
+"tipo": "flacone",
+"capacita": 20.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01917",
+"nome": "contagocce 50cc 18mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01918",
+"nome": "flacone vaporizzatore PE 150ccH7c/t",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01922",
+"nome": "flacone CS 5cc B8 VS",
+"tipo": "flacone",
+"capacita": 5.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01928",
+"nome": "tubo tondo chiuso 50cc F19 c/t",
+"tipo": "tubo",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01930",
+"nome": "tubo tondo aperto 50cc F19 - tappo",
+"tipo": "tubo",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01931",
+"nome": "tubo tondo chiuso 100cc F18 c/t",
+"tipo": "tubo",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01943",
+"nome": "pompa nebulizzatore capp/trasp18mm",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01945",
+"nome": "tappo nero diam.31.5 x 500/1000cc",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01946",
+"nome": "tappo nero diam.24 x C/S 100ccA13",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01949",
+"nome": "tappo nero diam.18 x B3-B4-B5-B7",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01950",
+"nome": "tappo TIGE 10/15/20cc 18mm",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01951",
+"nome": "tappo nero diam.22 x C/S 50cc B1",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01952",
+"nome": "tappo nero diam. 28mm 40/200/300",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01953",
+"nome": "allestimento goccimetromm.18+tappo",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01954",
+"nome": "allestimento goccimetromm.24+Tappo",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01955",
+"nome": "tappo pennello 18mm",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01991",
+"nome": "tanica neutra L 5",
+"tipo": "accessorio",
+"capacita": 5000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G01992",
+"nome": "tanica neutra L 10",
+"tipo": "accessorio",
+"capacita": 10000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02033",
+"nome": "alveoli x 10 supposte 3 g",
+"tipo": "ovuli/supposte",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02142",
+"nome": "secchiello bianco+tappo MU 6.4",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02210",
+"nome": "sacco LDPE neutro 25 x 35 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02224",
+"nome": "flacone CS 1200cc A26 VS",
+"tipo": "flacone",
+"capacita": 1200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02342",
+"nome": "vasetto crema 5cc bianco completo",
+"tipo": "vasetto",
+"capacita": 5.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02346",
+"nome": "contagocce 5cc 18mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02481",
+"nome": "flacone PULVIS 50cc H34 t/sig",
+"tipo": "pilloliera",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02482",
+"nome": "flacone PULVIS 100cc H35 t/sig",
+"tipo": "pilloliera",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02498",
+"nome": "erogatore spray orale 18mmc/cappuc",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02503",
+"nome": "flacone PULVIS 75cc H37 t/sig",
+"tipo": "pilloliera",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02585",
+"nome": "flacone PULVIS 150cc H36 t/sig",
+"tipo": "pilloliera",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02586",
+"nome": "flacone PULVIS 250cc H38 t/sig",
+"tipo": "pilloliera",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02615",
+"nome": "flacone PULVIS 30cc H39 t/sig",
+"tipo": "pilloliera",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02624",
+"nome": "sacco LDPE neutro 50 x 70 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02625",
+"nome": "sacco LDPE neutro 40 x 60 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02626",
+"nome": "sacco LDPE neutro 65 x 110 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02632",
+"nome": "flacone PULVIS 500cc H42 t/sig",
+"tipo": "pilloliera",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02633",
+"nome": "flacone PULVIS 750cc H43 t/sig",
+"tipo": "pilloliera",
+"capacita": 750.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02634",
+"nome": "flacone PULVIS 1000cc H44 t/sig",
+"tipo": "pilloliera",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02648",
+"nome": "flacone PULVIS 125cc H40 t/sig",
+"tipo": "pilloliera",
+"capacita": 125.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02649",
+"nome": "flacone PULVIS 200cc H41 t/sig",
+"tipo": "pilloliera",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02686",
+"nome": "scatola T1 36x36x111h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02779",
+"nome": "contagocce 100cc 24mm I",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02780",
+"nome": "contagocce 30cc 18mm I",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02825",
+"nome": "tappo nero diam.24 x100/60 sigillo",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02884",
+"nome": "tappo COSMESI 30cc bianco + S/T",
+"tipo": "accessorio",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02885",
+"nome": "tappo COSMESI 50cc bianco + S/T",
+"tipo": "accessorio",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02886",
+"nome": "tappo COSMESI 100cc bianco +S/T",
+"tipo": "accessorio",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02887",
+"nome": "tappo COSMESI 150cc bianco +S/T",
+"tipo": "accessorio",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02888",
+"nome": "tappo COSMESI 250cc bianco +S/T",
+"tipo": "accessorio",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02890",
+"nome": "tappo COSMESI 30cc R/oro + S/T",
+"tipo": "accessorio",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02891",
+"nome": "tappo COSMESI 100cc R/oro + S/T",
+"tipo": "accessorio",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02896",
+"nome": "tappo TIGE 30/50cc 18mm",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G02955",
+"nome": "flacone BL/VS 10cc/22mm B20",
+"tipo": "flacone",
+"capacita": 10.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03025",
+"nome": "tubo tondo aperto 100cc c/t",
+"tipo": "tubo",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03055",
+"nome": "tappo baby proof 10/50cc bianco",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03056",
+"nome": "tappo baby proof 100/250cc bianco",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03111",
+"nome": "vaso Farmacia 20cc t/vite F68",
+"tipo": "vasetto",
+"capacita": 20.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03473",
+"nome": "flacone CS 300cc VS 28pp",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03538",
+"nome": "secchiello bianco+tappo MU 13500",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03675",
+"nome": "contagocce 100cc 24mm S",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03815",
+"nome": "sacco LDPE neutro 10 x 20 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03827",
+"nome": "vaso farmacia 30cc t/vite F62",
+"tipo": "vasetto",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03828",
+"nome": "vaso farmacia 50cc t/vite F63",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03829",
+"nome": "vaso farmacia 100cc t/vite F64",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03830",
+"nome": "vaso farmacia 150cc t/vite F66",
+"tipo": "vasetto",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03936",
+"nome": "misurino grad. 15ml PP28 x sciroppi",
+"tipo": "accessorio",
+"capacita": 15.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03972",
+"nome": "tubo tondo chiuso 200cc F16 c/t",
+"tipo": "tubo",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G03974",
+"nome": "tappo bianco sigillo LIA per B/L",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04023",
+"nome": "vaso farmacia 250cc t/vite F67",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04024",
+"nome": "pompa nebulizzatore capp/trasp24mm",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04031",
+"nome": "scatola B4 75x115x50h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04094",
+"nome": "sacchetto sott/goffrato 160x230",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04105",
+"nome": "contagocce 50cc 18mm S",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04106",
+"nome": "contagocce 10/15cc 18mm S",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04126",
+"nome": "tappo bianco sigillo diam. 18/50",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04149",
+"nome": "contagocce 30cc 18mm S",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04152",
+"nome": "contagocce 10/15cc 18mm I",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04179",
+"nome": "misurino (cucchiaio) 5ml x polvere",
+"tipo": "accessorio",
+"capacita": 5.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04229",
+"nome": "contagocce grad.2ml 100cc 24mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04325",
+"nome": "flacone PE tondo t/a leva 250ccF12",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04368",
+"nome": "flacone PET C/S 1000cc marr.",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04369",
+"nome": "tappo bianco sigillo diam. 28",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04423",
+"nome": "flacone PET C/S 60cc neutro",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04438",
+"nome": "sacchetto sott/goffrato 250x350",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04476",
+"nome": "flacone CS 1000cc PP 28 VS",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04524",
+"nome": "tubo tondo aperto 250cc c/t",
+"tipo": "tubo",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04549",
+"nome": "contagocce 60cc 24mm S",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04559",
+"nome": "scatola F1 35x35x100h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04662",
+"nome": "flacone PET C/S 500cc marr.",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04664",
+"nome": "contagocce 20cc 18mm S",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04708",
+"nome": "scatola B3 75x115x25h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04711",
+"nome": "tubo tondo chiuso 30cc + tappo",
+"tipo": "tubo",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04712",
+"nome": "tubo tondo chiuso 10cc + tappo",
+"tipo": "tubo",
+"capacita": 10.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04723",
+"nome": "flacone Dispenser 1000cc bianco",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04729",
+"nome": "vasetto citounguator 50cc",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04734",
+"nome": "vasetto citounguator 100cc",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04736",
+"nome": "blister presaldati 15 posti 00-0-1",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04738",
+"nome": "blister x 20 compresse 8,1 x 2,5h",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04747",
+"nome": "barattolo TPS bianco 560ml PE",
+"tipo": "barattolo",
+"capacita": 560.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04749",
+"nome": "barattolo TPE bianco 1050ml PE",
+"tipo": "barattolo",
+"capacita": 1050.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04753",
+"nome": "vasetto citounguator 200cc",
+"tipo": "vasetto",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04755",
+"nome": "flacone 1200cc FO2-1000 PEHD +t/sig",
+"tipo": "flacone",
+"capacita": 1200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04803",
+"nome": "bustina alluminio 10ml (6x10cm)",
+"tipo": "busta",
+"capacita": 10.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04804",
+"nome": "bustina alluminio 30ml (8x12cm)",
+"tipo": "busta",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04809",
+"nome": "tubo tondo aperto 150cc F52 c/t",
+"tipo": "tubo",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04811",
+"nome": "tappo bianco sigillo diam. 24/100",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04884",
+"nome": "secchiello bianco + tappo cc25000",
+"tipo": "accessorio",
+"capacita": 25000.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04931",
+"nome": "barattolo TPE bianco 350ml PE",
+"tipo": "barattolo",
+"capacita": 350.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G04938",
+"nome": "barattolo USA bianco 3450ml PE",
+"tipo": "barattolo",
+"capacita": 3450.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05025",
+"nome": "flacone FONES plastica trasp.100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05044",
+"nome": "barattolo TPE bianco 250ml PE",
+"tipo": "barattolo",
+"capacita": 250.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05045",
+"nome": "tappo sigillo 250-350ml gialloTPDD68",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05046",
+"nome": "tappo sigillo 1050-2100ml gialloTPDD100",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05047",
+"nome": "tappo sigillo 560ml giallo TPDD80",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05049",
+"nome": "tappo sigillo 3450ml giallo TLPD116",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05131",
+"nome": "vasetto citounguator 300cc",
+"tipo": "vasetto",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05165",
+"nome": "scatola T2 48x30x136h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05166",
+"nome": "scatola T3 55x35x165h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05258",
+"nome": "flacone OPS 120cc trasp. blu t/sig.",
+"tipo": "flacone",
+"capacita": 120.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05259",
+"nome": "flacone OPS 120cc trasp.verde t/sig",
+"tipo": "flacone",
+"capacita": 120.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05260",
+"nome": "flacone OPS 120cc trasp.ambrat/sig",
+"tipo": "flacone",
+"capacita": 120.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05269",
+"nome": "scatola T4 38x38x145h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05319",
+"nome": "blister x 12 compresse 13 x 6,5h",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05325",
+"nome": "vasetto citounguator 500cc",
+"tipo": "vasetto",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05343",
+"nome": "vaso farmacia 10cc t/vite",
+"tipo": "vasetto",
+"capacita": 10.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05363",
+"nome": "flacone CS 5cc VS",
+"tipo": "flacone",
+"capacita": 5.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05390",
+"nome": "vasetto citounguator 30cc",
+"tipo": "vasetto",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05451",
+"nome": "flacone FOAMER PE bianco 200cc",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05461",
+"nome": "tubo alluminio 50ml (25x150h)",
+"tipo": "tubo",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05471",
+"nome": "flacone FOAMER HDPEsemitrasp.100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05472",
+"nome": "flacone FOAMER HDPEsemitrasp.150cc",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05505",
+"nome": "sacco LDPE neutro 20 x 30 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05506",
+"nome": "sacco LDPE neutro 35 x 45 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05507",
+"nome": "flacone Dispenser 500cc completo",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05604",
+"nome": "sacco LDPE neutro 60 x 80 cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05629",
+"nome": "tubo alluminio 100ml (35x160h)",
+"tipo": "tubo",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05648",
+"nome": "busta per tisana avana c/f 29x10",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05649",
+"nome": "busta per tisana avana c/f 20x10",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05661",
+"nome": "blister presaldati 15 posti 2-3-4",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05680",
+"nome": "barattolo TPE bianco 2100 ml/116PE",
+"tipo": "barattolo",
+"capacita": 2100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05708",
+"nome": "scatola T6 41x41x170h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05773",
+"nome": "flacone CLISMA 120cccannula+tappo",
+"tipo": "flacone",
+"capacita": 120.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05834",
+"nome": "tubo alluminio 30ml (22x130h)",
+"tipo": "tubo",
+"capacita": 30.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05860",
+"nome": "busta filtro 9x7cm",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05863",
+"nome": "tappo nero sigillo diam. 18/50",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05870",
+"nome": "flacone AIRLESS PP bianco 50cc",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05871",
+"nome": "flacone AIRLESS PP bianco 100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05872",
+"nome": "flacone OPS 75cc trasp.blu t/sig.",
+"tipo": "flacone",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05873",
+"nome": "flacone OPS 100cc trasp.blu t/sig.",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05874",
+"nome": "flacone OPS 150cc trasp.blu t/sig.",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05875",
+"nome": "flacone OPS 75cc trasp.verde t/sig.",
+"tipo": "flacone",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05876",
+"nome": "flacone OPS 100cc trasp.verde t/sig",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05877",
+"nome": "flacone OPS 150cc trasp.verde t/sig",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05879",
+"nome": "flacone AIRLESS PP bianco 30cc",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05880",
+"nome": "flacone AIRLESS PP bianco 150cc",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05888",
+"nome": "flacone OPS 60cc trasp.blu t/sig.",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05889",
+"nome": "flacone OPS 200cc trasp.blu t/sig.",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05890",
+"nome": "flacone OPS 60cc trasp.verde t/sig.",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05891",
+"nome": "flacone OPS 200cc trasp.verde t/sig",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05897",
+"nome": "flacone OPS 100cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05898",
+"nome": "flacone OPS 200cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05906",
+"nome": "flacone OPS 100cc trasparente t/sig",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05907",
+"nome": "flacone OPS 150cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05908",
+"nome": "flacone OPS 150cc trasparente t/sig",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05909",
+"nome": "flacone OPS 200cc trasparente t/sig",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05910",
+"nome": "flacone OPS 60cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05911",
+"nome": "flacone OPS 60cc trasparente t/sig.",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05912",
+"nome": "flacone OPS 60cc ambra t/sig.",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05913",
+"nome": "flacone OPS 75cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05914",
+"nome": "flacone OPS 75cc trasparente t/sig.",
+"tipo": "flacone",
+"capacita": 75.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05955",
+"nome": "bustina pergamino 4,5x8",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05956",
+"nome": "bustina pergamino 6,5x11",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05970",
+"nome": "flacone FOAMER PET bianco150cc",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G05971",
+"nome": "flacone FOAMER PET ambra 150cc",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06004",
+"nome": "scatola B1 65x105x25h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06016",
+"nome": "scatola B2 75x115x35h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06022",
+"nome": "flacone OPS 300cc trasp.blu t/sig.",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06023",
+"nome": "flacone OPS 300cc trasp.verde t/sig",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06024",
+"nome": "flacone OPS 300cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06025",
+"nome": "flacone OPS 300cc ambra t/sig.",
+"tipo": "flacone",
+"capacita": 300.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06031",
+"nome": "scatola F2 36x36x80h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06032",
+"nome": "scatola F3 41x41x75h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06033",
+"nome": "scatola F4 54x54x100h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06034",
+"nome": "scatola F5 71x71x51h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06035",
+"nome": "scatola F6 41x41x100h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06036",
+"nome": "scatola F7 42x42x86h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06037",
+"nome": "scatola F8 45x45x125h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06038",
+"nome": "scatola F9 50x50x145h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06047",
+"nome": "scatola T5 32x32x160h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06054",
+"nome": "scatola F10 60x60x90h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06085",
+"nome": "misurino grad. 15ml PP24 x sciroppi",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06220",
+"nome": "microclisma 9cc neutrocannula+tap.",
+"tipo": "accessorio",
+"capacita": 9.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06230",
+"nome": "flacone FOAMER PE bianco 50cc",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06231",
+"nome": "flacone FOAMER PE bianco 100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06276",
+"nome": "stampo x 6 ovuli 12g + astuccio",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06277",
+"nome": "stampo x 10 ovuli 3g a striscia",
+"tipo": "ovuli/supposte",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06284",
+"nome": "contagocce grad.2ml 60cc 24mmm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06290",
+"nome": "contagocce PET 60cc 24/80mm",
+"tipo": "contagocce",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06305",
+"nome": "contag. grad. 1.5ml 100cc bianco S",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06317",
+"nome": "flacone AIRLESS PP bianco 15cc",
+"tipo": "flacone",
+"capacita": 15.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06343",
+"nome": "flacone OPS 150cc ambra t/sig.",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06376",
+"nome": "scatola F11 28x28x88h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06431",
+"nome": "flacone CS 3cc VS",
+"tipo": "flacone",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06452",
+"nome": "alveoli x 10 supposte 2 g",
+"tipo": "ovuli/supposte",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06453",
+"nome": "alveoli x 10 supposte 1 g",
+"tipo": "ovuli/supposte",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06467",
+"nome": "flacone ovale 75ml neutro c/t",
+"tipo": "flacone",
+"capacita": 75.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06468",
+"nome": "flacone PET trasp. 60cc pompaneb.",
+"tipo": "flacone",
+"capacita": 60.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06475",
+"nome": "busta PE trasp. 15x18 ermetica",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06480",
+"nome": "busta PE trasp. 18x25 ermetica",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06482",
+"nome": "scatola F12 54x54x75h",
+"tipo": "scatola",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06486",
+"nome": "flacone Vaporiz. 100ml bianco lucid",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06523",
+"nome": "flacone vetro FROST 30cc c/pomp.",
+"tipo": "flacone",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06525",
+"nome": "flacone OPS 100cc ambra t/sig.",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06560",
+"nome": "microclisma 6cc neutrocannula+tap.",
+"tipo": "accessorio",
+"capacita": 6.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06561",
+"nome": "bustina alluminio 60ml (10x12cm)",
+"tipo": "busta",
+"capacita": 60.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06590",
+"nome": "flacone OPS 120cc bianco t/sig.",
+"tipo": "flacone",
+"capacita": 120.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06633",
+"nome": "flacone OPS 200cc ambra t/sig.",
+"tipo": "flacone",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "G06689",
+"nome": "siringa dosatrice 0,5-5 ml x sciroppo",
+"tipo": "siringa",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "P00001",
+"nome": "flacone contagocce 200 ml",
+"tipo": "contagocce",
+"capacita": 200.0,
+"unita_capacita": "ml",
+"prezzo": 1.905,
+"giacenza": 6.0
+},
+{
+"codice": "P00002",
+"nome": "FLACONE CONTAGOCCE 100 ML",
+"tipo": "contagocce",
+"capacita": 100.0,
+"unita_capacita": "ml",
+"prezzo": 1.7,
+"giacenza": 82.0
+},
+{
+"codice": "P00003",
+"nome": "EROGATORE SPRAY TOPICO",
+"tipo": "accessorio",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 97.0
+},
+{
+"codice": "P00004",
+"nome": "FLACONE VETRO",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "P00005",
+"nome": "FLACONE VETRO TAPPO A VITE",
+"tipo": "flacone",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "P00006",
+"nome": "FLACONE VETRO CONTAGOCCE",
+"tipo": "contagocce",
+"capacita": 50.0,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 31.0
+},
+{
+"codice": "U00001",
+"nome": "Contagocce tipo Rex",
+"tipo": "contagocce",
+"capacita": 30.0,
+"unita_capacita": "cc",
+"prezzo": 0.3099,
+"giacenza": 0.0
+},
+{
+"codice": "U00002",
+"nome": "Contagocce tipo Rex",
+"tipo": "contagocce",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.3615,
+"giacenza": 0.0
+},
+{
+"codice": "U00003",
+"nome": "Contagocce tipo Rex",
+"tipo": "contagocce",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.4132,
+"giacenza": 0.0
+},
+{
+"codice": "U00004",
+"nome": "Flacone vetro/plastica",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.4132,
+"giacenza": 0.0
+},
+{
+"codice": "U00005",
+"nome": "Flacone vetro/plastica",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.439,
+"giacenza": 0.0
+},
+{
+"codice": "U00006",
+"nome": "Flacone vetro/plastica",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.5165,
+"giacenza": 0.0
+},
+{
+"codice": "U00007",
+"nome": "Flacone vetro/plastica",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.723,
+"giacenza": 0.0
+},
+{
+"codice": "U00008",
+"nome": "Flacone vetro/plastica",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.9296,
+"giacenza": 0.0
+},
+{
+"codice": "U00009",
+"nome": "Vasetto bachel./polist.",
+"tipo": "vasetto",
+"capacita": 50.0,
+"unita_capacita": "cc",
+"prezzo": 0.2066,
+"giacenza": 0.0
+},
+{
+"codice": "U00010",
+"nome": "Vasetto bachel./polist.",
+"tipo": "vasetto",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.3615,
+"giacenza": 0.0
+},
+{
+"codice": "U00011",
+"nome": "Vasetto bachel./polist.",
+"tipo": "vasetto",
+"capacita": 200.0,
+"unita_capacita": "cc",
+"prezzo": 0.4132,
+"giacenza": 0.0
+},
+{
+"codice": "U00012",
+"nome": "Vasetto bachel./polist.",
+"tipo": "vasetto",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.439,
+"giacenza": 0.0
+},
+{
+"codice": "U00013",
+"nome": "Vasetto bachel./polist.",
+"tipo": "vasetto",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.8263,
+"giacenza": 0.0
+},
+{
+"codice": "U00014",
+"nome": "Vasetto bachel./polist.",
+"tipo": "vasetto",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 1.2911,
+"giacenza": 0.0
+},
+{
+"codice": "U00015",
+"nome": "Scatola cartone",
+"tipo": "scatola",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.2066,
+"giacenza": 0.0
+},
+{
+"codice": "U00016",
+"nome": "Scatola cartone",
+"tipo": "scatola",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.3099,
+"giacenza": 0.0
+},
+{
+"codice": "U00017",
+"nome": "Sacchetto carta",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.1033,
+"giacenza": 0.0
+},
+{
+"codice": "U00018",
+"nome": "Busta di carta",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "U00019",
+"nome": "Busta di plastica",
+"tipo": "busta",
+"capacita": null,
+"unita_capacita": "ml",
+"prezzo": 0.0,
+"giacenza": 0.0
+},
+{
+"codice": "U00020",
+"nome": "flacone plastica 100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.73,
+"giacenza": 0.0
+},
+{
+"codice": "U00021",
+"nome": "flacone plastica 150cc",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.95,
+"giacenza": 0.0
+},
+{
+"codice": "U00022",
+"nome": "flacone plastica 250cc",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.52,
+"giacenza": 0.0
+},
+{
+"codice": "U00023",
+"nome": "flacone plastica 500cc",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.72,
+"giacenza": 0.0
+},
+{
+"codice": "U00024",
+"nome": "flacone plastica 1000cc",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.93,
+"giacenza": 0.0
+},
+{
+"codice": "U00025",
+"nome": "flacone vetro scuro 100cc",
+"tipo": "flacone",
+"capacita": 100.0,
+"unita_capacita": "cc",
+"prezzo": 0.73,
+"giacenza": 0.0
+},
+{
+"codice": "U00026",
+"nome": "flacone vetro scuro 150cc",
+"tipo": "flacone",
+"capacita": 150.0,
+"unita_capacita": "cc",
+"prezzo": 0.95,
+"giacenza": 0.0
+},
+{
+"codice": "U00027",
+"nome": "flacone vetro scuro 250cc",
+"tipo": "flacone",
+"capacita": 250.0,
+"unita_capacita": "cc",
+"prezzo": 0.52,
+"giacenza": 0.0
+},
+{
+"codice": "U00028",
+"nome": "flacone vetro scuro 500cc",
+"tipo": "flacone",
+"capacita": 500.0,
+"unita_capacita": "cc",
+"prezzo": 0.72,
+"giacenza": 0.0
+},
+{
+"codice": "U00029",
+"nome": "flacone vetro scuro 1000cc",
+"tipo": "flacone",
+"capacita": 1000.0,
+"unita_capacita": "cc",
+"prezzo": 0.93,
+"giacenza": 0.0
+}
+]

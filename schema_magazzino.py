@@ -7,6 +7,7 @@ Solo migrazioni additive: nuove tabelle (CREATE ... IF NOT EXISTS) e nuove colon
 from __future__ import annotations
 
 import json
+import os
 import re
 from datetime import date
 
@@ -272,6 +273,14 @@ def backfill(conn) -> None:
     set_obbligatorie_default(conn)
     allinea_operazioni_forme(conn)   # obbligatorie (blu) + consigliate (verdi) per forma, come Magistra
     normalizza_unita_forme(conn)
+    # catalogo contenitori Magistra: caricato SOLO nella farmacia del proprietario (farmacia di prova),
+    # aggiungendo i codici mancanti (idempotente). Le altre farmacie restano com'erano.
+    try:
+        prop = conn.execute("SELECT farmacia_id FROM utenti WHERE proprietario=1 ORDER BY id LIMIT 1").fetchone()
+    except Exception:
+        prop = None
+    if prop:
+        importa_contenitori_magistra(conn, prop["farmacia_id"] if isinstance(prop, dict) else prop[0])
     # le capsule vuote non sono contenitori (sono materie prime): togliamole dalla lista contenitori
     # disattivandole (nessun dato perso; restano nello storico degli scarichi già fatti).
     conn.execute("UPDATE contenitori SET attivo=0 WHERE tipo='capsule' AND attivo=1")
@@ -452,6 +461,46 @@ def _seed_contenitori(conn, farmacia_id: int) -> None:
     conn.executemany("INSERT INTO contenitori (farmacia_id, codice, nome, tipo, capacita, unita_capacita, prezzo, giacenza, scorta_minima) "
                      "VALUES (?,?,?,?,?,?,?,?,?)",
                      [(farmacia_id, c, n, t, cap, u, p, g, 10 if t != "capsule" else 200) for c, n, t, cap, u, p, g in CONTENITORI_DEMO])
+
+
+_CONT_MAGISTRA_CACHE: list | None = None
+_CONT_MAGISTRA_FILE = "contenitori_magistra.json"
+
+
+def _carica_contenitori_magistra() -> list[dict]:
+    """Carica (una sola volta) il catalogo contenitori esportato da Magistra."""
+    global _CONT_MAGISTRA_CACHE
+    if _CONT_MAGISTRA_CACHE is None:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), _CONT_MAGISTRA_FILE)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                _CONT_MAGISTRA_CACHE = json.load(fh)
+        except (OSError, ValueError):
+            _CONT_MAGISTRA_CACHE = []
+    return _CONT_MAGISTRA_CACHE
+
+
+def importa_contenitori_magistra(conn, farmacia_id: int) -> int:
+    """Carica il catalogo contenitori Magistra in UNA farmacia, aggiungendo solo i codici
+    non ancora presenti (idempotente). Mantiene capacità, prezzo di costo e giacenza del file.
+    Ritorna il numero di contenitori effettivamente inseriti."""
+    dati = _carica_contenitori_magistra()
+    if not dati:
+        return 0
+    presenti = set()
+    for r in conn.execute("SELECT codice FROM contenitori WHERE farmacia_id=? AND codice IS NOT NULL", (farmacia_id,)).fetchall():
+        cod = (r["codice"] if isinstance(r, dict) else r[0]) or ""
+        presenti.add(cod.strip().upper())
+    nuovi = [c for c in dati if (c.get("codice") or "").strip().upper() not in presenti]
+    if not nuovi:
+        return 0
+    conn.executemany(
+        "INSERT INTO contenitori (farmacia_id, codice, nome, tipo, capacita, unita_capacita, prezzo, giacenza, scorta_minima, attivo) "
+        "VALUES (?,?,?,?,?,?,?,?,0,1)",
+        [(farmacia_id, c["codice"], c["nome"], c.get("tipo") or "contenitore", c.get("capacita"),
+          c.get("unita_capacita") or "ml", c.get("prezzo") or 0, c.get("giacenza") or 0) for c in nuovi],
+    )
+    return len(nuovi)
 
 
 def seed_farmacia(conn, farmacia_id: int) -> None:
