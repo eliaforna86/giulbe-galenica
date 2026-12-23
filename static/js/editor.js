@@ -46,7 +46,13 @@
   }
   function drawFrasi() {
     const box = $('frasi-chips'); if (!box) return;
-    box.innerHTML = (B.frasi_rapide || []).map((f) => `<button type="button" class="chip frase" data-frase="${esc(f)}">${esc(f)}</button>`).join('');
+    const list = (B.frasi_rapide || []).map((f) => (typeof f === 'string' ? { t: f, cat: 'avvertenza' } : f));
+    const grp = (cat) => list.filter((f) => f.cat === cat)
+      .map((f) => `<button type="button" class="chip frase" data-frase="${esc(f.t)}" data-cat="${esc(f.cat)}">${esc(f.t)}</button>`).join('');
+    const avv = grp('avvertenza'); const cons = grp('conservazione');
+    box.innerHTML =
+      (avv ? `<span class="frasi-grp"><span class="frasi-lbl">↳ in Avvertenze</span>${avv}</span>` : '')
+      + (cons ? `<span class="frasi-grp"><span class="frasi-lbl">↳ in Conservazione</span>${cons}</span>` : '');
   }
   async function salvaFrase() {
     const inp = $('frase-nuova'); const testo = (inp.value || '').trim();
@@ -742,7 +748,8 @@
     drawFrasi();
     $('frasi-chips').addEventListener('click', (e) => {
       const b = e.target.closest('.frase'); if (!b) return;
-      const t = $('avvertenze'); const fr = b.dataset.frase;
+      const fr = b.dataset.frase;
+      const t = $(b.dataset.cat === 'conservazione' ? 'conservazione' : 'avvertenze'); if (!t) return;
       if (t.value.split('\n').map((x) => x.trim()).includes(fr)) return;
       t.value = t.value.trim() ? (t.value.trim() + '\n' + fr) : fr;
       t.dispatchEvent(new Event('input', { bubbles: true }));

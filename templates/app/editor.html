@@ -204,6 +204,8 @@
   #comps .lot-split::before{content:"↳ "}
   .frasi-rapide{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
   .frasi-rapide .chip.frase{font-size:11.5px;padding:3px 9px;cursor:pointer}
+  .frasi-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;margin-top:2px}
+  .frasi-lbl{font-size:10.5px;color:#6b7280;font-weight:600;letter-spacing:.02em;white-space:nowrap}
   .frase-add{display:flex;gap:6px;margin-top:6px;align-items:center}
   .frase-add .in{font-size:12px;padding:5px 9px;flex:1}
   .frase-add #frase-salva{font-size:16px;line-height:1;padding:3px 12px;cursor:pointer}
@@ -211,5 +213,5 @@
 <script>window.__INIT = {{ {'iniziale': iniziale, 'prep_id': prep.id if prep else None, 'prossimo': prossimo, 'oggi': oggi.isoformat()}|tojson }};</script>
 <script src="{{ url_for('static', filename='js/label.js') }}?v=4"></script>
 <script src="{{ url_for('static', filename='js/avvisi.js') }}?v=1" onerror="this.remove()"></script>
-<script src="{{ url_for('static', filename='js/editor.js') }}?v=22"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}?v=23"></script>
 {% endblock %}

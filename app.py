@@ -63,12 +63,42 @@ FRASI_RAPIDE_DEFAULT = [
 ]
 
 
+# Frasi di CONSERVAZIONE: quando premute vanno nel campo "Conservazione", non in "Avvertenze".
+FRASI_CONSERVAZIONE = {
+    "Tenere fuori dalla portata dei bambini",
+    "Conservare a temperatura ambiente (15-25 °C)",
+    "Conservare in frigorifero (2-8 °C)",
+    "Conservare al riparo dalla luce",
+    "Conservare al riparo dall'umidità",
+    "Conservare nel contenitore ben chiuso",
+    "Evitare l'esposizione alla luce solare diretta",
+}
+
+
+def _cat_frase(testo: str) -> str:
+    """Categoria di una frase rapida: 'conservazione' o 'avvertenza'.
+    Oltre alle frasi standard di conservazione, riconosce per parole chiave anche quelle
+    aggiunte dall'utente (es. 'Conservare...', 'al riparo dalla luce/umidità')."""
+    if testo in FRASI_CONSERVAZIONE:
+        return "conservazione"
+    t = (testo or "").strip().lower()
+    if (t.startswith("conservare") or "al riparo da" in t or "esposizione alla luce solare" in t
+            or "portata dei bambini" in t or "lontano dai bambini" in t):
+        return "conservazione"
+    return "avvertenza"
+
+
 def _frasi_rapide(par: dict) -> list:
     try:
         extra = json.loads(par.get("frasi_rapide") or "[]") or []
     except (TypeError, ValueError):
         extra = []
     return FRASI_RAPIDE_DEFAULT + [x for x in extra if x and x not in FRASI_RAPIDE_DEFAULT]
+
+
+def _frasi_rapide_cat(par: dict) -> list:
+    """Frasi rapide con categoria, per instradarle nel campo giusto dell'etichetta."""
+    return [{"t": f, "cat": _cat_frase(f)} for f in _frasi_rapide(par)]
 
 
 def _scadenza_minima_componenti(conn, fid, dprep, componenti):
@@ -1179,7 +1209,7 @@ def register(app: Flask) -> None:
             "templates": [dict(r) for r in template_per_utente()],
             "farmacia": {k: farm[k] for k in ("nome", "indirizzo", "cap", "citta", "provincia", "telefono", "direttore")},
             "operatore": g.user["nome"], "ai": ext.ai_enabled(), "parametri": parametri(),
-            "frasi_rapide": _frasi_rapide(parametri()),
+            "frasi_rapide": _frasi_rapide_cat(parametri()),
         })
 
     @app.post("/api/frasi-rapide")
@@ -1199,7 +1229,7 @@ def register(app: Flask) -> None:
                      "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore",
                      (fid(), "frasi_rapide", json.dumps(extra)))
         conn.commit()
-        return jsonify({"ok": True, "frasi": FRASI_RAPIDE_DEFAULT + extra})
+        return jsonify({"ok": True, "frasi": [{"t": f, "cat": _cat_frase(f)} for f in FRASI_RAPIDE_DEFAULT + extra]})
 
     @app.post("/api/prezzo")
     @login_required
