@@ -204,6 +204,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     register_modules(app)
     ensure_admin(app)
     ensure_proprietario(app)
+    ensure_pilota(app)
     return app
 
 
@@ -270,6 +271,43 @@ def ensure_proprietario(app: Flask) -> None:
             db.ex("UPDATE farmacie SET piano='illimitato', stato_abbonamento='active', prova_fino=NULL WHERE id=?", (u["farmacia_id"],))
             if os.environ.get("FORMA_OWNER_RESET") == "1":
                 db.ex("UPDATE utenti SET password_hash=? WHERE id=?", (generate_password_hash(pwd), u["id"]))
+
+
+def ensure_pilota(app: Flask) -> None:
+    """Crea un account farmacia PILOTA per il collaudo, con dati demo + catalogo contenitori
+    Magistra, SENZA registro di preparazioni né dati reali di altre farmacie.
+
+    Variabili d'ambiente: FORMA_PILOTA_EMAIL, FORMA_PILOTA_PASSWORD (obbligatorie),
+    FORMA_PILOTA_NOME (referente), FORMA_PILOTA_FARMACIA (nome farmacia),
+    FORMA_PILOTA_GIORNI (durata prova, default 90). Se mancano email/password, non fa nulla.
+    Idempotente: se l'email esiste già, non tocca nulla (nessuna reimpostazione password)."""
+    email = (os.environ.get("FORMA_PILOTA_EMAIL") or "").strip().lower()
+    pwd = os.environ.get("FORMA_PILOTA_PASSWORD") or ""
+    if not email or len(pwd) < 10:
+        return
+    nome = os.environ.get("FORMA_PILOTA_NOME") or "Titolare"
+    farm_nome = os.environ.get("FORMA_PILOTA_FARMACIA") or "Farmacia pilota"
+    try:
+        giorni = int(os.environ.get("FORMA_PILOTA_GIORNI") or "90")
+    except ValueError:
+        giorni = 90
+    with app.app_context():
+        if db.q("SELECT 1 FROM utenti WHERE email=?", (email,), one=True):
+            return
+        prova = (date.today() + timedelta(days=giorni)).isoformat()
+        direttore = nome if nome.lower().startswith("dott") else f"Dott. {nome}"
+        fid_ = db.ex("INSERT INTO farmacie (nome, email, direttore, prova_fino) VALUES (?,?,?,?)",
+                     (farm_nome, email, direttore, prova))
+        ini = "".join(p[0] for p in nome.split()[:2]).upper() or "TT"
+        uid = db.ex("INSERT INTO utenti (farmacia_id, nome, email, password_hash, ruolo, iniziali) VALUES (?,?,?,?,?,?)",
+                    (fid_, nome, email, generate_password_hash(pwd), "titolare", ini))
+        db.seed_farmacia(fid_)  # dati demo: materie prime+prezzi, lotti, forme, listino, contenitori demo, formulario — NIENTE registro
+        import schema_magazzino as _sm
+        conn = db.get_db()
+        _sm.importa_contenitori_magistra(conn, fid_)  # + catalogo contenitori Magistra/Faches
+        conn.commit()
+        db.audit(fid_, uid, "account pilota creato", "farmacia", fid_)
+        app.logger.warning("Giulbe: account pilota creato per %s", email)
 
 
 # Moduli di funzioni aggiuntive. Ognuno espone register(app, h) dove h contiene gli helper.
