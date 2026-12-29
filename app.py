@@ -205,6 +205,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     ensure_admin(app)
     ensure_proprietario(app)
     ensure_pilota(app)
+    travasa_fakes_in_pilota(app)
     return app
 
 
@@ -308,6 +309,79 @@ def ensure_pilota(app: Flask) -> None:
         conn.commit()
         db.audit(fid_, uid, "account pilota creato", "farmacia", fid_)
         app.logger.warning("Giulbe: account pilota creato per %s", email)
+
+
+def travasa_fakes_in_pilota(app: Flask) -> None:
+    """Clona i dati della farmacia proprietario ("Fakes") nella farmacia pilota: materie prime,
+    sostanze, lotti e giacenze, contenitori, forme/onorari, supplementi, costi extra, operazioni,
+    fornitori, materiali di consumo, formati fogli, template etichetta, formulario e TUTTE le
+    impostazioni/listino (parametri, regole avvisi, impostazioni lavorazione). Rimappa le chiavi
+    esterne. NON copia il registro (preparazioni, componenti, etichette, stampe, lavorazioni,
+    scarichi, posizioni fogli) né i dati personali (pazienti/medici). Segna i dati come demo.
+    Idempotente: gira una sola volta (flag 'travaso_fakes' sulla farmacia pilota)."""
+    email = (os.environ.get("FORMA_PILOTA_EMAIL") or "").strip().lower()
+    if not email:
+        return
+    with app.app_context():
+        conn = db.get_db()
+        d = conn.execute("SELECT farmacia_id FROM utenti WHERE email=?", (email,)).fetchone()
+        s = conn.execute("SELECT farmacia_id FROM utenti WHERE proprietario=1 ORDER BY id LIMIT 1").fetchone()
+        if not d or not s:
+            return
+        dest = d["farmacia_id"] if isinstance(d, dict) else d[0]
+        src = s["farmacia_id"] if isinstance(s, dict) else s[0]
+        if src == dest:
+            return
+        fatto = conn.execute("SELECT valore FROM parametri WHERE farmacia_id=? AND chiave='travaso_fakes'", (dest,)).fetchone()
+        if fatto and (fatto["valore"] if isinstance(fatto, dict) else fatto[0]) == "1":
+            return
+        # tabelle con PK 'id' (serve rimappare gli id dei figli), in ordine padre->figlio
+        COPY_ID = ["sostanze", "forme", "contenitori", "supplementi", "costi_extra",
+                   "operazioni_tecnologiche", "fornitori", "materiali_consumo", "fogli_formati",
+                   "template_etichette", "lotti", "lotti_contenitori", "formulario"]
+        # tabelle senza 'id' (chiave farmacia_id+...): impostazioni e listino
+        COPY_NOID = ["parametri", "avvisi_regole", "impostazioni_lavorazione"]
+        FKMAP = {"sostanza_id": "sostanze", "forma_id": "forme", "contenitore_id": "contenitori"}
+
+        def cols(t):
+            return [c["name"] for c in conn.execute(f"PRAGMA table_info({t})")]
+
+        # svuota la farmacia pilota (figli prima dei padri) per rispecchiare Fakes
+        for t in reversed(COPY_ID):
+            conn.execute(f"DELETE FROM {t} WHERE farmacia_id=?", (dest,))
+        for t in COPY_NOID:
+            conn.execute(f"DELETE FROM {t} WHERE farmacia_id=?", (dest,))
+
+        idmap: dict = {}
+        for t in COPY_ID:
+            idmap[t] = {}
+            ins = [x for x in cols(t) if x != "id"]
+            ph = ",".join("?" for _ in ins)
+            for r in conn.execute(f"SELECT * FROM {t} WHERE farmacia_id=?", (src,)).fetchall():
+                vals = []
+                for x in ins:
+                    v = r[x]
+                    if x == "farmacia_id":
+                        v = dest
+                    elif x == "utente_id":
+                        v = None  # i template personali diventano della farmacia
+                    elif x in FKMAP and v is not None:
+                        v = idmap.get(FKMAP[x], {}).get(v)
+                    vals.append(v)
+                cur = conn.execute(f"INSERT INTO {t} ({','.join(ins)}) VALUES ({ph})", vals)
+                idmap[t][r["id"]] = cur.lastrowid
+        for t in COPY_NOID:
+            c = cols(t)
+            ph = ",".join("?" for _ in c)
+            for r in conn.execute(f"SELECT * FROM {t} WHERE farmacia_id=?", (src,)).fetchall():
+                conn.execute(f"INSERT INTO {t} ({','.join(c)}) VALUES ({ph})",
+                             [dest if x == "farmacia_id" else r[x] for x in c])
+        # segna come demo + marca il travaso come fatto (idempotenza)
+        for k, v in (("dati_demo", "1"), ("travaso_fakes", "1")):
+            conn.execute("INSERT INTO parametri (farmacia_id, chiave, valore) VALUES (?,?,?) "
+                         "ON CONFLICT(farmacia_id, chiave) DO UPDATE SET valore=excluded.valore", (dest, k, v))
+        conn.commit()
+        app.logger.warning("Giulbe: travaso Fakes->pilota completato (src=%s dest=%s)", src, dest)
 
 
 # Moduli di funzioni aggiuntive. Ognuno espone register(app, h) dove h contiene gli helper.
